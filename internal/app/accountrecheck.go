@@ -106,24 +106,49 @@ func (r *Runtime) probeAccount(ctx context.Context, p *Project, acc domain.Accou
 	case limited:
 		s.d.Log.Info("limit check: still out of limits", "account", acc.ID, "resets", resets)
 		s.markAccountLimited(ctx, p, acc.ID, resets)
-	case limits != nil:
-		s.d.Log.Info("limit check: the provider reports the account's windows", "account", acc.ID,
-			"five_hour", limits.FiveHourPct, "weekly", limits.WeeklyPct)
-		r.accountLimits(ctx, p, acc.ID, *limits)
-	case err == nil:
-		// It answered and named no window: the 5-hour limit it was held to is gone.
+	case limits != nil || err == nil:
 		cur := p.Snapshot().Accounts[acc.ID]
 		if cur == nil {
 			return
 		}
-		u := cur.Usage
-		u.FiveHourPct, u.FiveHourResets, u.Source = 0, time.Time{}, "limit-check"
+		u := freedUsage(cur.Usage, limits)
 		u.UpdatedAt = s.d.Clock.Now().UTC()
-		s.d.Log.Info("limit check: the account answers again", "account", acc.ID)
+		s.d.Log.Info("limit check: the account answers again", "account", acc.ID,
+			"five_hour", u.FiveHourPct, "weekly", u.WeeklyPct)
 		if err := s.ReportUsage(ctx, p.Name, System(), acc.ID, u); err != nil {
 			s.d.Log.Debug("limit check", "account", acc.ID, "err", err)
 		}
 	default:
 		s.d.Log.Debug("limit check", "account", acc.ID, "err", err)
 	}
+}
+
+// freedUsage is the account's usage after a request went through without a
+// limit: the windows the provider reported, and for a window it did not
+// report, the old figure, unless that figure was full (the request just
+// proved there is room).
+func freedUsage(old domain.Usage, reported *domain.Usage) domain.Usage {
+	u := old
+	u.Source = "limit-check"
+	if reported != nil {
+		r := *reported
+		if r.FiveHourPct > 0 || !r.FiveHourResets.IsZero() {
+			u.FiveHourPct, u.FiveHourResets = r.FiveHourPct, r.FiveHourResets
+		} else if u.FiveHourPct >= 100 {
+			u.FiveHourPct, u.FiveHourResets = 0, time.Time{}
+		}
+		if r.WeeklyPct > 0 || !r.WeeklyResets.IsZero() {
+			u.WeeklyPct, u.WeeklyResets = r.WeeklyPct, r.WeeklyResets
+		}
+		if r.WeeklyTopPct > 0 {
+			u.WeeklyTopPct = r.WeeklyTopPct
+		}
+	}
+	if u.FiveHourPct >= 100 {
+		u.FiveHourPct, u.FiveHourResets = 0, time.Time{}
+	}
+	if u.WeeklyPct >= 99 && (reported == nil || (reported.WeeklyPct == 0 && reported.WeeklyResets.IsZero())) {
+		u.WeeklyPct, u.WeeklyResets = 0, time.Time{}
+	}
+	return u
 }

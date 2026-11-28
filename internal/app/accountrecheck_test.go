@@ -76,3 +76,22 @@ func TestLimitedAccountStaysOutWhenTheCheckHitsTheLimit(t *testing.T) {
 		t.Fatalf("%d checks within %s", probes, limitedRecheck)
 	}
 }
+
+// A provider that reports a window as 0% with no reset (a fresh plan) frees
+// it: an empty figure is not "unknown" once a request went through.
+func TestFreedUsageClearsFullWindowsTheProviderReportsEmpty(t *testing.T) {
+	far := time.Date(2026, 11, 30, 22, 0, 0, 0, time.UTC)
+	old := domain.Usage{FiveHourPct: 100, FiveHourResets: far, WeeklyPct: 99, WeeklyResets: far}
+	u := freedUsage(old, &domain.Usage{FiveHourPct: 0, WeeklyPct: 0})
+	if u.FiveHourPct != 0 || u.WeeklyPct != 0 {
+		t.Fatalf("usage %+v", u)
+	}
+	a := domain.Account{ID: "a", Status: domain.AccountLimited, Usage: u}
+	if !a.Available(far.Add(-time.Hour)) {
+		t.Fatal("a freed account is available")
+	}
+	kept := freedUsage(domain.Usage{FiveHourPct: 100, FiveHourResets: far, WeeklyPct: 40, WeeklyResets: far}, &domain.Usage{FiveHourPct: 12, FiveHourResets: far})
+	if kept.FiveHourPct != 12 || kept.WeeklyPct != 40 {
+		t.Fatalf("a window the provider did not report keeps its figure: %+v", kept)
+	}
+}
