@@ -96,6 +96,61 @@ func TestCheckRedOnMainWaitsForOneRepair(t *testing.T) {
 	}
 }
 
+// An item waiting for the repair of a check red on main does not run the
+// check again until the repair lands: it ran it on the branch and on main
+// every two minutes meanwhile.
+func TestHeldStepWaitsForItsRepair(t *testing.T) {
+	e := newEnv(t)
+	e.checks.Script("main", testkit.CheckOutcome{Passed: false, MainRed: true, Summary: "red on main too"})
+	it := e.atCheck("device broken on main")
+	e.drive(it.ID)
+	got := e.item(it.ID)
+	if len(got.Deps) != 1 || got.Status != domain.StatusInProgress {
+		t.Fatalf("waits for the repair: %+v", got)
+	}
+	e.mutate(it.ID, func(x *domain.Item) { x.Claim = &domain.Claim{Machine: e.svc.d.Machine, Agent: "barnraise"} })
+	runs := len(e.checks.Specs())
+	idle := func() bool {
+		e.p.mu.Lock()
+		defer e.p.mu.Unlock()
+		_, busy := e.p.running[it.ID]
+		return !busy
+	}
+	for range 3 {
+		e.svc.driveHeld(e.ctx, e.p)
+		eventually(t, "the driver is done", idle)
+	}
+	if n := len(e.checks.Specs()); n != runs {
+		t.Fatalf("the check ran %d more times while the repair waited", n-runs)
+	}
+	e.mutate(got.Deps[0], func(x *domain.Item) { x.Status = domain.StatusIntegrated })
+	e.checks.Script("main", testkit.CheckOutcome{Passed: true, Summary: "green"})
+	e.svc.driveHeld(e.ctx, e.p)
+	eventually(t, "the step runs again once the repair landed", func() bool { return len(e.checks.Specs()) > runs })
+}
+
+// A repair merged into another one hands its waiting items over to it.
+func TestMergedRepairHandsItsItemsOver(t *testing.T) {
+	e := newEnv(t)
+	e.checks.Script("main", testkit.CheckOutcome{Passed: false, MainRed: true, Summary: "red on main too"})
+	it := e.atCheck("device broken on main")
+	e.drive(it.ID)
+	repair := e.item(it.ID).Deps[0]
+	other := e.ready("bug", "The same repair, found first", "x")
+	if _, err := e.svc.CloseItem(e.ctx, "demo", owner(), repair, "duplicate", other.ID, "same cause"); err != nil {
+		t.Fatal(err)
+	}
+	if deps := e.item(it.ID).Deps; len(deps) != 1 || deps[0] != other.ID {
+		t.Fatalf("waits for %v, want %s", deps, other.ID)
+	}
+	if e.item(it.ID).DepsSatisfied(func(id string) *domain.Item { return e.item(id) }) {
+		t.Fatal("the merged repair is not done")
+	}
+	// Into nothing it can wait for: nothing changes.
+	e.svc.redirectDependents(e.ctx, e.p, other.ID, "not an id")
+	e.svc.redirectDependents(e.ctx, e.p, other.ID, "I-999")
+}
+
 // A check that cannot run at all here (its program is missing, the network
 // is down) is no item's to repair: the item is held and the owner told.
 func TestCheckThatCannotRunIsHeldForTheOwner(t *testing.T) {
@@ -406,14 +461,39 @@ func TestCheckStepFailsFastAndRunsBothPartsWhenBothAreTouched(t *testing.T) {
 	if len(got.Rework) != 1 || !strings.Contains(got.Rework[0].Reason, "check backend-test failed") || strings.Contains(got.Rework[0].Reason, "web-test") {
 		t.Fatalf("rework %+v", got.Rework)
 	}
-	// Fixed: the next round runs both parts.
+	// Fixed: the next round runs both parts. lint already passed on this
+	// commit with the same definition, so its pass stands without a rerun.
 	e.checks.Script("backend-test", testkit.Pass)
 	e.mustDeliver(it.ID, domain.Delivery{})
 	e.drive(it.ID)
-	if got := ranChecks(e); got != "lint backend-test lint backend-test web-test" {
+	if got := ranChecks(e); got != "lint backend-test backend-test web-test" {
 		t.Fatalf("second round: %q", got)
 	}
 	e.wantStatus(it.ID, domain.StatusQueued, "integrate")
+	tl, _ := e.svc.Timeline(e.ctx, "demo", owner(), it.ID)
+	reused := false
+	for _, te := range tl {
+		reused = reused || te.Type == domain.EvCheckCompleted && strings.Contains(te.Summary, "passed on this commit already")
+	}
+	if !reused {
+		t.Fatal("the timeline says lint's pass was reused")
+	}
+	// A failure on the commit, or another definition, is run again.
+	if _, ok := e.svc.passedOnCommit(e.ctx, e.p, it.ID, "backend-test", "nope", "x"); ok {
+		t.Fatal("another commit")
+	}
+	var lintCommit string
+	for _, c := range e.svc.checkResultsSince(e.ctx, e.p, it.ID, nil) {
+		if c.Check == "lint" {
+			lintCommit = c.Commit
+		}
+	}
+	if _, ok := e.svc.passedOnCommit(e.ctx, e.p, it.ID, "lint", lintCommit, e.cfg.Checks["lint"].Fingerprint()); lintCommit == "" || !ok {
+		t.Fatalf("the real pass stands for the next round too (commit %q)", lintCommit)
+	}
+	if _, ok := e.svc.passedOnCommit(e.ctx, e.p, it.ID, "lint", lintCommit, "other definition"); ok {
+		t.Fatal("another definition")
+	}
 }
 
 // The merge queue checks the combined tree only for what the batch touches.

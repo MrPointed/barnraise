@@ -1,6 +1,8 @@
 package domain
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"regexp"
 	"sort"
@@ -47,6 +49,14 @@ type CheckDef struct {
 	// the check may write besides the item's worktree: a check that keeps
 	// its receipts in the main checkout, shared by every worktree.
 	Writable []string `json:"writable,omitempty"`
+}
+
+// Fingerprint names what decides a check's result besides the commit: a
+// pass on a commit stands for another run of the same definition there.
+func (d CheckDef) Fingerprint() string {
+	h := sha256.Sum256([]byte(strings.Join([]string{d.Name, d.Run, d.RunsOn, d.Workflow, d.URL, d.Dir, d.Focus, d.Sandbox,
+		strings.Join(d.Writable, ",")}, "\x00")))
+	return hex.EncodeToString(h[:8])
 }
 
 // ContainerDef makes every agent session of the project run inside a

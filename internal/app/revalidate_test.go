@@ -300,10 +300,22 @@ func TestSplitIssueTitleIsReadOnce(t *testing.T) {
 	a := e.ready("feature", "Spinner (part 1 of #1606)", "")
 	b := e.ready("feature", "Small effects (part 2 of #1606)", "")
 	for _, id := range []string{a.ID, b.ID} {
+		// The tracker sync creates each item's issue in the background: let
+		// it finish before both parts point at the one issue.
+		eventually(t, "issue created", func() bool { return e.item(id).TrackerRef != "" })
 		e.mutate(id, func(x *domain.Item) { x.TrackerRef = "gh#1606" })
 	}
 	e.tracker.Items = []ports.TrackerItem{{Ref: "gh#1606", Title: "The spinner and the small effects", URL: "https://x/1606"}}
-	count := func(id string) int { return strings.Count(e.types(id), domain.EvItemUpdated) }
+	count := func(id string) int {
+		tl, _ := e.svc.Timeline(e.ctx, "demo", owner(), id)
+		n := 0
+		for _, te := range tl {
+			if strings.Contains(te.Summary, "title in the tracker") {
+				n++
+			}
+		}
+		return n
+	}
 	before := count(a.ID)
 	for range 3 {
 		if _, err := e.svc.ImportFromTracker(e.ctx, "demo", time.Time{}); err != nil {

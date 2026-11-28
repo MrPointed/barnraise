@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/leandrodaf/barnraise/internal/domain"
@@ -493,8 +494,38 @@ func (s *Service) CloseItem(ctx context.Context, project string, a Actor, id, re
 		}()
 	}
 	s.syncTracker(p, id, false)
+	if reason == "duplicate" || reason == "done_by" {
+		s.redirectDependents(ctx, p, id, by)
+	}
 	s.unblockDependents(ctx, p)
 	return it, nil
+}
+
+// redirectDependents makes the items that waited for a closed duplicate wait
+// for the item it was merged into instead. A closed dependency counts as
+// done, so the items behind a merged repair of main went back to running
+// the check that was still red.
+func (s *Service) redirectDependents(ctx context.Context, p *Project, closed, into string) {
+	target, err := domain.NormalizeItemID(into)
+	if err != nil {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	t := p.state.Items[target]
+	if t == nil || t.Status.Terminal() {
+		return
+	}
+	for _, it := range p.state.ItemList() {
+		if it.ID == target || it.Status.Terminal() || !slices.Contains(it.Deps, closed) || reaches(p.state.Items, target, it.ID, map[string]bool{}) {
+			continue
+		}
+		_, _ = s.mutateItemLocked(ctx, p, it.ID, domain.EvItemUpdated, "barnraise", func(x *domain.Item) error {
+			deps := slices.DeleteFunc(slices.Clone(x.Deps), func(d string) bool { return d == closed })
+			x.Deps = domain.Dedupe(append(deps, target))
+			return nil
+		}, domain.Payload{Note: "waits for " + target + ": " + closed + " was merged into it"})
+	}
 }
 
 // unblockDependents moves blocked items whose dependencies are done back to ready.

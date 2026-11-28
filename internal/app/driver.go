@@ -263,6 +263,34 @@ func (s *Service) writeCriteria(dir string, it *domain.Item) error {
 	return os.WriteFile(filepath.Join(dir, "criteria.json"), append(data, '\n'), 0o644)
 }
 
+// passedOnCommit is the item's last real pass of the check on commit with
+// the same definition. A flaky pass, a skip or a reuse does not count.
+func (s *Service) passedOnCommit(ctx context.Context, p *Project, itemID, check, commit, def string) (domain.CheckResult, bool) {
+	if commit == "" {
+		return domain.CheckResult{}, false
+	}
+	evs, err := s.d.Store.Query(ctx, queryChecks(p.Name, itemID))
+	if err != nil {
+		return domain.CheckResult{}, false
+	}
+	var last domain.CheckResult
+	found := false
+	for _, e := range evs {
+		pl, err := e.DecodePayload()
+		if err != nil || pl.Check == nil {
+			continue
+		}
+		c := *pl.Check
+		if c.Check != check || c.Commit != commit || c.Reused {
+			continue
+		}
+		// A later failure on the same commit wins over an earlier pass.
+		found = c.Passed && !c.Flaky && c.Def == def
+		last = c
+	}
+	return last, found
+}
+
 // commitStep commits and pushes the worktree with the item trailer, after a secret scan.
 func (s *Service) commitStep(ctx context.Context, p *Project, itemID, msg string) (string, error) {
 	p.mu.Lock()
@@ -387,6 +415,12 @@ func (s *Service) driveHeld(ctx context.Context, p *Project) {
 			continue
 		}
 		if _, busy := p.running[it.ID]; busy {
+			continue
+		}
+		// A step that waits for other items (the repair of a check red on
+		// main) runs again once they land: it ran the device check on the
+		// branch and on main every two minutes while the repair waited.
+		if !it.DepsSatisfied(func(id string) *domain.Item { return p.state.Items[id] }) {
 			continue
 		}
 		f, err := p.Cfg().FlowOf(it.Kind, it.Area)
@@ -529,6 +563,18 @@ func (s *Service) runCheckStep(ctx context.Context, p *Project, it *domain.Item,
 			continue
 		}
 		def.Scope = "all" // the selection above already decided
+		if prev, ok := s.passedOnCommit(ctx, p, it.ID, n, head, def.Fingerprint()); ok {
+			// The same definition already passed on this very commit (a
+			// review sent back without a code change, a queue retry): its
+			// pass stands, and the 5 to 40 minutes of a rerun are saved.
+			res := prev
+			res.ID, res.At, res.Duration, res.Reused = s.d.IDs.NewID(), s.d.Clock.Now().UTC(), 0, true
+			res.Summary = "passed on this commit already at " + prev.At.Local().Format("15:04") + ": " + prev.Summary
+			if _, err := s.emit(ctx, p, domain.EvCheckCompleted, it.ID, "checks", domain.Payload{Check: &res}); err != nil {
+				return err
+			}
+			continue
+		}
 		_, _ = s.emit(ctx, p, domain.EvCheckRequested, it.ID, "barnraise", domain.Payload{Note: n, Extra: map[string]any{"check": n, "runs_on": def.RunsOn, "commit": head, "why": dec.Why}})
 		spec := ports.CheckSpec{Def: def, ItemID: it.ID, Branch: it.Branch, Commit: head, Dir: dir, Touched: touched, Areas: areaList,
 			Env: s.worktreeCmdEnv(p, it.ID, dir), Base: s.checkBase(ctx, p, main, head)}
@@ -547,7 +593,7 @@ func (s *Service) runCheckStep(ctx context.Context, p *Project, it *domain.Item,
 			pendingAny = true
 			continue
 		}
-		res.ItemID, res.Check, res.Commit = it.ID, n, head
+		res.ItemID, res.Check, res.Commit, res.Def = it.ID, n, head, def.Fingerprint()
 		if res.ID == "" {
 			res.ID = s.d.IDs.NewID()
 		}

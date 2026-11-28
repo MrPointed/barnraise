@@ -251,6 +251,11 @@ type CheckResult struct {
 	Criteria  []string      `json:"criteria,omitempty"` // criteria ids verified
 	RunsOn    string        `json:"runs_on"`
 	At        time.Time     `json:"at,omitzero"`
+	// Def is the fingerprint of the check's definition when it ran: a pass
+	// is reused for the same commit only while the definition is the same.
+	Def string `json:"def,omitempty"`
+	// Reused: this pass is an earlier run's on the same commit.
+	Reused bool `json:"reused,omitempty"`
 }
 
 // CriteriaCoverage returns criteria whose check is not among the available checks.
