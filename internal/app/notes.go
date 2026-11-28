@@ -143,7 +143,11 @@ func (s *Service) notesPrompt(ctx context.Context, p *Project, it *domain.Item) 
 	for _, c := range it.Criteria {
 		text += " " + c.Text
 	}
-	picked := domain.RelevantNotes(notes, domain.Dedupe(files), areas, text, s.d.Clock.Now(), notesInPrompt)
+	q := domain.NoteQuery{Files: domain.Dedupe(files), Areas: areas, Text: text, Now: s.d.Clock.Now(), Limit: notesInPrompt}
+	if fg := s.fileGraph(p); fg != nil {
+		q.Neighbors = func(f string) []string { return fg.FileNeighbors(f, 8) }
+	}
+	picked := domain.RankNotes(notes, q)
 	if len(picked) == 0 {
 		return ""
 	}
@@ -256,4 +260,17 @@ func (s *Service) writeNotes(ctx context.Context, p *Project, it *domain.Item, d
 	}
 	s.d.Log.Info("notes written to the project's memory", "project", p.Name, "item", it.ID, "notes", strings.Join(titles, ","))
 	return nil
+}
+
+// fileGraph is the project's code graph between files, nil when the
+// knowledge index has none.
+func (s *Service) fileGraph(p *Project) domain.FileGraph {
+	scoped, ok := s.d.Knowledge.(interface {
+		GraphFor(project string) domain.CallGraph
+	})
+	if !ok || s.d.Knowledge == nil {
+		return nil
+	}
+	fg, _ := scoped.GraphFor(p.Name).(domain.FileGraph)
+	return fg
 }

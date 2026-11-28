@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"regexp"
 	"sort"
 	"strconv"
@@ -619,6 +620,33 @@ func (g graph) Callers(symbol string) []string {
 		args = append(args, g.project)
 	}
 	out, _ := g.ix.column(context.Background(), q+` ORDER BY caller`, args...)
+	return out
+}
+
+// fileLinkMaxDefs: a callee short name defined in more files than this
+// (an engine callback, a common verb) links no files.
+const fileLinkMaxDefs = 3
+
+// FileNeighbors returns the files linked to file by calls, both ways, the
+// most linked first, at most limit (domain.FileGraph).
+func (g graph) FileNeighbors(file string, limit int) []string {
+	file = strings.TrimPrefix(file, "./")
+	scope, args := "", []any{}
+	if g.scoped {
+		scope = ` AND c.project = ? AND s.project = ?`
+		args = append(args, g.project, g.project)
+	}
+	rare := `(SELECT COUNT(DISTINCT s2.file) FROM symbols s2 WHERE s2.short = s.short AND s2.project = s.project) <= ` + fmt.Sprint(fileLinkMaxDefs)
+	// Files whose code calls what file defines, and files defining what file calls.
+	q := `SELECT f FROM (
+		SELECT c.file AS f FROM calls c JOIN symbols s ON s.short = c.callee AND s.project = c.project
+			WHERE s.file = ? AND c.file <> ?` + scope + ` AND ` + rare + `
+		UNION ALL
+		SELECT s.file AS f FROM calls c JOIN symbols s ON s.short = c.callee AND s.project = c.project
+			WHERE c.file = ? AND s.file <> ?` + scope + ` AND ` + rare + `
+	) GROUP BY f ORDER BY COUNT(*) DESC, f LIMIT ?`
+	all := append(append([]any{file, file}, args...), append(append([]any{file, file}, args...), limit)...)
+	out, _ := g.ix.column(context.Background(), q, all...)
 	return out
 }
 

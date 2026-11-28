@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"path"
 	"regexp"
-	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -178,80 +177,9 @@ func placesMeet(a, b []string) bool {
 	return false
 }
 
-// RelevantNotes picks the few active notes that concern an item, for its
-// prompt. Precision over recall: a prompt is not a place for everything
-// the project knows, so a note must concern the item's files (the note's
-// path, folder or glob covers a file the item touches or is anchored to),
-// or its area and its subject (the words of the item's title and text)
-// together. An area alone says too little. The most relevant first, at
-// most limit; confirmations break ties, so what several items found
-// comes before what one found.
+// RelevantNotes ranks notes for an item without a code graph (RankNotes).
 func RelevantNotes(notes []*Note, files, areas []string, text string, now time.Time, limit int) []*Note {
-	if limit <= 0 {
-		return nil
-	}
-	var areaNames []string
-	for _, a := range areas {
-		if a = AreaName(a); a != "" && a != "general" {
-			areaNames = append(areaNames, a)
-		}
-	}
-	words := noteWords(text)
-	type scored struct {
-		n     *Note
-		score float64
-	}
-	var out []scored
-	for _, n := range notes {
-		if !n.Active(now) {
-			continue
-		}
-		fileHits := 0
-		for _, p := range n.Files {
-			for _, f := range files {
-				if fileMatches(p, f) {
-					fileHits++
-					break
-				}
-			}
-		}
-		areaHit := false
-		for _, a := range n.Areas {
-			if contains(areaNames, a) {
-				areaHit = true
-			}
-		}
-		subject := jaccard(noteWords(n.Title+" "+n.Body), words)
-		switch {
-		case fileHits > 0:
-		case areaHit && subject >= 0.06:
-		default:
-			continue
-		}
-		score := 3*float64(min(fileHits, 3)) + 10*subject + 0.5*float64(min(n.Confirmed, 6))
-		if areaHit {
-			score++
-		}
-		out = append(out, scored{n, score})
-	}
-	sort.Slice(out, func(i, j int) bool {
-		a, b := out[i], out[j]
-		if a.score != b.score {
-			return a.score > b.score
-		}
-		if !a.n.Updated.Equal(b.n.Updated) {
-			return a.n.Updated.After(b.n.Updated)
-		}
-		return a.n.ID < b.n.ID
-	})
-	if len(out) > limit {
-		out = out[:limit]
-	}
-	res := make([]*Note, len(out))
-	for i, s := range out {
-		res[i] = s.n
-	}
-	return res
+	return RankNotes(notes, NoteQuery{Files: files, Areas: areas, Text: text, Now: now, Limit: limit})
 }
 
 // NoteSlug is the file-name part of a note's title.

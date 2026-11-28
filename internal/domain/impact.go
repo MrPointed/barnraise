@@ -37,6 +37,14 @@ type CallGraph interface {
 	SymbolsInFile(file string) []string
 }
 
+// FileGraph links files through the calls between them: the files whose
+// code calls into a file, and those its code calls. A name defined in many
+// files (an engine callback, a common verb) links nothing, as a word found
+// everywhere means nothing to a search. At most limit files.
+type FileGraph interface {
+	FileNeighbors(file string, limit int) []string
+}
+
 // FindImpacted crosses a change with the anchors of all live items without
 // any model: milliseconds for a thousand items, zero tokens.
 func FindImpacted(c Change, items []*Item, graph CallGraph) []Impact {

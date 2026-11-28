@@ -33,6 +33,7 @@ var (
 		"typescript": {lineComments: []string{"//"}, block: true, single: true, template: true, regex: true},
 		"javascript": {lineComments: []string{"//"}, block: true, single: true, template: true, regex: true},
 		"python":     {lineComments: []string{"#"}, single: true, triple: []string{`"""`, `'''`}, indent: true},
+		"gdscript":   {lineComments: []string{"#"}, single: true, triple: []string{`"""`, `'''`}, indent: true},
 	}
 )
 

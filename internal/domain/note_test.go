@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -53,9 +54,9 @@ func TestSameNoteAndRelevantNotes(t *testing.T) {
 	for _, n := range got {
 		ids = append(ids, n.ID)
 	}
-	// Files and subject together first; the vague lodge note shares only
-	// the area and stays out.
-	if strings.Join(ids, ",") != "M-2,M-6,M-3,M-1" {
+	// Notes on the item's files first, then the lodge note that shares its
+	// subject; the vague lodge note shares only the area and stays out.
+	if strings.Join(ids, ",") != "M-2,M-6,M-1,M-3" {
 		t.Fatalf("picked %v", ids)
 	}
 	if len(RelevantNotes(all, []string{"other.gd"}, []string{"general"}, item, now, 10)) != 0 {
@@ -88,5 +89,31 @@ func TestLessonWorthy(t *testing.T) {
 	got := RelevantLessons(lessons, []string{"a.go"}, nil, 5, time.Unix(0, 0).Add(40*24*time.Hour))
 	if len(got) != 1 || got[0].ID != "L-3" {
 		t.Fatalf("unworthy and stale lessons stay out: %v", got)
+	}
+}
+
+// The code graph reaches notes on the files the item's files call or are
+// called by; a note learned with a reached one comes along only if it is
+// about the item's subject; a weak path is cut.
+func TestRankNotesFollowsTheCodeGraph(t *testing.T) {
+	now := time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
+	neighbor := &Note{ID: "M-1", Title: "PixelUI.whole only grows sprites", Body: "Callers must shrink by whole divisors themselves.", Files: []string{"pixel_ui.gd"}, Sources: []string{"I-9"}, Confirmed: 1, Updated: now}
+	sibling := &Note{ID: "M-2", Title: "Icon cells scale by the tallest drawing", Body: "Row icons share one cell, bottom-aligned.", Files: []string{"tactical_entry.gd"}, Sources: []string{"I-9"}, Confirmed: 1, Updated: now}
+	offTopic := &Note{ID: "M-3", Title: "Sound bank lanes", Body: "Each cue reserves a voice lane.", Files: []string{"sound_bank.gd"}, Sources: []string{"I-9"}, Confirmed: 1, Updated: now}
+	far := &Note{ID: "M-4", Title: "Meadow tiles", Body: "Terrain is placed by meadow.gd.", Files: []string{"meadow.gd"}, Confirmed: 1, Updated: now}
+	graph := map[string][]string{"lodge_catalog.gd": {"pixel_ui.gd"}}
+	q := NoteQuery{Files: []string{"lodge_catalog.gd"}, Text: "Fit the constructions list: icons inside their rows, one icon cell scale",
+		Neighbors: func(f string) []string { return graph[f] }, Now: now, Limit: 4}
+	var ids []string
+	for _, n := range RankNotes([]*Note{neighbor, sibling, offTopic, far}, q) {
+		ids = append(ids, n.ID)
+	}
+	sort.Strings(ids)
+	if strings.Join(ids, ",") != "M-1,M-2" {
+		t.Fatalf("ranked %v: the neighbour's note and the linked note on the item's subject, nothing else", ids)
+	}
+	q.Neighbors = nil
+	if got := RankNotes([]*Note{neighbor, sibling, offTopic, far}, q); len(got) != 0 {
+		t.Fatalf("without the code graph nothing reaches these notes: %v", got)
 	}
 }

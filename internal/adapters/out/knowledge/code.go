@@ -45,6 +45,8 @@ func langOf(p string) string {
 		return "javascript"
 	case ".py":
 		return "python"
+	case ".gd":
+		return "gdscript"
 	case ".rs":
 		return "rust"
 	case ".swift":
@@ -277,6 +279,20 @@ var langSpecs = map[string]*langSpec{
 			{re: regexp.MustCompile(`^(?P<name>[A-Z][A-Z0-9_]*)\s*(?::[^=]+)?=[^=]`), kind: "const", symbol: true},
 		},
 		comment: []string{"#"},
+	},
+	// GDScript (Godot): a file is a class; class_name gives it a global name.
+	// Indentation-based like Python.
+	"gdscript": {
+		decls: []declPattern{
+			{re: regexp.MustCompile(`^class_name\s+(?P<name>[A-Za-z_]\w*)`), kind: "class", symbol: true},
+			{re: regexp.MustCompile(`^\s*class\s+(?P<name>[A-Za-z_]\w*)`), kind: "class", container: true, symbol: true},
+			{re: regexp.MustCompile(`^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:static\s+)?func\s+(?P<name>[A-Za-z_]\w*)\s*\(`), kind: "func", symbol: true},
+			{re: regexp.MustCompile(`^\s*signal\s+(?P<name>[A-Za-z_]\w*)`), kind: "signal", symbol: true},
+			{re: regexp.MustCompile(`^\s*enum\s+(?P<name>[A-Za-z_]\w*)`), kind: "type", symbol: true},
+			{re: regexp.MustCompile(`^\s*const\s+(?P<name>[A-Za-z_]\w*)\s*(?::[^=]*)?:?=`), kind: "const", symbol: true},
+		},
+		comment:  []string{"#"},
+		keywords: kw("if elif else for while match return pass break continue await yield preload load self super"),
 	},
 	"rust": {
 		decls: []declPattern{
