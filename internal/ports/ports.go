@@ -113,6 +113,8 @@ type Git interface {
 	Rebase(ctx context.Context, dir, onto string) error
 	Head(ctx context.Context, dir string) (string, error)
 	ChangedFiles(ctx context.Context, from, to string) ([]string, error)
+	// CommitTime is when rev was committed.
+	CommitTime(ctx context.Context, rev string) (time.Time, error)
 	Diff(ctx context.Context, from, to string, max int) (string, error)
 	ExistsAt(ctx context.Context, rev, path string) bool
 	Show(ctx context.Context, rev, path string) ([]byte, error)

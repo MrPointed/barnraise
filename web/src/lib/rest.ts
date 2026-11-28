@@ -139,6 +139,8 @@ export type OtherWork = {
 	machine?: string;
 	updated?: string;
 	stale?: boolean;
+	moved?: string;
+	idle?: boolean;
 	files: number;
 	holds?: string[];
 };
@@ -148,3 +150,8 @@ export type OtherWorkView = { work: OtherWork[]; assigned: AssignedItem[]; mode:
 // Other people's work on a project's repository: a teammate's Barnraise, a
 // person's pull request, an issue a person took.
 export const otherWork = (project: string) => rest<OtherWorkView>('GET', '/v1/other-work', { project });
+
+// Adopt another cluster's stalled item: an item here continues it and that
+// cluster stops and closes its own. force adopts one that still moves.
+export const adoptWork = (project: string, id: string, force = false) =>
+	rest<{ id: string; title: string; branch?: string }>('POST', `/v1/other-work/${encodeURIComponent(id)}/adopt`, { project }, { force });

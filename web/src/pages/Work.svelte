@@ -20,7 +20,9 @@
 	import { cluster } from '$lib/cluster.svelte';
 	import { clusterItems } from '$lib/app/items';
 	import { href } from '$lib/router.svelte';
-	import { otherWork, type OtherWorkView } from '$lib/rest';
+	import { otherWork, adoptWork, type OtherWorkView } from '$lib/rest';
+	import { Button } from '$lib/components/ui/button';
+	import { toast } from 'svelte-sonner';
 	import PageHeader from '$lib/app/PageHeader.svelte';
 	import Section from '$lib/app/Section.svelte';
 	import Empty from '$lib/app/Empty.svelte';
@@ -54,6 +56,30 @@
 		alive = false;
 		clearTimeout(timer);
 	});
+
+	// Adopting another cluster's item: one click when it stopped, a second
+	// to confirm when it still moves (its owner should agree first).
+	let adopting = $state('');
+	let confirming = $state('');
+	async function adopt(project: string, id: string, stale: boolean) {
+		const key = project + id;
+		if (!stale && confirming !== key) {
+			confirming = key;
+			return;
+		}
+		adopting = key;
+		try {
+			const it = await adoptWork(project, id, !stale);
+			toast.success(t('workAdopted', id, it.id));
+			confirming = '';
+			clearTimeout(timer);
+			load();
+		} catch (e) {
+			toast.error(e instanceof Error ? e.message : String(e));
+		} finally {
+			adopting = '';
+		}
+	}
 
 	const work = $derived(Object.entries(others).flatMap(([project, v]) => v.work.map((w) => ({ ...w, project }))));
 	const assigned = $derived(Object.entries(others).flatMap(([project, v]) => v.assigned.map((a) => ({ ...a, project }))));
@@ -112,8 +138,12 @@
 							{/if}
 						</span>
 						<span class="flex items-center gap-1.5 text-xs text-muted-foreground">
-							<Dot tone={w.stale ? 'idle' : 'work'} />{w.stale ? t('workStale') : t('workActive')}{#if w.updated} · {ago(w.updated)}{/if}
+							<Dot tone={w.stale ? 'idle' : 'work'} />{w.idle ? t('workIdle') : w.stale ? t('workStale') : t('workActive')}{#if w.moved} · {t('workMoved')} {ago(w.moved)}{:else if w.updated} · {ago(w.updated)}{/if}
 						</span>
+						{#if w.kind === 'cluster'}
+							<Button size="sm" variant={w.stale ? 'default' : 'outline'} disabled={adopting === w.project + w.id} onclick={() => adopt(w.project, w.id, !!w.stale)}
+								title={t('workAdoptHelp')}>{confirming === w.project + w.id ? t('workAdoptConfirm') : t('workAdopt')}</Button>
+						{/if}
 						{#if w.holds?.length}
 							<span class="basis-full text-xs text-st-needs">{t('workHolds')} {#each w.holds as id, i (id)}{i ? ', ' : ''}<a class="num hover:underline" href={href('item', w.project, id)}>{id}</a>{/each}</span>
 						{/if}

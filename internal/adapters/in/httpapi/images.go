@@ -1,10 +1,14 @@
 package httpapi
 
 import (
+	"encoding/json"
+	"io"
 	"mime"
 	"net/http"
 	"path"
 	"strings"
+
+	"github.com/leandrodaf/barnraise/internal/app"
 )
 
 // The pictures an item's work made (app.ItemImages). The panel fetches each
@@ -13,6 +17,31 @@ func (s *Server) routeImages() {
 	s.mux.Handle("GET /v1/items/{id}/images", s.auth(s.guardHTTP("ItemImages", http.HandlerFunc(s.handleItemImages))))
 	s.mux.Handle("GET /v1/items/{id}/image", s.auth(s.guardHTTP("ItemImage", http.HandlerFunc(s.handleItemImage))))
 	s.mux.Handle("GET /v1/other-work", s.auth(s.guardHTTP("OtherWork", http.HandlerFunc(s.handleOtherWork))))
+	s.mux.Handle("POST /v1/other-work/{id}/adopt", s.auth(s.guardHTTP("AdoptWork", http.HandlerFunc(s.handleAdopt))))
+}
+
+// handleAdopt takes over another cluster's item (app.Adopt).
+func (s *Server) handleAdopt(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Force    bool   `json:"force"`
+		Fresh    bool   `json:"fresh"`
+		Title    string `json:"title"`
+		Body     string `json:"body"`
+		Priority string `json:"priority"`
+	}
+	if r.ContentLength != 0 {
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&in); err != nil {
+			writeErr(w, http.StatusBadRequest, "body: "+err.Error())
+			return
+		}
+	}
+	it, err := s.svc.Adopt(r.Context(), r.URL.Query().Get("project"), actorFrom(r.Context()), r.PathValue("id"),
+		app.AdoptOptions{Force: in.Force, Fresh: in.Fresh, Title: in.Title, Body: in.Body, Priority: in.Priority})
+	if err != nil {
+		writeAppErr(w, err)
+		return
+	}
+	writeJSON(w, it)
 }
 
 // handleOtherWork lists other people's work on the project's repository.

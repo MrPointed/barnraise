@@ -40,10 +40,22 @@ type foreignWork struct {
 	Stale   bool
 	// Machine is the other cluster's machine that holds the claim (apolo).
 	Machine string
+	// Moved is when its branch last got a commit; Idle marks an item whose
+	// machine still renews its claim while its branch has not moved for
+	// foreignIdleAfter: claimed, but nobody is getting anywhere with it.
+	Moved time.Time
+	Idle  bool
 }
+
+// foreignIdleAfter is how long another cluster's item may sit on a branch
+// that does not move before it counts as stale, even while its machine
+// renews the claim. Agents commit as they go; a day without a commit is an
+// item that stopped. scheduling.stale_after, when shorter, wins.
+const foreignIdleAfter = 12 * time.Hour
 
 // refreshForeignWork reads the other clusters' work when it is due.
 func (s *Service) refreshForeignWork(ctx context.Context, p *Project, now time.Time) {
+	s.yieldAdopted(ctx, p, now)
 	if p.Cfg().Scheduling.OtherClusters == domain.OtherClustersIgnore {
 		p.mu.Lock()
 		p.foreign = nil
@@ -70,11 +82,12 @@ func (s *Service) refreshForeignWork(ctx context.Context, p *Project, now time.T
 	if err != nil {
 		return
 	}
+	adopted := s.adoptedIDs(ctx, p)
 	snap := p.Snapshot()
 	var ids []string
 	for _, k := range keys {
 		id := strings.TrimPrefix(k, "claims/")
-		if _, ours := snap.Items[id]; ours || !strings.HasPrefix(id, "I-") {
+		if _, ours := snap.Items[id]; ours || !strings.HasPrefix(id, "I-") || adopted[id] {
 			continue
 		}
 		ids = append(ids, id)
@@ -109,8 +122,13 @@ func (s *Service) refreshForeignWork(ctx context.Context, p *Project, now time.T
 				stale = true // its machine stopped renewing: nobody works on it now
 			}
 		}
+		idleAfter := foreignIdleAfter
+		if sa := p.Cfg().Scheduling.StaleAfter; sa > 0 && sa < idleAfter {
+			idleAfter = sa
+		}
 		if k := known[id]; k != nil && k.SHA == sha {
-			k.Stale, k.Machine, k.Updated = stale, holder, renewed
+			k.Idle = !k.Moved.IsZero() && now.Sub(k.Moved) > idleAfter
+			k.Stale, k.Machine, k.Updated = stale || k.Idle, holder, renewed
 			out = append(out, *k)
 			continue
 		}
@@ -131,7 +149,9 @@ func (s *Service) refreshForeignWork(ctx context.Context, p *Project, now time.T
 				keep = append(keep, f)
 			}
 		}
-		out = append(out, foreignWork{ID: id, Branch: branch, SHA: sha, Files: keep, Stale: stale, Machine: holder, Updated: renewed})
+		moved, _ := g.CommitTime(ctx, sha)
+		idle := !moved.IsZero() && now.Sub(moved) > idleAfter
+		out = append(out, foreignWork{ID: id, Branch: branch, SHA: sha, Files: keep, Stale: stale || idle, Idle: idle, Machine: holder, Updated: renewed, Moved: moved})
 	}
 	out = append(out, s.foreignPRs(ctx, p, snap, known, out, now)...)
 	p.mu.Lock()
@@ -217,7 +237,10 @@ func (s *Service) proposeStaleWork(ctx context.Context, p *Project, work []forei
 			who = "another Barnraise on this repository"
 		}
 		idle := "its machine stopped renewing its claim"
-		if !f.Updated.IsZero() {
+		switch {
+		case f.Idle:
+			idle = fmt.Sprintf("its machine %s still holds it, but its branch has not moved since %s", f.Machine, f.Moved.Local().Format("2006-01-02 15:04"))
+		case !f.Updated.IsZero():
 			idle = fmt.Sprintf("no activity since %s", f.Updated.Format("2006-01-02"))
 		}
 		files := f.Files
@@ -235,7 +258,7 @@ func (s *Service) proposeStaleWork(ctx context.Context, p *Project, work []forei
 		_, err := s.Propose(ctx, p.Name, System(), domain.Proposal{
 			Title: truncate(title, 80),
 			Problem: fmt.Sprintf("%s (branch %s, by %s) stopped: %s. It changes %s. An item can continue it from its branch (rebase it on main, finish what it set out to do, keep its author's intent) "+
-				"or take it over with a smaller scope; if the work is no longer wanted, close it. %s", f.ID, f.Branch, who, idle, strings.Join(files, ", "), f.URL),
+				"or take it over with a smaller scope; if the work is no longer wanted, close it. Taking it over with 'barnraise adopt %s' makes the other cluster stop it and close its own item. %s", f.ID, f.Branch, who, idle, strings.Join(files, ", "), f.ID, f.URL),
 			Evidence: mark,
 			Impact:   "minor", Size: "unknown", Area: area, Kind: "improvement", By: "barnraise", GoalLink: "work left by someone else on this repository",
 		})
@@ -306,7 +329,11 @@ type OtherWork struct {
 	Machine string    `json:"machine,omitempty"`
 	Updated time.Time `json:"updated,omitzero"`
 	Stale   bool      `json:"stale,omitempty"`
-	Files   int       `json:"files"`
+	// Moved is when its branch last got a commit; Idle marks a claimed item
+	// whose branch stopped moving.
+	Moved time.Time `json:"moved,omitzero"`
+	Idle  bool      `json:"idle,omitempty"`
+	Files int       `json:"files"`
 	// Holds are this cluster's items that wait for it (same files).
 	Holds []string `json:"holds,omitempty"`
 }
@@ -353,7 +380,7 @@ func (s *Service) OtherWork(project string, a Actor) (*OtherWorkView, error) {
 		holds := waits[f.ID]
 		slices.Sort(holds)
 		out.Work = append(out.Work, OtherWork{ID: f.ID, Kind: kind, Title: f.Title, URL: f.URL, Branch: f.Branch, Author: f.Author, Machine: f.Machine,
-			Updated: f.Updated, Stale: f.Stale, Files: len(f.Files), Holds: holds})
+			Updated: f.Updated, Stale: f.Stale, Moved: f.Moved, Idle: f.Idle, Files: len(f.Files), Holds: holds})
 	}
 	for _, it := range p.state.Items {
 		if len(it.HeldBy) > 0 && !it.Status.Terminal() {

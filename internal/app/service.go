@@ -126,6 +126,9 @@ type Project struct {
 	foreignAt    time.Time
 	foreignWaits map[string]string
 	foreignBusy  atomic.Bool
+	// handoverAt is when this machine last looked for items of this
+	// cluster that another cluster adopted (adopt.go).
+	handoverAt time.Time
 	// items with a step running on this machine (agent session or check)
 	running map[string]string // item -> runner (agent name or "driver")
 	refined map[string]int    // draft item -> version the analyst last refined

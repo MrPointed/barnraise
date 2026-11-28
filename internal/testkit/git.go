@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	gitx "github.com/leandrodaf/barnraise/internal/adapters/out/git"
 	"github.com/leandrodaf/barnraise/internal/ports"
@@ -210,6 +211,8 @@ type FakeGit struct {
 	CommitSHA   string
 	// Branches are the remote's branches for RemoteBranches.
 	Branches map[string]string
+	// Times are the commit times of revisions for CommitTime (zero when unset).
+	Times map[string]time.Time
 }
 
 var _ ports.Git = (*FakeGit)(nil)
@@ -352,6 +355,14 @@ func (g *FakeGit) ChangedFiles(_ context.Context, from, to string) ([]string, er
 		return f, nil
 	}
 	return g.Changed["*"], nil
+}
+
+// CommitTime implements ports.Git.
+func (g *FakeGit) CommitTime(_ context.Context, rev string) (time.Time, error) {
+	g.record("CommitTime %s", rev)
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.Times[rev], nil
 }
 
 // Diff implements ports.Git.

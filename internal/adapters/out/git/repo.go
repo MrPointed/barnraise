@@ -258,6 +258,19 @@ func (r *Repo) MergeBase(ctx context.Context, a, b string) (string, error) {
 	return strings.TrimSpace(out), err
 }
 
+// CommitTime is when rev was committed.
+func (r *Repo) CommitTime(ctx context.Context, rev string) (time.Time, error) {
+	out, err := r.git(ctx, "", "log", "-1", "--format=%ct", rev)
+	if err != nil {
+		return time.Time{}, err
+	}
+	sec, err := strconv.ParseInt(strings.TrimSpace(out), 10, 64)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("commit time of %s: %q", rev, strings.TrimSpace(out))
+	}
+	return time.Unix(sec, 0).UTC(), nil
+}
+
 // AddDetachedWorktree checks out rev in dir without creating a branch.
 func (r *Repo) AddDetachedWorktree(ctx context.Context, dir, rev string) error {
 	_, _ = r.git(ctx, "", "worktree", "prune")
