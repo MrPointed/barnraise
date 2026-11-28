@@ -917,6 +917,14 @@ func (d *daemon) newRunner(cfg *domain.ProjectConfig, ch ports.CodeHost) *checks
 		Remote: func(ctx context.Context, label string, spec ports.CheckSpec) error {
 			return d.dispatchRemote(project, label, spec)
 		},
+		// A check that fails on the branch runs once on main: red there too,
+		// the item is held instead of sent back for something not its own.
+		MainDir: func(spec ports.CheckSpec) (string, func()) {
+			if d.svc == nil {
+				return "", nil
+			}
+			return d.svc.MainCheckout(context.Background(), project, spec)
+		},
 		Plugin: func(ctx context.Context, name string, spec ports.CheckSpec) (domain.CheckResult, bool, error) {
 			h, err := d.pluginOf(project, name)
 			if err != nil {

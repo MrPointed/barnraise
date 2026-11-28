@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -34,8 +35,9 @@ type Options struct {
 	LogDir string
 	// Blobs, when set, also stores each kept log and fills LogHash.
 	Blobs ports.BlobStore
-	// MainDir returns a checkout of main for flaky comparison ("" = none).
-	MainDir func(spec ports.CheckSpec) string
+	// MainDir returns a checkout of main to tell a failure of the item from
+	// one main has too ("" = none), and what to call once done with it.
+	MainDir func(spec ports.CheckSpec) (string, func())
 	// AreaOf resolves a touched file to its area ("" = no area).
 	AreaOf func(file string) string
 	// Remote dispatches a check to a machine with the label.
@@ -201,6 +203,7 @@ func (r *Runner) runLocal(ctx context.Context, spec ports.CheckSpec, res *domain
 	var last, firstFail runOutcome
 	var total time.Duration
 
+	prevFail := ""
 	for i := 0; i < runs; i++ {
 		out, err := r.once(ctx, spec, spec.Dir, false, i+1)
 		if err != nil {
@@ -215,23 +218,30 @@ func (r *Runner) runLocal(ctx context.Context, spec ports.CheckSpec, res *domain
 		if out.passed || def.FlakyRetries <= 0 {
 			break
 		}
+		// Two failures alike (the same tests, the same messages) are not a
+		// flake: running the whole check again would only say it once more.
+		sig := failureSignature(out.summary)
+		if sig != "" && sig == prevFail {
+			break
+		}
+		prevFail = sig
 	}
 	branchFailedAll := !last.passed
 	if branchFailedAll && def.FlakyRetries > 0 && r.o.MainDir != nil {
 		mainSpec := spec
 		mainSpec.Main = true
-		if dir := r.o.MainDir(mainSpec); dir != "" {
-			for i := 0; i < runs; i++ {
-				out, err := r.once(ctx, mainSpec, dir, true, i+1)
-				if err != nil {
-					return err
-				}
-				total += out.duration
-				main = append(main, out.passed)
-				if !out.passed {
-					break // red on main too: not this item's fault
-				}
+		// Once on main is enough: red there too says the item is not at
+		// fault; green says it is.
+		if dir, done := r.o.MainDir(mainSpec); dir != "" {
+			out, err := r.once(ctx, mainSpec, dir, true, 1)
+			if done != nil {
+				done()
 			}
+			if err != nil {
+				return err
+			}
+			total += out.duration
+			main = append(main, out.passed)
 		}
 	}
 	passed, flaky := domain.FlakyVerdict(branch, main)
@@ -412,4 +422,12 @@ func (r *Runner) postWebhook(ctx context.Context, spec ports.CheckSpec) error {
 		return fmt.Errorf("check %s: %s answered %d: %s", def.Name, def.URL, resp.StatusCode, strings.TrimSpace(string(msg)))
 	}
 	return nil
+}
+
+var digitsRe = regexp.MustCompile(`[0-9]+`)
+
+// failureSignature is a failure's summary without what changes from run to
+// run (times, counts, temporary names), "" when there is none.
+func failureSignature(summary string) string {
+	return strings.TrimSpace(digitsRe.ReplaceAllString(summary, "#"))
 }

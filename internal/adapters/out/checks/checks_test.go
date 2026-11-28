@@ -110,11 +110,12 @@ func TestFlakyOscillatesOnBranch(t *testing.T) {
 
 func TestFailsOnBranchPassesOnMain(t *testing.T) {
 	dir, mainDir := t.TempDir(), t.TempDir()
-	r := newRunner(t, Options{MainDir: func(s ports.CheckSpec) string {
+	cleaned := false
+	r := newRunner(t, Options{MainDir: func(s ports.CheckSpec) (string, func()) {
 		if !s.Main {
 			t.Error("main spec not marked")
 		}
-		return mainDir
+		return mainDir, func() { cleaned = true }
 	}})
 	s := spec(dir, bump+`[ "$BARNRAISE_MAIN" = 1 ] && [ "$BARNRAISE_BRANCH" = main ]`)
 	s.Def.FlakyRetries = 3
@@ -125,8 +126,9 @@ func TestFailsOnBranchPassesOnMain(t *testing.T) {
 	if res.Passed || res.Flaky {
 		t.Fatalf("real failure expected: %+v", res)
 	}
-	if runs(t, dir) != "3" || runs(t, mainDir) != "3" {
-		t.Fatalf("branch runs %s, main runs %s", runs(t, dir), runs(t, mainDir))
+	// Two failures alike end the retries; once on main says it is the item.
+	if runs(t, dir) != "2" || runs(t, mainDir) != "1" || !cleaned {
+		t.Fatalf("branch runs %s, main runs %s, main checkout removed %v", runs(t, dir), runs(t, mainDir), cleaned)
 	}
 }
 
@@ -134,7 +136,7 @@ func TestFailsOnBranchPassesOnMain(t *testing.T) {
 // either. It neither passes nor counts as a flake; the caller holds the item.
 func TestFailsOnBothIsRedOnMain(t *testing.T) {
 	dir, mainDir := t.TempDir(), t.TempDir()
-	r := newRunner(t, Options{MainDir: func(ports.CheckSpec) string { return mainDir }})
+	r := newRunner(t, Options{MainDir: func(ports.CheckSpec) (string, func()) { return mainDir, nil }})
 	s := spec(dir, counter(9))
 	s.Def.FlakyRetries = 2
 	res, _, err := r.Run(context.Background(), s)

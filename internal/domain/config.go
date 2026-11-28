@@ -44,7 +44,7 @@ type CheckDef struct {
 	// check of a bug's reproduction uses it instead of the whole check.
 	Focus string `json:"focus,omitempty"`
 	// Writable are folders, relative to the project's root (or absolute),
-	// the check may write besides the item's worktree: a gate that keeps
+	// the check may write besides the item's worktree: a check that keeps
 	// its receipts in the main checkout, shared by every worktree.
 	Writable []string `json:"writable,omitempty"`
 }

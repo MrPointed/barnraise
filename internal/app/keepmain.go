@@ -29,7 +29,8 @@ func (s *Service) protectedChanges(ctx context.Context, p *Project, it *domain.I
 	pol := p.Cfg().Policy
 	var out []string
 	for _, f := range files {
-		if slices.Contains(ItemFiles, f) || f == domain.RepoMapFile || strings.HasPrefix(f, ".barnraise-session/") {
+		// Barnraise's own files, written again after this at integration.
+		if slices.Contains(ItemFiles, f) || f == domain.RepoMapFile || f == domain.NotesFile || strings.HasPrefix(f, ".barnraise-session/") {
 			continue
 		}
 		denied := false
