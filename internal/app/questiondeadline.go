@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 	"time"
+
+	"github.com/leandrodaf/barnraise/internal/domain"
 )
 
 // decideOverdueQuestions answers, with its recommended option, every open
@@ -28,6 +30,11 @@ func (s *Service) decideOverdueQuestions(ctx context.Context, p *Project, now ti
 		if q.Answer != "" || q.AskedAt.IsZero() || now.Sub(q.AskedAt) < after {
 			continue
 		}
+		if leftToOwner(snap, q.ID, q.AskedAt) {
+			// The autopilot found that only the owner can do it (an account,
+			// an access, money): taking an option would only pretend it was done.
+			continue
+		}
 		label := q.Recommended()
 		if label == "" && len(q.Options) > 0 {
 			label = q.Options[0].Label
@@ -42,4 +49,15 @@ func (s *Service) decideOverdueQuestions(ctx context.Context, p *Project, now ti
 		}
 		s.d.Log.Info("question decided by default", "project", p.Name, "question", id, "option", label, "after", after)
 	}
+}
+
+// leftToOwner reports whether the autopilot left a question to the owner
+// after it was asked.
+func leftToOwner(snap *domain.State, thread string, since time.Time) bool {
+	for _, m := range snap.Discussions[thread] {
+		if m.LeftToOwner && !m.At.Before(since) {
+			return true
+		}
+	}
+	return false
 }

@@ -37,3 +37,23 @@ func TestOverdueQuestionTakesTheRecommendedOption(t *testing.T) {
 		t.Fatal("without decide_after a question waits for the owner")
 	}
 }
+
+// A question the autopilot left to the owner (an account, an access, money)
+// is not decided by default: only the owner can do what it asks.
+func TestOverdueQuestionLeftToTheOwnerWaits(t *testing.T) {
+	e := newEnv(t, withCfg(func(c *domain.ProjectConfig) { c.Questions.DecideAfter = 20 * time.Minute }))
+	it := e.ready("feature", "Needs the owner", "")
+	e.next("implementer", it.ID)
+	q := e.askOwner(it.ID, "Enroll the app in the store preview?", "Enroll now", "Wait")
+	e.clock.Advance(time.Minute)
+	m := &domain.DiscussionMessage{Thread: q.ID, Role: domain.DiscussAdvisor, By: "advisor", LeftToOwner: true,
+		Text: "Only the owner can enroll the app.", At: e.clock.Now().UTC()}
+	if err := e.svc.emitDiscussion(e.ctx, e.p, m, "advisor"); err != nil {
+		t.Fatal(err)
+	}
+	e.clock.Advance(time.Hour)
+	e.svc.decideOverdueQuestions(e.ctx, e.p, e.clock.Now())
+	if got := e.p.Snapshot().Questions[q.ID].Answer; got != "" {
+		t.Fatalf("a question left to the owner was decided by default: %q", got)
+	}
+}
