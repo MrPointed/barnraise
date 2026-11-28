@@ -135,6 +135,7 @@ func runDaemon(ctx context.Context, opts cli.DaemonOptions) error {
 	d := &daemon{log: log, df: df, dfMod: df.ModTime(), roots: map[string]string{}, runners: map[string]*checks.Runner{}, plugins: map[string]*plugin.Host{}, dataDir: paths.DataDir(), opts: opts}
 	// Sessions write their temporary files on the data disk, never on a
 	// small /tmp that, once full, breaks every command (see tempdir.go).
+	dumpStacksOnSignal(ctx, log, d.dataDir)
 	tempBefore, restoreTemp := useDataTemp(d.dataDir)
 	defer restoreTemp()
 	go keepTempTrimmed(ctx, log, tempBefore)
