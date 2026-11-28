@@ -792,6 +792,20 @@ message RateNotesResponse {
   int32 recorded = 1;
 }
 
+// RecallNotesRequest asks the project's memory, in the middle of a step:
+// what the agent is about to do or ran into, and the files it touches.
+message RecallNotesRequest {
+  string project = 1;
+  string item_id = 2;
+  string query = 3;
+  repeated string files = 4;
+}
+
+message RecallNotesResponse {
+  string text = 1;
+  repeated string note_ids = 2;
+}
+
 message RecordNoteRequest {
   string project = 1;
   string item_id = 2;
@@ -1900,6 +1914,8 @@ service BarnraiseService {
   // RateNotes records an agent's verdicts on the notes its prompt gave it:
   // they move each note's standing and the paths that reached it.
   rpc RateNotes(RateNotesRequest) returns (RateNotesResponse);
+  // RecallNotes gives the notes that concern what an agent asks about.
+  rpc RecallNotes(RecallNotesRequest) returns (RecallNotesResponse);
   rpc ReportViolation(PolicyViolationRequest) returns (Empty);
 
   // Knowledge

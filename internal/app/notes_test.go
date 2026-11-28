@@ -153,6 +153,24 @@ func TestNotesLandWithTheWorkAndReachTheNextAgent(t *testing.T) {
 	if err != nil || len(v.Notes) != 2 || len(v.Retrievals) != 1 {
 		t.Fatalf("knowledge view %+v %v", v, err)
 	}
+	// In the middle of a step an agent asks the memory: the note comes
+	// whole, is recorded as a recall, and must be rated before delivering.
+	asker := e.create(NewItem{Title: "Asks a.go", Kind: "simple", Criteria: crit(ears), Priority: "P1"})
+	e.mutate(asker.ID, func(x *domain.Item) { x.Step, x.StepStartedAt = "implement", e.clock.Now().Add(-time.Minute) })
+	aa := agent("implementer", asker.ID, "implement")
+	text, ids, err := e.svc.RecallNotes(e.ctx, "demo", aa, asker.ID, "where do the helpers of a.go go", []string{"a.go"})
+	if err != nil || len(ids) != 1 || ids[0] != newID || !strings.Contains(text, "Helpers of a.go live after the exported functions") {
+		t.Fatalf("recall %v %v\n%s", ids, err, text)
+	}
+	if err := e.svc.notesRated(e.p, aa, asker.ID); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("a recalled note is rated before delivering: %v", err)
+	}
+	if _, err := e.svc.RateNotes(e.ctx, "demo", aa, asker.ID, []NoteVerdict{{NoteID: newID, Useful: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.svc.notesRated(e.p, aa, asker.ID); err != nil {
+		t.Fatalf("rated: %v", err)
+	}
 	// Not needed by a few steps, it stays: that weighs little.
 	rate := func(title string, v NoteVerdict) {
 		t.Helper()
@@ -174,6 +192,7 @@ func TestNotesLandWithTheWorkAndReachTheNextAgent(t *testing.T) {
 	// Found wrong by agents of two items, it retires and stops being given.
 	rate("Wrong a", NoteVerdict{Useful: false, Wrong: true})
 	rate("Wrong b", NoteVerdict{Useful: false, Wrong: true})
+	rate("Wrong c", NoteVerdict{Useful: false, Wrong: true}) // more found it wrong than useful
 	e.clock.Advance(notesSweepEvery + time.Minute)
 	e.svc.sweepNotes(e.ctx, e.p, e.clock.Now())
 	if st := e.p.Snapshot().NoteStats[newID]; !st.Retired || st.RetiredWhy != "agents found it wrong or outdated" {

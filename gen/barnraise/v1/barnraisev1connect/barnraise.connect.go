@@ -192,6 +192,9 @@ const (
 	// BarnraiseServiceRateNotesProcedure is the fully-qualified name of the BarnraiseService's
 	// RateNotes RPC.
 	BarnraiseServiceRateNotesProcedure = "/barnraise.v1.BarnraiseService/RateNotes"
+	// BarnraiseServiceRecallNotesProcedure is the fully-qualified name of the BarnraiseService's
+	// RecallNotes RPC.
+	BarnraiseServiceRecallNotesProcedure = "/barnraise.v1.BarnraiseService/RecallNotes"
 	// BarnraiseServiceReportViolationProcedure is the fully-qualified name of the BarnraiseService's
 	// ReportViolation RPC.
 	BarnraiseServiceReportViolationProcedure = "/barnraise.v1.BarnraiseService/ReportViolation"
@@ -388,6 +391,8 @@ type BarnraiseServiceClient interface {
 	// RateNotes records an agent's verdicts on the notes its prompt gave it:
 	// they move each note's standing and the paths that reached it.
 	RateNotes(context.Context, *connect.Request[v1.RateNotesRequest]) (*connect.Response[v1.RateNotesResponse], error)
+	// RecallNotes gives the notes that concern what an agent asks about.
+	RecallNotes(context.Context, *connect.Request[v1.RecallNotesRequest]) (*connect.Response[v1.RecallNotesResponse], error)
 	ReportViolation(context.Context, *connect.Request[v1.PolicyViolationRequest]) (*connect.Response[v1.Empty], error)
 	// Knowledge
 	Context(context.Context, *connect.Request[v1.ContextRequest]) (*connect.Response[v1.ContextResponse], error)
@@ -789,6 +794,12 @@ func NewBarnraiseServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(barnraiseServiceMethods.ByName("RateNotes")),
 			connect.WithClientOptions(opts...),
 		),
+		recallNotes: connect.NewClient[v1.RecallNotesRequest, v1.RecallNotesResponse](
+			httpClient,
+			baseURL+BarnraiseServiceRecallNotesProcedure,
+			connect.WithSchema(barnraiseServiceMethods.ByName("RecallNotes")),
+			connect.WithClientOptions(opts...),
+		),
 		reportViolation: connect.NewClient[v1.PolicyViolationRequest, v1.Empty](
 			httpClient,
 			baseURL+BarnraiseServiceReportViolationProcedure,
@@ -1063,6 +1074,7 @@ type barnraiseServiceClient struct {
 	journal             *connect.Client[v1.JournalRequest, v1.Empty]
 	recordNote          *connect.Client[v1.RecordNoteRequest, v1.ItemResponse]
 	rateNotes           *connect.Client[v1.RateNotesRequest, v1.RateNotesResponse]
+	recallNotes         *connect.Client[v1.RecallNotesRequest, v1.RecallNotesResponse]
 	reportViolation     *connect.Client[v1.PolicyViolationRequest, v1.Empty]
 	context             *connect.Client[v1.ContextRequest, v1.ContextResponse]
 	find                *connect.Client[v1.FindRequest, v1.FindResponse]
@@ -1366,6 +1378,11 @@ func (c *barnraiseServiceClient) RateNotes(ctx context.Context, req *connect.Req
 	return c.rateNotes.CallUnary(ctx, req)
 }
 
+// RecallNotes calls barnraise.v1.BarnraiseService.RecallNotes.
+func (c *barnraiseServiceClient) RecallNotes(ctx context.Context, req *connect.Request[v1.RecallNotesRequest]) (*connect.Response[v1.RecallNotesResponse], error) {
+	return c.recallNotes.CallUnary(ctx, req)
+}
+
 // ReportViolation calls barnraise.v1.BarnraiseService.ReportViolation.
 func (c *barnraiseServiceClient) ReportViolation(ctx context.Context, req *connect.Request[v1.PolicyViolationRequest]) (*connect.Response[v1.Empty], error) {
 	return c.reportViolation.CallUnary(ctx, req)
@@ -1637,6 +1654,8 @@ type BarnraiseServiceHandler interface {
 	// RateNotes records an agent's verdicts on the notes its prompt gave it:
 	// they move each note's standing and the paths that reached it.
 	RateNotes(context.Context, *connect.Request[v1.RateNotesRequest]) (*connect.Response[v1.RateNotesResponse], error)
+	// RecallNotes gives the notes that concern what an agent asks about.
+	RecallNotes(context.Context, *connect.Request[v1.RecallNotesRequest]) (*connect.Response[v1.RecallNotesResponse], error)
 	ReportViolation(context.Context, *connect.Request[v1.PolicyViolationRequest]) (*connect.Response[v1.Empty], error)
 	// Knowledge
 	Context(context.Context, *connect.Request[v1.ContextRequest]) (*connect.Response[v1.ContextResponse], error)
@@ -2034,6 +2053,12 @@ func NewBarnraiseServiceHandler(svc BarnraiseServiceHandler, opts ...connect.Han
 		connect.WithSchema(barnraiseServiceMethods.ByName("RateNotes")),
 		connect.WithHandlerOptions(opts...),
 	)
+	barnraiseServiceRecallNotesHandler := connect.NewUnaryHandler(
+		BarnraiseServiceRecallNotesProcedure,
+		svc.RecallNotes,
+		connect.WithSchema(barnraiseServiceMethods.ByName("RecallNotes")),
+		connect.WithHandlerOptions(opts...),
+	)
 	barnraiseServiceReportViolationHandler := connect.NewUnaryHandler(
 		BarnraiseServiceReportViolationProcedure,
 		svc.ReportViolation,
@@ -2358,6 +2383,8 @@ func NewBarnraiseServiceHandler(svc BarnraiseServiceHandler, opts ...connect.Han
 			barnraiseServiceRecordNoteHandler.ServeHTTP(w, r)
 		case BarnraiseServiceRateNotesProcedure:
 			barnraiseServiceRateNotesHandler.ServeHTTP(w, r)
+		case BarnraiseServiceRecallNotesProcedure:
+			barnraiseServiceRecallNotesHandler.ServeHTTP(w, r)
 		case BarnraiseServiceReportViolationProcedure:
 			barnraiseServiceReportViolationHandler.ServeHTTP(w, r)
 		case BarnraiseServiceContextProcedure:
@@ -2649,6 +2676,10 @@ func (UnimplementedBarnraiseServiceHandler) RecordNote(context.Context, *connect
 
 func (UnimplementedBarnraiseServiceHandler) RateNotes(context.Context, *connect.Request[v1.RateNotesRequest]) (*connect.Response[v1.RateNotesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("barnraise.v1.BarnraiseService.RateNotes is not implemented"))
+}
+
+func (UnimplementedBarnraiseServiceHandler) RecallNotes(context.Context, *connect.Request[v1.RecallNotesRequest]) (*connect.Response[v1.RecallNotesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("barnraise.v1.BarnraiseService.RecallNotes is not implemented"))
 }
 
 func (UnimplementedBarnraiseServiceHandler) ReportViolation(context.Context, *connect.Request[v1.PolicyViolationRequest]) (*connect.Response[v1.Empty], error) {

@@ -61,7 +61,7 @@ func allTools() []*tool {
 	return []*tool{
 		nextItemTool(), deliverTool(), reviewTool(), proposeTool(), askOwnerTool(), messageTool(),
 		statusTool(), contextTool(), findTool(), approveTool(), focusTool(), pauseTool(),
-		answerTool(), createItemTool(), editItemTool(), closeItemTool(), noteTool(), rateNotesTool(),
+		answerTool(), createItemTool(), editItemTool(), closeItemTool(), noteTool(), recallTool(), rateNotesTool(),
 	}
 }
 
@@ -1439,6 +1439,43 @@ func rateNotesTool() *tool {
 			return daemonError(err)
 		}
 		return textResult(fmt.Sprintf("Recorded %d rating(s).", resp.Msg.Recorded), pbJSON(resp.Msg))
+	}
+	return t
+}
+
+// recallTool asks the project's memory in the middle of a step.
+func recallTool() *tool {
+	t := &tool{
+		Name: "recall",
+		Description: "Ask the project's memory when you need it: before you touch a file your prompt did not foresee, when something " +
+			"behaves unexpectedly, or before you choose how to do something the project may already know about. Say what you are about to " +
+			"do or what you ran into, and name the files. You get the few notes that concern it, whole (or none: then there is nothing " +
+			"known). Rate what you get with rate_notes before you deliver. Cheap: use it rather than guess.",
+		Schema: object(map[string]any{
+			"item_id": str("Item id such as I-42. Defaults to the item of this session."),
+			"query":   str("What you are about to do or ran into, in a sentence. Example: shrink an oversized pixel sprite to fit a row icon"),
+			"files":   strList("The files you touch or are looking at, relative to the repository root."),
+		}),
+	}
+	t.run = func(ctx context.Context, s *server, args json.RawMessage) *toolResult {
+		var a struct {
+			ItemID string   `json:"item_id"`
+			Query  string   `json:"query"`
+			Files  []string `json:"files"`
+		}
+		if err := decodeArgs(t, args, &a); err != nil {
+			return errorResult(err.Error())
+		}
+		id, err := s.itemID(a.ItemID, t.Name)
+		if err != nil {
+			return errorResult(err.Error())
+		}
+		resp, err := s.api.RecallNotes(ctx, connect.NewRequest(&pb.RecallNotesRequest{Project: s.opts.Project, ItemId: id,
+			Query: strings.TrimSpace(a.Query), Files: nonBlank(a.Files)}))
+		if err != nil {
+			return daemonError(err)
+		}
+		return textResult(resp.Msg.Text, pbJSON(resp.Msg))
 	}
 	return t
 }

@@ -292,7 +292,7 @@ func TestToolVisibilityByRole(t *testing.T) {
 
 	owner := listTools(t, "")
 	all := []string{"next_item", "deliver", "review", "propose", "ask_owner", "message", "status", "context", "find",
-		"approve", "focus", "pause", "answer", "create_item", "edit_item", "close_item", "note", "rate_notes"}
+		"approve", "focus", "pause", "answer", "create_item", "edit_item", "close_item", "note", "recall", "rate_notes"}
 	if len(owner) != len(all) {
 		t.Errorf("owner should see %d tools, sees %v", len(all), keys(owner))
 	}
@@ -322,8 +322,8 @@ func TestToolVisibilityByRole(t *testing.T) {
 	if fmt.Sprint(status["enum"]) != "[DONE DONE_WITH_CONCERNS NEEDS_CONTEXT BLOCKED]" {
 		t.Errorf("deliver status enum: %v", status["enum"])
 	}
-	if got := ToolNames("implementer"); len(got) < 6 || len(got) > 10 {
-		t.Errorf("implementer should get 6 to 10 tools, got %v", got)
+	if got := ToolNames("implementer"); len(got) < 6 || len(got) > 11 {
+		t.Errorf("implementer should get 6 to 11 tools, got %v", got)
 	}
 }
 

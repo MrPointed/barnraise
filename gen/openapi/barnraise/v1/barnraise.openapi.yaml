@@ -2154,6 +2154,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/barnraise.v1.RateNotesResponse'
+  /barnraise.v1.BarnraiseService/RecallNotes:
+    post:
+      tags:
+        - barnraise.v1.BarnraiseService
+      summary: RecallNotes
+      description: RecallNotes gives the notes that concern what an agent asks about.
+      operationId: barnraise.v1.BarnraiseService.RecallNotes
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/barnraise.v1.RecallNotesRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/barnraise.v1.RecallNotesResponse'
   /barnraise.v1.BarnraiseService/RecordNote:
     post:
       tags:
@@ -7525,6 +7564,41 @@ components:
           title: recorded
           format: int32
       title: RateNotesResponse
+      additionalProperties: false
+    barnraise.v1.RecallNotesRequest:
+      type: object
+      properties:
+        project:
+          type: string
+          title: project
+        itemId:
+          type: string
+          title: item_id
+        query:
+          type: string
+          title: query
+        files:
+          type: array
+          items:
+            type: string
+          title: files
+      title: RecallNotesRequest
+      additionalProperties: false
+      description: |-
+        RecallNotesRequest asks the project's memory, in the middle of a step:
+         what the agent is about to do or ran into, and the files it touches.
+    barnraise.v1.RecallNotesResponse:
+      type: object
+      properties:
+        text:
+          type: string
+          title: text
+        noteIds:
+          type: array
+          items:
+            type: string
+          title: note_ids
+      title: RecallNotesResponse
       additionalProperties: false
     barnraise.v1.RecordNoteRequest:
       type: object

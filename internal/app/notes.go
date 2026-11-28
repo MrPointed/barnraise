@@ -559,25 +559,43 @@ func (s *Service) notesRated(p *Project, a Actor, itemID string) error {
 	if it == nil {
 		return nil
 	}
+	// The latest prompt of this agent at this step, and the recalls since:
+	// an earlier session's prompt is not this one's to rate.
+	var given []string
+	rated, seen := map[string]bool{}, map[string]bool{}
 	for i := len(snap.Retrievals) - 1; i >= 0; i-- {
 		r := snap.Retrievals[i]
 		if r.ItemID != itemID || r.Agent != a.Name {
 			continue
 		}
 		if r.Step != it.Step || r.At.Before(it.StepStartedAt) {
-			return nil // given in an earlier step
+			break
 		}
-		var unrated []string
 		for _, h := range r.Hits {
-			if h.Picked && h.Rating == "" {
-				unrated = append(unrated, h.ID)
+			if !h.Picked {
+				continue
+			}
+			if h.Rating != "" {
+				rated[h.ID] = true // a note given twice in the step is rated once
+			}
+			if !seen[h.ID] {
+				seen[h.ID] = true
+				given = append(given, h.ID)
 			}
 		}
-		if len(unrated) == 0 {
-			return nil
+		if !strings.HasSuffix(r.ID, "#recall") {
+			break // the session's own prompt: older ones belong to earlier sessions
 		}
-		return fmt.Errorf("%w: rate the notes from the project's memory your prompt gave you first, with rate_notes: %s "+
-			"(useful if it changed what you did or saved a step, not useful otherwise), then deliver again", ErrInvalid, strings.Join(unrated, ", "))
+	}
+	var unrated []string
+	for _, id := range given {
+		if !rated[id] {
+			unrated = append(unrated, id)
+		}
+	}
+	if len(unrated) > 0 {
+		return fmt.Errorf("%w: rate the notes from the project's memory you were given first, with rate_notes: %s "+
+			"(useful if it changed what you did or saved a step; not useful if this step did not need it; wrong if it is wrong or outdated), then deliver again", ErrInvalid, strings.Join(unrated, ", "))
 	}
 	return nil
 }
@@ -598,4 +616,83 @@ func (s *Service) RestoreNote(ctx context.Context, project string, a Actor, note
 	}
 	_, err = s.emit(ctx, p, domain.EvKnowledgeRestored, id, actorName(a), domain.Payload{Knowledge: &domain.KnowledgeEvent{NoteID: id}, Note: "restored"})
 	return err
+}
+
+// recallLimit bounds the notes one recall gives.
+const recallLimit = 4
+
+// RecallNotes gives an agent, in the middle of its step, the notes that
+// concern what it asks about: the query is the text and the files it names
+// the seeds (the item's files when it names none), ranked as a prompt's
+// notes are and recorded the same way, so they are rated too. The notes
+// come whole, not as excerpts.
+func (s *Service) RecallNotes(ctx context.Context, project string, a Actor, itemID, query string, files []string) (string, []string, error) {
+	p, err := s.Project(project)
+	if err != nil {
+		return "", nil, err
+	}
+	if err := a.Require(ScopeJournal, p.Name); err != nil {
+		return "", nil, err
+	}
+	if itemID == "" {
+		itemID = a.ItemID
+	}
+	id, err := domain.NormalizeItemID(itemID)
+	if err != nil {
+		return "", nil, fmt.Errorf("%w: %v", ErrInvalid, err)
+	}
+	snap := p.Snapshot()
+	it := snap.Items[id]
+	if it == nil {
+		return "", nil, fmt.Errorf("%w: item %s", ErrNotFound, id)
+	}
+	query = strings.TrimSpace(query)
+	if query == "" && len(files) == 0 {
+		return "", nil, fmt.Errorf("%w: say what you need (query) or name the files you touch (files)", ErrInvalid)
+	}
+	g := p.Ports().Git
+	if g == nil {
+		return "No notes: this project keeps none.", nil, nil
+	}
+	main, err := g.MainHead(ctx)
+	if err != nil {
+		return "", nil, err
+	}
+	notes := s.notesAt(ctx, p, main)
+	if len(notes) == 0 {
+		return "The project's memory has no notes yet.", nil, nil
+	}
+	seeds := domain.Dedupe(files)
+	if len(seeds) == 0 {
+		seeds = domain.Dedupe(append(append([]string(nil), it.Anchors.Files...), it.FilesTouched...))
+	}
+	now := s.d.Clock.Now()
+	q := domain.NoteQuery{Files: seeds, Areas: append([]string{it.Area}, it.Anchors.Areas...), Text: query, Now: now, Limit: recallLimit,
+		Stats: snap.NoteStats, Step: it.Step}
+	if fg := s.fileGraph(p); fg != nil {
+		q.Neighbors = func(f string) []string { return fg.FileNeighbors(f, 8) }
+	}
+	picked, hits, reached := domain.RankNotesTrace(notes, q)
+	agent := ""
+	if a.Kind == ActorAgent {
+		agent = a.Name
+	}
+	if agent != "" && len(hits) > 0 {
+		r := &domain.Retrieval{ID: fmt.Sprintf("%s#%s@%d#recall", it.ID, agent, now.UnixNano()), ItemID: it.ID, Agent: agent, Step: it.Step, At: now.UTC(),
+			Seeds: seeds, Neighbors: reached, Hits: hits}
+		if _, err := s.emit(ctx, p, domain.EvKnowledgeRetrieved, it.ID, agent, domain.Payload{Knowledge: &domain.KnowledgeEvent{Retrieval: r}, Note: "recall"}); err != nil {
+			s.d.Log.Debug("record a recall", "item", it.ID, "err", err)
+		}
+	}
+	if len(picked) == 0 {
+		return "No note concerns that. If you find out something the next agent would need here, record it with the note tool.", nil, nil
+	}
+	var b strings.Builder
+	var ids []string
+	for _, n := range picked {
+		ids = append(ids, n.ID)
+		fmt.Fprintf(&b, "[%s] %s\n%s\n(files: %s)\n\n", n.ID, n.Title, strings.TrimSpace(n.Body), strings.Join(n.Files, ", "))
+	}
+	b.WriteString("Rate them with rate_notes before you deliver, like the notes of your prompt.")
+	return b.String(), ids, nil
 }
