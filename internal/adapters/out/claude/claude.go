@@ -214,6 +214,25 @@ func (p *Provider) Env(spec ports.SessionSpec) *provcommon.Env {
 		env.Set("CLAUDE_CONFIG_DIR", spec.Account.ConfigDir)
 	}
 	env.Set("DISABLE_AUTOUPDATER", "1")
+	// The session compacts before its context grows past the window: every
+	// turn rereads all of it, so without this a long session on a 1M model
+	// cost the square of its length. A value the project set wins.
+	if spec.ContextWindow > 0 {
+		if _, set := spec.Env["CLAUDE_CODE_AUTO_COMPACT_WINDOW"]; !set {
+			env.Set("CLAUDE_CODE_AUTO_COMPACT_WINDOW", strconv.Itoa(spec.ContextWindow))
+		}
+		if _, set := spec.Env["CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"]; !set && spec.CompactAtPct > 0 && spec.CompactAtPct < 100 {
+			env.Set("CLAUDE_AUTOCOMPACT_PCT_OVERRIDE", strconv.Itoa(spec.CompactAtPct))
+		}
+	}
+	if spec.CommandTimeout > 0 {
+		ms := strconv.FormatInt(spec.CommandTimeout.Milliseconds(), 10)
+		for _, k := range []string{"BASH_DEFAULT_TIMEOUT_MS", "BASH_MAX_TIMEOUT_MS"} {
+			if _, set := spec.Env[k]; !set {
+				env.Set(k, ms)
+			}
+		}
+	}
 	return env
 }
 

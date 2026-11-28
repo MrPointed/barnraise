@@ -94,7 +94,7 @@ func (e *env) rootCmd() *cobra.Command {
 		e.knowCmd("related", "Show what is linked to an id"), e.knowCmd("why", "Explain why a line is the way it is (path:line)"),
 		e.knowCmd("history", "Show what happened to a symbol or path"), e.knowCmd("rules", "List the rules that apply to a path"), e.revalidateCmd())
 	add("setup", e.addCmd(), e.initCmd(), e.upCmd(), e.daemonCmd(), e.checkCmd(), e.explainCmd(), e.templateCmd(), e.documentsCmd(), e.accountCmd(), e.trackerCmd(), e.webhookCmd(), e.machineCmd(), e.clusterCmd(), e.tokenCmd(), e.auditCmd(), e.downCmd(), e.pluginCmd())
-	add("agent", e.imageCmd(), e.firewallCmd(), e.nextCmd(), e.deliverCmd(), e.reviewCmd(), e.askCmd(), e.messageCmd(), e.inboxCmd(), e.journalCmd(), e.hookCmd(), e.statuslineCmd(), e.filterCmd(), e.outputCmd(), e.mcpCmd())
+	add("agent", e.imageCmd(), e.firewallCmd(), e.nextCmd(), e.deliverCmd(), e.verifyCmd(), e.reviewCmd(), e.askCmd(), e.messageCmd(), e.inboxCmd(), e.journalCmd(), e.hookCmd(), e.statuslineCmd(), e.filterCmd(), e.outputCmd(), e.mcpCmd())
 	add("setup", e.sandboxCmd())
 	add("setup", e.capabilitiesCmd(), e.toolsCmd())
 	root.AddCommand(e.sandboxExecCmd(), e.gitCredentialCmd())

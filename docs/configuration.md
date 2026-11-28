@@ -43,7 +43,7 @@ Formats used below:
 | `areas` | mapping | none (plus `.barnraise/areas.yaml`) | See [areas](#areas) |
 | `merge` | mapping | `{mode: squash, batch: 4}` | See [merge](#merge) |
 | `lease` | mapping | `{renew: 30s, ttl: 2m}` | See [lease](#lease) |
-| `budget` | mapping | `{triage_week: 2%, context_tokens: 6000, compact_at: 60%}` | See [budget](#budget) |
+| `budget` | mapping | `{triage_week: 2%, context_tokens: 6000, compact_at: 75%, context_window: 200000}` | See [budget](#budget) |
 | `outfilter` | mapping | `{delegate: auto, keep: 7d, keep_size: 64MB}` | Output filter of agents' commands; see [outfilter](#outfilter) |
 | `terse` | mapping | `{mode: auto}` | Short answers in mechanical steps; see [terse](#terse) |
 | `revalidation` | mapping | `{stale_after: 14d}` | See [revalidation](#revalidation) |
@@ -667,7 +667,10 @@ The same description writes the changelog. On integration the item's line goes u
 | `triage_week` | `2%` | Most of the accounts' week spent on triage of the living plan |
 | `goal_week` | none | Most of the accounts' week the goal may use |
 | `context_tokens` | `6000` | Token budget of an item's context pack (`barnraise context`) |
-| `compact_at` | `60%` | Context use at which the agent is asked to update `plan.md` and the context is cleared |
+| `compact_at` | `75%` | Share of `context_window` at which an agent session compacts its conversation |
+| `context_window` | `200000` | Most context an agent session carries (Claude: `CLAUDE_CODE_AUTO_COMPACT_WINDOW`; Codex: `model_auto_compact_token_limit`). Every turn rereads the whole context, so an unbounded session costs the square of its length. `0` keeps the CLI's own window (1M on the largest models); at least `50000` otherwise |
+
+Agent sessions also get a shell command timeout that fits one round of checks: once each check has run five times here, the 90th percentile of the last two weeks plus 20%, summed over the checks (10 minutes to 3 hours); before that, the longest configured check timeout plus 10 minutes. Agents verify with `barnraise verify`, which runs through the daemon exactly the checks their delivery runs, on their committed work; a pass counts for the delivery when nothing changes in between.
 
 ## outfilter
 

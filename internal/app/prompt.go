@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/leandrodaf/barnraise/internal/domain"
 	"github.com/leandrodaf/barnraise/internal/ports"
@@ -162,6 +163,10 @@ func (s *Service) itemText(p *Project, it *domain.Item, withPlan bool) string {
 		fmt.Fprintf(&b, "Goal: %s\n", it.GoalID)
 	}
 	b.WriteString(areaBrief(p.Cfg(), it))
+	b.WriteString(focusBrief(p.Cfg(), it))
+	if typical, slow := verifyEstimate(p.Cfg(), it, s.checkTimings(context.Background(), p)); typical > 0 {
+		fmt.Fprintf(&b, "`barnraise verify` usually takes %s here (up to %s): wait for it in one command.\n", roundMinutes(typical), roundMinutes(slow))
+	}
 	if it.Body != "" {
 		b.WriteString("\n" + it.Body + "\n")
 	}
@@ -234,6 +239,30 @@ func areaBrief(cfg *domain.ProjectConfig, it *domain.Item) string {
 		fmt.Fprintf(&b, "Other parts (change them only when a criterion of this item needs it; their checks run only if you touch them): %s\n", strings.Join(others, ", "))
 	}
 	return b.String()
+}
+
+func roundMinutes(d time.Duration) string {
+	if d < time.Minute {
+		return d.Round(time.Second).String()
+	}
+	return fmt.Sprintf("~%d min", int(d.Round(time.Minute).Minutes()))
+}
+
+// focusBrief names, for the checks that have one, the command that runs
+// only some tests: what to run while working, instead of the whole check.
+func focusBrief(cfg *domain.ProjectConfig, it *domain.Item) string {
+	var parts []string
+	for _, n := range sortedKeys(cfg.Checks) {
+		c := cfg.Checks[n]
+		if c.Focus == "" || len(c.Areas) > 0 && !domain.Contains(c.Areas, domain.AreaName(it.Area)) {
+			continue
+		}
+		parts = append(parts, fmt.Sprintf("%s: `%s` ({files} = the test files)", n, c.Focus))
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return "While you work, run only the tests that cover your change — " + strings.Join(parts, "; ") + ". Before you deliver, `barnraise verify`.\n"
 }
 
 // StepPrompt is what a session receives: a stable system part (good for the
@@ -439,6 +468,11 @@ const barnraiseConventions = `
   an item whose change is one of them: no agent can do it, and every item that waits for it stalls. Ask the owner
   instead (ask_owner). MCP servers for agents are switched on by the owner in the panel (Admin, MCP servers for
   agents), never through barnraise.yaml: an item may assume one is on once the owner said so.
+- Checks: never run a project check's whole command yourself (the full test suite, a full build). While you work, run
+  only the tests that cover your change. When you are done, run ` + "`barnraise verify`" + ` once, in the foreground
+  and with no timeout of your own (the session's covers the longest check; never in the background, never polled):
+  it commits your work and runs exactly the checks your delivery runs, with a short summary; a pass counts for the
+  delivery, which then does not run them again. Fix what fails and verify again, then deliver.
 - When the step cannot go on only because other items have not landed on main yet, ` + "`deliver`" + ` BLOCKED with
   their ids in ` + "`waits_for`" + `: the item waits for them and starts again by itself. Do not ask the owner for that.
 - Commit messages and the delivery's ` + "`change`" + ` are always in English, in the Conventional Commits form

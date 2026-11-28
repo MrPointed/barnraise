@@ -24,7 +24,10 @@ kinds:
   self_improvement: feature
 merge: { mode: squash, batch: 4, changelog: CHANGELOG.md }
 lease: { renew: 30s, ttl: 2m }
-budget: { triage_week: 2%, context_tokens: 6000, compact_at: 60% }
+# An agent session compacts its conversation at compact_at of context_window:
+# every turn rereads the whole context, so an unbounded session costs the
+# square of its length (0 keeps the CLI's own window).
+budget: { triage_week: 2%, context_tokens: 6000, compact_at: 75%, context_window: 200000 }
 revalidation: { stale_after: 14d }
 worktree: { include: [], port_base: 4100, safety_commit: 15m }
 stale_reads: { enabled: true, rebase: false, max_files: 10 }

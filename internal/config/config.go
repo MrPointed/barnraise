@@ -356,6 +356,7 @@ type rawConfig struct {
 		GoalWeek      string `yaml:"goal_week"`
 		ContextTokens int    `yaml:"context_tokens"`
 		CompactAt     string `yaml:"compact_at"`
+		ContextWindow *int   `yaml:"context_window"`
 	} `yaml:"budget"`
 	Revalidation struct {
 		StaleAfter string `yaml:"stale_after"`
@@ -712,7 +713,13 @@ func (r *rawConfig) compile(root, tmpl string) (*domain.ProjectConfig, error) {
 		c.Lease.TTL = d
 	}
 
-	c.Budget = domain.BudgetDef{TriageWeekPct: 2, ContextTokens: 6000, CompactAtPct: 60}
+	c.Budget = domain.BudgetDef{TriageWeekPct: 2, ContextTokens: 6000, CompactAtPct: domain.DefaultCompactAtPct, ContextWindow: domain.DefaultContextWindow}
+	if w := r.Budget.ContextWindow; w != nil {
+		if *w != 0 && *w < 50_000 {
+			return nil, fmt.Errorf("budget.context_window: %d is too small for an agent session (0 for the CLI's own, or at least 50000)", *w)
+		}
+		c.Budget.ContextWindow = *w
+	}
 	if v := r.Budget.TriageWeek; v != "" {
 		p, err := domain.ParsePercent(v)
 		if err != nil {

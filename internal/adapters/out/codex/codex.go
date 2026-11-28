@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -323,6 +324,14 @@ func (p *Provider) Args(spec ports.SessionSpec, schemaFile string) ([]string, er
 	args = append(args, "--skip-git-repo-check")
 	if spec.Model != "" {
 		args = append(args, "--model", spec.Model)
+	}
+	if spec.ContextWindow > 0 {
+		// The same bound as Claude's: Codex compacts the conversation past it.
+		limit := spec.ContextWindow
+		if spec.CompactAtPct > 0 && spec.CompactAtPct < 100 {
+			limit = spec.ContextWindow * spec.CompactAtPct / 100
+		}
+		args = append(args, "-c", "model_auto_compact_token_limit="+strconv.Itoa(limit))
 	}
 	if spec.Effort != "" {
 		args = append(args, "-c", "model_reasoning_effort="+tomlString(spec.Effort))

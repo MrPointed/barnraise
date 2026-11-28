@@ -46,6 +46,7 @@ var sessionProcedures = map[string]procRule{
 	// The work of the session.
 	"NextItem":        {scope: ScopeClaim},
 	"Deliver":         {scope: ScopeDeliver, bound: true},
+	"Verify":          {scope: ScopeDeliver, bound: true},
 	"SubmitReview":    {scope: ScopeReview, bound: true},
 	"UpdateItem":      {scope: ScopeItemsWrite, bound: true, idIsItem: true},
 	"CloseItem":       {scope: ScopeItemsWrite, bound: true, idIsItem: true}, // a draft only, for an agent

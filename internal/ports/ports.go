@@ -196,9 +196,18 @@ type SessionSpec struct {
 	SettingsFile string            `json:"settings_file,omitempty"`
 	ResumeID     string            `json:"resume_id,omitempty"`
 	MaxTurns     int               `json:"max_turns,omitempty"`
-	JSONSchema   string            `json:"json_schema,omitempty"`
-	Timeout      time.Duration     `json:"timeout,omitempty"`
-	RunAsUser    string            `json:"run_as_user,omitempty"`
+	// ContextWindow and CompactAtPct bound the session's context: the CLI
+	// compacts the conversation at that share of the window (0: its own).
+	ContextWindow int `json:"context_window,omitempty"`
+	CompactAtPct  int `json:"compact_at_pct,omitempty"`
+	// CommandTimeout is how long one shell command of the session may run
+	// (the project's longest check): a check cut at the CLI's two minutes
+	// went on in the background and the agent polled it, rereading its
+	// whole context on every poll.
+	CommandTimeout time.Duration `json:"command_timeout,omitempty"`
+	JSONSchema     string        `json:"json_schema,omitempty"`
+	Timeout        time.Duration `json:"timeout,omitempty"`
+	RunAsUser      string        `json:"run_as_user,omitempty"`
 	// Container, when set, runs the session's CLI inside a container.
 	Container *ContainerSpec `json:"container,omitempty"`
 	// Endpoint, when set, points the CLI at a key-based provider instead

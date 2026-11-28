@@ -158,6 +158,13 @@ type Project struct {
 
 // Service is the application.
 type Service struct {
+	// timings are the learned durations of each project's checks (checkTimings).
+	timingsMu sync.Mutex
+	timings   map[string]timingsAt
+	// verifying are the verifies running now, by project, item and session item.
+	verifyMu  sync.Mutex
+	verifying map[string]*verifyCall
+
 	d Deps
 	// imageRevs keeps, per item version, where its pictures are read from.
 	imageRevs sync.Map

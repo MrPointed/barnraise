@@ -802,7 +802,8 @@ func (r *Runtime) start(ctx context.Context, p *Project, slot Slot, a *Assignmen
 	}
 	spec := ports.SessionSpec{Agent: slot.Agent, Role: role, Account: *acc, Model: choice.Model, Effort: choice.Effort, Workdir: dir,
 		Prompt: prompt.Prompt, SystemPrompt: system, Env: env, MCPConfig: mcpPath, SettingsFile: settingsPath,
-		Timeout: r.SessionTimeout, RunAsUser: acc.LinuxUser, Endpoint: endpoint}
+		Timeout: r.SessionTimeout, RunAsUser: acc.LinuxUser, Endpoint: endpoint,
+		ContextWindow: p.Cfg().Budget.ContextWindow, CompactAtPct: int(p.Cfg().Budget.CompactAtPct), CommandTimeout: commandTimeout(p.Cfg(), s.checkTimings(context.Background(), p))}
 	if ct := p.Cfg().Container; ct.Image != "" {
 		cs, err := r.containerSpec(p, ct, dir, sessDir, acc, cli, env)
 		if err != nil {

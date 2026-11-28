@@ -442,7 +442,19 @@ type BudgetDef struct {
 	GoalWeekPct   float64 `json:"goal_week_pct"`
 	ContextTokens int     `json:"context_tokens"`
 	CompactAtPct  float64 `json:"compact_at_pct"`
+	// ContextWindow is the most context an agent session carries: the CLI
+	// compacts its conversation at CompactAtPct of it. Every turn rereads
+	// the whole context, so a session that grows unbounded costs the square
+	// of its length: one 415-turn session read 89M tokens at 214k average.
+	// 0 leaves the CLI's own window (1M on the largest models).
+	ContextWindow int `json:"context_window"`
 }
+
+// Default session context: compact at 75% of 200k, about 150k.
+const (
+	DefaultContextWindow = 200_000
+	DefaultCompactAtPct  = 75
+)
 
 // ExperimentDef routes a share of items to a change before the whole fleet.
 type ExperimentDef struct {

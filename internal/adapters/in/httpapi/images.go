@@ -19,6 +19,7 @@ func (s *Server) routeImages() {
 	s.mux.Handle("GET /v1/other-work", s.auth(s.guardHTTP("OtherWork", http.HandlerFunc(s.handleOtherWork))))
 	s.mux.Handle("GET /v1/knowledge", s.auth(s.guardHTTP("Knowledge", http.HandlerFunc(s.handleKnowledge))))
 	s.mux.Handle("POST /v1/knowledge/{id}/restore", s.auth(s.guardHTTP("RestoreNote", http.HandlerFunc(s.handleRestoreNote))))
+	s.mux.Handle("POST /v1/items/verify", s.auth(http.HandlerFunc(s.handleVerifyItem)))
 	s.mux.Handle("POST /v1/other-work/{id}/adopt", s.auth(s.guardHTTP("AdoptWork", http.HandlerFunc(s.handleAdopt))))
 }
 
@@ -26,6 +27,29 @@ func (s *Server) routeImages() {
 func (s *Server) handleKnowledge(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	v, err := s.svc.Knowledge(r.Context(), q.Get("project"), actorFrom(r.Context()), q.Get("item"))
+	if err != nil {
+		writeAppErr(w, err)
+		return
+	}
+	writeJSON(w, v)
+}
+
+// handleVerifyItem runs the checks an item's delivery would run, on the work
+// committed now (app.Verify). It answers when they end: minutes, not the
+// two of a usual call, so the client waits longer for it.
+func (s *Server) handleVerifyItem(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	a := actorFrom(r.Context())
+	item := q.Get("item")
+	if item == "" {
+		item = a.ItemID
+	}
+	if err := app.AuthorizeCall(a, "Verify", app.CallRefs{Project: q.Get("project"), ItemIDs: []string{item}}); err != nil {
+		s.denied(r.Context(), a, "Verify", err)
+		writeErr(w, http.StatusForbidden, err.Error())
+		return
+	}
+	v, err := s.svc.Verify(r.Context(), q.Get("project"), a, item)
 	if err != nil {
 		writeAppErr(w, err)
 		return

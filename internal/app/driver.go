@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -263,6 +264,148 @@ func (s *Service) writeCriteria(dir string, it *domain.Item) error {
 	return os.WriteFile(filepath.Join(dir, "criteria.json"), append(data, '\n'), 0o644)
 }
 
+// checkInputs are what decides which checks a change needs: the branch's
+// head, main, the files it touches (and those that differ from main, for
+// the lock) and the parts of the repository they are in.
+type checkInputs struct {
+	head, main                string
+	touched, lockFiles, areas []string
+}
+
+func (s *Service) checkInputs(ctx context.Context, p *Project, it *domain.Item, dir string) checkInputs {
+	in := checkInputs{touched: it.FilesTouched}
+	// What the branch changes now decides the lock, when git can tell: the
+	// files touched in earlier rounds may have been put back (a stopped
+	// rebase leaves files the agent then removes), and a file that came in
+	// from main is not the branch's change. Without git, what was reported.
+	in.lockFiles = in.touched
+	if p.Ports().Git != nil {
+		in.head, _ = p.Ports().Git.Head(ctx, dir)
+		in.main, _ = p.Ports().Git.MainHead(ctx)
+		if in.main != "" && in.head != "" {
+			if files, err := s.itemFiles(ctx, p, in.main, in.head); err == nil {
+				in.touched = domain.Dedupe(append(in.touched, files...))
+				in.lockFiles = s.differFromMain(ctx, p, in.main, in.head, files)
+			}
+		}
+	}
+	areas := map[string]bool{}
+	for _, f := range in.touched {
+		if a := p.Cfg().AreaOfFile(f); a != "" {
+			areas[a] = true
+		}
+	}
+	for a := range areas {
+		in.areas = append(in.areas, a)
+	}
+	sort.Strings(in.areas)
+	return in
+}
+
+// checkRound is what one run of a step's checks found.
+type checkRound struct {
+	results                          []domain.CheckResult
+	pending, cannotRun               bool
+	failedFirst, mainRed, redSummary string
+}
+
+// runChecksFor runs the checks of names a change needs, cheapest first,
+// failing fast, reusing a pass on the same commit, and records each result.
+func (s *Service) runChecksFor(ctx context.Context, p *Project, it *domain.Item, dir string, names []string, in checkInputs, all bool) (checkRound, error) {
+	head := in.head
+	// Which checks this change needs, cheapest first. The others are
+	// recorded as skipped, with the reason, so the timeline shows the choice.
+	own := []string{}
+	if it.Area != "" {
+		own = append(own, it.Area)
+	}
+	decisions := p.Cfg().SelectChecks(names, in.touched, own)
+	skip := func(n, why string) error {
+		res := domain.CheckResult{ID: s.d.IDs.NewID(), ItemID: it.ID, Check: n, Commit: head, Passed: true, Summary: why,
+			RunsOn: p.Cfg().Checks[n].RunsOn, At: s.d.Clock.Now().UTC()}
+		_, err := s.emit(ctx, p, domain.EvCheckCompleted, it.ID, "checks", domain.Payload{Check: &res})
+		return err
+	}
+	var round checkRound
+	for _, dec := range decisions {
+		n := dec.Name
+		def := p.Cfg().Checks[n]
+		if all {
+			dec.Run = true // the step asks for everything
+		}
+		if round.failedFirst != "" {
+			// Fail fast: the item goes back anyway; the rest runs on the next round.
+			if err := skip(n, "not run: check "+round.failedFirst+" failed first"); err != nil {
+				return round, err
+			}
+			continue
+		}
+		if !dec.Run {
+			if err := skip(n, dec.Why); err != nil {
+				return round, err
+			}
+			continue
+		}
+		def.Scope = "all" // the selection above already decided
+		if prev, ok := s.passedOnCommit(ctx, p, it.ID, n, head, def.Fingerprint()); ok {
+			// The same definition already passed on this very commit (a
+			// review sent back without a code change, a queue retry): its
+			// pass stands, and the 5 to 40 minutes of a rerun are saved.
+			res := prev
+			res.ID, res.At, res.Duration, res.Reused = s.d.IDs.NewID(), s.d.Clock.Now().UTC(), 0, true
+			res.Summary = "passed on this commit already at " + prev.At.Local().Format("15:04") + ": " + prev.Summary
+			if _, err := s.emit(ctx, p, domain.EvCheckCompleted, it.ID, "checks", domain.Payload{Check: &res}); err != nil {
+				return round, err
+			}
+			round.results = append(round.results, res)
+			continue
+		}
+		_, _ = s.emit(ctx, p, domain.EvCheckRequested, it.ID, "barnraise", domain.Payload{Note: n, Extra: map[string]any{"check": n, "runs_on": def.RunsOn, "commit": head, "why": dec.Why}})
+		spec := ports.CheckSpec{Def: def, ItemID: it.ID, Branch: it.Branch, Commit: head, Dir: dir, Touched: in.touched, Areas: in.areas,
+			Env: s.worktreeCmdEnv(p, it.ID, dir), Base: s.checkBase(ctx, p, in.main, head)}
+		res, pending, err := s.d.Checks.Run(ctx, spec)
+		if err != nil && ctx.Err() == nil {
+			// A check that did not even start says nothing about the item:
+			// once more, then the item waits for this machine to be
+			// repaired instead of going back to its agent for rework.
+			s.d.Log.Warn("check did not start; trying once more", "item", it.ID, "check", n, "err", err)
+			res, pending, err = s.d.Checks.Run(ctx, spec)
+		}
+		if err != nil {
+			res = domain.CheckResult{Check: n, Passed: false, MainRed: true, CannotRun: true, Summary: "check could not run on " + s.d.Machine + ": " + err.Error()}
+		}
+		if pending {
+			round.pending = true
+			continue
+		}
+		res.ItemID, res.Check, res.Commit, res.Def = it.ID, n, head, def.Fingerprint()
+		if res.ID == "" {
+			res.ID = s.d.IDs.NewID()
+		}
+		res.At = s.d.Clock.Now().UTC()
+		if _, err := s.emit(ctx, p, domain.EvCheckCompleted, it.ID, "checks", domain.Payload{Check: &res}); err != nil {
+			return round, err
+		}
+		round.results = append(round.results, res)
+		if p.Ports().CodeHost != nil && head != "" {
+			go func(n string, r domain.CheckResult, pr string) {
+				_ = p.Ports().CodeHost.ReportCheck(context.Background(), head, n, r.Passed, truncate(r.Summary, 140))
+				// Preview: prints, flow video, APK or preview link from the check go to the PR.
+				if len(r.Artifacts) > 0 && pr != "" {
+					_ = p.Ports().CodeHost.Comment(context.Background(), prFromRef(pr), "**Preview from check "+n+"**\n- "+strings.Join(r.Artifacts, "\n- "))
+				}
+			}(n, res, it.PR)
+		}
+		if !res.Passed {
+			round.failedFirst = n
+			if res.MainRed {
+				round.mainRed, round.redSummary, round.cannotRun = n, res.Summary, res.CannotRun
+			}
+		}
+	}
+	return round, nil
+}
+
 // passedOnCommit is the item's last real pass of the check on commit with
 // the same definition. A flaky pass, a skip or a reuse does not count.
 func (s *Service) passedOnCommit(ctx context.Context, p *Project, itemID, check, commit, def string) (domain.CheckResult, bool) {
@@ -472,39 +615,13 @@ func (s *Service) runCheckStep(ctx context.Context, p *Project, it *domain.Item,
 		return err
 	}
 	names := s.checkNames(p, st)
-	head := ""
-	main := ""
-	touched := it.FilesTouched
-	// What the branch changes now decides the lock, when git can tell: the
-	// files touched in earlier rounds may have been put back (a stopped
-	// rebase leaves files the agent then removes), and a file that came in
-	// from main is not the branch's change. Without git, what was reported.
-	lockFiles := touched
-	if p.Ports().Git != nil {
-		head, _ = p.Ports().Git.Head(ctx, dir)
-		main, _ = p.Ports().Git.MainHead(ctx)
-		if main != "" && head != "" {
-			if files, err := s.itemFiles(ctx, p, main, head); err == nil {
-				touched = domain.Dedupe(append(touched, files...))
-				lockFiles = s.differFromMain(ctx, p, main, head, files)
-			}
-		}
-	}
+	in := s.checkInputs(ctx, p, it, dir)
+	head, main, touched, lockFiles := in.head, in.main, in.touched, in.lockFiles
 	// Existing tests and check scripts are locked: an item that changed one fails.
 	if locked := s.lockedChanges(ctx, p, main, lockFiles, it.ID); len(locked) > 0 {
 		_, _, err := s.finishStep(ctx, p, stepOutcome{Item: it.ID, Step: st.Name, Outcome: domain.OutcomeFail, Actor: "checks",
 			Reason: "existing tests, references or check scripts were changed (they are locked; add new tests instead): " + strings.Join(locked, ", ")})
 		return err
-	}
-	areas := map[string]bool{}
-	for _, f := range touched {
-		if a := p.Cfg().AreaOfFile(f); a != "" {
-			areas[a] = true
-		}
-	}
-	var areaList []string
-	for a := range areas {
-		areaList = append(areaList, a)
 	}
 	if st.Require == "failing_test_now_passes" {
 		if ok, reason := s.reproductionHolds(ctx, p, it, names); !ok {
@@ -527,96 +644,11 @@ func (s *Service) runCheckStep(ctx context.Context, p *Project, it *domain.Item,
 			Reason: "criteria without a check: " + strings.Join(missing, ", ")})
 		return err
 	}
-	// Which checks this change needs, cheapest first. The others are
-	// recorded as skipped, with the reason, so the timeline shows the choice.
-	own := []string{}
-	if it.Area != "" {
-		own = append(own, it.Area)
-	}
-	decisions := p.Cfg().SelectChecks(names, touched, own)
-	skip := func(n, why string) error {
-		res := domain.CheckResult{ID: s.d.IDs.NewID(), ItemID: it.ID, Check: n, Commit: head, Passed: true, Summary: why,
-			RunsOn: p.Cfg().Checks[n].RunsOn, At: s.d.Clock.Now().UTC()}
-		_, err := s.emit(ctx, p, domain.EvCheckCompleted, it.ID, "checks", domain.Payload{Check: &res})
+	round, err := s.runChecksFor(ctx, p, it, dir, names, in, st.Scope == "all")
+	if err != nil {
 		return err
 	}
-	pendingAny := false
-	failedFirst, mainRed, redSummary := "", "", ""
-	cannotRun := false
-	for _, dec := range decisions {
-		n := dec.Name
-		def := p.Cfg().Checks[n]
-		if st.Scope == "all" {
-			dec.Run = true // the step asks for everything
-		}
-		if failedFirst != "" {
-			// Fail fast: the item goes back anyway; the rest runs on the next round.
-			if err := skip(n, "not run: check "+failedFirst+" failed first"); err != nil {
-				return err
-			}
-			continue
-		}
-		if !dec.Run {
-			if err := skip(n, dec.Why); err != nil {
-				return err
-			}
-			continue
-		}
-		def.Scope = "all" // the selection above already decided
-		if prev, ok := s.passedOnCommit(ctx, p, it.ID, n, head, def.Fingerprint()); ok {
-			// The same definition already passed on this very commit (a
-			// review sent back without a code change, a queue retry): its
-			// pass stands, and the 5 to 40 minutes of a rerun are saved.
-			res := prev
-			res.ID, res.At, res.Duration, res.Reused = s.d.IDs.NewID(), s.d.Clock.Now().UTC(), 0, true
-			res.Summary = "passed on this commit already at " + prev.At.Local().Format("15:04") + ": " + prev.Summary
-			if _, err := s.emit(ctx, p, domain.EvCheckCompleted, it.ID, "checks", domain.Payload{Check: &res}); err != nil {
-				return err
-			}
-			continue
-		}
-		_, _ = s.emit(ctx, p, domain.EvCheckRequested, it.ID, "barnraise", domain.Payload{Note: n, Extra: map[string]any{"check": n, "runs_on": def.RunsOn, "commit": head, "why": dec.Why}})
-		spec := ports.CheckSpec{Def: def, ItemID: it.ID, Branch: it.Branch, Commit: head, Dir: dir, Touched: touched, Areas: areaList,
-			Env: s.worktreeCmdEnv(p, it.ID, dir), Base: s.checkBase(ctx, p, main, head)}
-		res, pending, err := s.d.Checks.Run(ctx, spec)
-		if err != nil && ctx.Err() == nil {
-			// A check that did not even start says nothing about the item:
-			// once more, then the item waits for this machine to be
-			// repaired instead of going back to its agent for rework.
-			s.d.Log.Warn("check did not start; trying once more", "item", it.ID, "check", n, "err", err)
-			res, pending, err = s.d.Checks.Run(ctx, spec)
-		}
-		if err != nil {
-			res = domain.CheckResult{Check: n, Passed: false, MainRed: true, CannotRun: true, Summary: "check could not run on " + s.d.Machine + ": " + err.Error()}
-		}
-		if pending {
-			pendingAny = true
-			continue
-		}
-		res.ItemID, res.Check, res.Commit, res.Def = it.ID, n, head, def.Fingerprint()
-		if res.ID == "" {
-			res.ID = s.d.IDs.NewID()
-		}
-		res.At = s.d.Clock.Now().UTC()
-		if _, err := s.emit(ctx, p, domain.EvCheckCompleted, it.ID, "checks", domain.Payload{Check: &res}); err != nil {
-			return err
-		}
-		if p.Ports().CodeHost != nil && head != "" {
-			go func(n string, r domain.CheckResult, pr string) {
-				_ = p.Ports().CodeHost.ReportCheck(context.Background(), head, n, r.Passed, truncate(r.Summary, 140))
-				// Preview: prints, flow video, APK or preview link from the check go to the PR.
-				if len(r.Artifacts) > 0 && pr != "" {
-					_ = p.Ports().CodeHost.Comment(context.Background(), prFromRef(pr), "**Preview from check "+n+"**\n- "+strings.Join(r.Artifacts, "\n- "))
-				}
-			}(n, res, it.PR)
-		}
-		if !res.Passed {
-			failedFirst = n
-			if res.MainRed {
-				mainRed, redSummary, cannotRun = n, res.Summary, res.CannotRun
-			}
-		}
-	}
+	pendingAny, mainRed, redSummary, cannotRun := round.pending, round.mainRed, round.redSummary, round.cannotRun
 	if pendingAny {
 		return nil // results come through ReportCheck
 	}
