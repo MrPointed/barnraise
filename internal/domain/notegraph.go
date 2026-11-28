@@ -33,6 +33,10 @@ type NoteQuery struct {
 	Neighbors func(file string) []string
 	Now       time.Time
 	Limit     int
+	// Stats is how the notes were used so far: retired notes stay out,
+	// useful ones weigh more, and a path step that led to unhelpful notes
+	// weighs less.
+	Stats map[string]*NoteStat
 }
 
 const (
@@ -112,25 +116,37 @@ func bm25(docs [][]string, query []string) []float64 {
 // RankNotes picks the few active notes that concern an item, the most
 // relevant first.
 func RankNotes(notes []*Note, q NoteQuery) []*Note {
+	picked, _, _ := RankNotesTrace(notes, q)
+	return picked
+}
+
+func clampInt(v, lo, hi int) int { return max(lo, min(hi, v)) }
+
+// RankNotesTrace ranks the notes and says how: every note that qualified,
+// with the path that reached it, its scores and whether it was picked,
+// and the files the code graph reached from each seed.
+func RankNotesTrace(notes []*Note, q NoteQuery) ([]*Note, []NoteHit, map[string][]string) {
 	if q.Limit <= 0 {
-		return nil
+		return nil, nil, nil
 	}
 	var active []*Note
 	for _, n := range notes {
-		if n.Active(q.Now) {
+		if st := q.Stats[n.ID]; n.Active(q.Now) && (st == nil || !st.Retired) {
 			active = append(active, n)
 		}
 	}
 	if len(active) == 0 {
-		return nil
+		return nil, nil, nil
 	}
 	// Seeds and the files the code graph reaches from them.
 	reach := map[string]float64{}
+	from := map[string]string{} // neighbour -> the seed it was reached from
 	for _, f := range q.Files {
 		if f = strings.TrimPrefix(f, "./"); f != "" {
 			reach[f] = 1
 		}
 	}
+	reached := map[string][]string{}
 	if q.Neighbors != nil {
 		followed := 0
 		for _, f := range Dedupe(q.Files) {
@@ -142,8 +158,10 @@ func RankNotes(notes []*Note, q NoteQuery) []*Note {
 				nb = nb[:neighborsPerFile]
 			}
 			for _, x := range nb {
-				if _, seed := reach[x]; !seed {
-					reach[x] = max(reach[x], neighborWeight)
+				if _, seen := reach[x]; !seen {
+					reach[x] = neighborWeight
+					from[x] = f
+					reached[f] = append(reached[f], x)
 					followed++
 				}
 			}
@@ -155,83 +173,115 @@ func RankNotes(notes []*Note, q NoteQuery) []*Note {
 			areaNames = append(areaNames, a)
 		}
 	}
-	// The lexical signal, over the notes themselves (titles count twice).
 	docs := make([][]string, len(active))
 	for i, n := range active {
 		docs[i] = append(append(noteTerms(n.Title), noteTerms(n.Title)...), noteTerms(n.Body)...)
 	}
 	lex := bm25(docs, noteTerms(q.Text))
-	// Propagation from the seeds to the notes through their files.
+	pathOf := func(file string) []string {
+		if seed, ok := from[file]; ok {
+			return []string{"file:" + seed, "neighbor:" + file}
+		}
+		return []string{"file:" + file}
+	}
 	graph := make([]float64, len(active))
-	area := make([]bool, len(active))
+	paths := make([][]string, len(active))
+	area := make([]string, len(active))
 	for i, n := range active {
-		best, hits := 0.0, 0
+		best, hits, bestFile := 0.0, 0, ""
 		for _, p := range n.Files {
-			w := 0.0
+			w, wf := 0.0, ""
 			for f, fw := range reach {
-				if fileMatches(p, f) {
-					w = max(w, fw)
+				if fileMatches(p, f) && (fw > w || fw == w && f < wf) {
+					w, wf = fw, f
 				}
 			}
 			if w > 0 {
 				hits++
-				best = max(best, w)
+				if w > best || w == best && wf < bestFile {
+					best, bestFile = w, wf
+				}
 			}
 		}
 		if hits > 1 {
 			best += 0.25 * float64(min(hits-1, 2))
 		}
+		if bestFile != "" {
+			paths[i] = append(pathOf(bestFile), "note:"+n.ID)
+		}
 		graph[i] = best
 		for _, a := range n.Areas {
 			if contains(areaNames, a) {
-				area[i] = true
+				area[i] = a
 			}
 		}
 	}
-	// One step along the links between notes learned by the same items.
 	linked := make([]float64, len(active))
+	linkPath := make([][]string, len(active))
 	for i, n := range active {
 		for j, m := range active {
-			if i != j && graph[j] > 0 && overlap(n.Sources, m.Sources) {
-				linked[i] = max(linked[i], linkedWeight*graph[j])
+			if i != j && graph[j] > 0 && overlap(n.Sources, m.Sources) && linkedWeight*graph[j] > linked[i] {
+				linked[i] = linkedWeight * graph[j]
+				linkPath[i] = append(append([]string(nil), paths[j]...), "note:"+n.ID)
 			}
 		}
 	}
-	type scored struct {
-		n     *Note
-		score float64
-	}
-	var out []scored
+	var hits []NoteHit
 	best := 0.0
 	for i, n := range active {
 		strong := graph[i] >= neighborWeight
-		weak := (area[i] || linked[i] > 0) && lex[i] >= lexicalFloor
+		weak := (area[i] != "" || linked[i] > 0) && lex[i] >= lexicalFloor
 		if !strong && !weak {
 			continue
 		}
-		score := 2*graph[i] + 1.5*lex[i] + linked[i] + 0.1*float64(min(n.Confirmed, 6))
-		if area[i] {
+		path := paths[i]
+		switch {
+		case !strong && linked[i] > 0:
+			path = linkPath[i]
+		case !strong:
+			path = []string{"area:" + area[i], "note:" + n.ID}
+		}
+		st := q.Stats[n.ID]
+		g := 2 * graph[i]
+		if st != nil && len(path) >= 2 {
+			// A path step that led to unhelpful notes weighs less, a useful one more.
+			g *= 1 + 0.15*float64(clampInt(st.Paths[path[len(path)-2]], -3, 3))
+		}
+		score := g + 1.5*lex[i] + linked[i] + 0.1*float64(min(n.Confirmed, 6)) + 0.35*float64(clampInt(st.Net(), -3, 5))
+		if area[i] != "" {
 			score += areaWeight
 		}
-		out = append(out, scored{n, score})
+		hits = append(hits, NoteHit{ID: n.ID, Title: n.Title, Score: round3(score), Graph: round3(graph[i]), Lexical: round3(lex[i]),
+			Linked: round3(linked[i]), Area: area[i] != "", Path: path})
 		best = max(best, score)
 	}
-	sort.Slice(out, func(i, j int) bool {
-		a, b := out[i], out[j]
-		if a.score != b.score {
-			return a.score > b.score
-		}
-		if !a.n.Updated.Equal(b.n.Updated) {
-			return a.n.Updated.After(b.n.Updated)
-		}
-		return a.n.ID < b.n.ID
-	})
-	var res []*Note
-	for _, s := range out {
-		if s.score < relativeCut*best || len(res) == q.Limit {
-			break
-		}
-		res = append(res, s.n)
+	byID := map[string]*Note{}
+	for _, n := range active {
+		byID[n.ID] = n
 	}
-	return res
+	sort.Slice(hits, func(i, j int) bool {
+		a, b := hits[i], hits[j]
+		if a.Score != b.Score {
+			return a.Score > b.Score
+		}
+		ua, ub := byID[a.ID].Updated, byID[b.ID].Updated
+		if !ua.Equal(ub) {
+			return ua.After(ub)
+		}
+		return a.ID < b.ID
+	})
+	var picked []*Note
+	for i := range hits {
+		if hits[i].Score < round3(relativeCut*best) || len(picked) == q.Limit {
+			continue
+		}
+		hits[i].Picked = true
+		picked = append(picked, byID[hits[i].ID])
+	}
+	if len(hits) > 3*q.Limit {
+		hits = hits[:3*q.Limit]
+	}
+	return picked, hits, reached
 }
+
+func round3(f float64) float64 { return math.Round(f*1000) / 1000 }

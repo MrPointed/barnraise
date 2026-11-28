@@ -123,7 +123,9 @@ func (s *Service) notesAt(ctx context.Context, p *Project, rev string) []*domain
 }
 
 // notesPrompt is the prompt part with the notes that concern an item.
-func (s *Service) notesPrompt(ctx context.Context, p *Project, it *domain.Item) string {
+// When agent is set (a session's prompt, not a preview) the ranking is
+// recorded as a retrieval (knowledge.go), with its whole trace.
+func (s *Service) notesPrompt(ctx context.Context, p *Project, it *domain.Item, agent, step string) string {
 	g := p.Ports().Git
 	if g == nil {
 		return ""
@@ -143,11 +145,23 @@ func (s *Service) notesPrompt(ctx context.Context, p *Project, it *domain.Item) 
 	for _, c := range it.Criteria {
 		text += " " + c.Text
 	}
-	q := domain.NoteQuery{Files: domain.Dedupe(files), Areas: areas, Text: text, Now: s.d.Clock.Now(), Limit: notesInPrompt}
+	snap := p.Snapshot()
+	now := s.d.Clock.Now()
+	q := domain.NoteQuery{Files: domain.Dedupe(files), Areas: areas, Text: text, Now: now, Limit: notesInPrompt, Stats: snap.NoteStats}
 	if fg := s.fileGraph(p); fg != nil {
 		q.Neighbors = func(f string) []string { return fg.FileNeighbors(f, 8) }
 	}
-	picked := domain.RankNotes(notes, q)
+	picked, hits, reached := domain.RankNotesTrace(notes, q)
+	if agent != "" && len(hits) > 0 {
+		r := &domain.Retrieval{ID: fmt.Sprintf("%s#%s@%d", it.ID, agent, now.Unix()), ItemID: it.ID, Agent: agent, Step: step, At: now.UTC(),
+			Seeds: q.Files, Neighbors: reached, Hits: hits}
+		if len(r.Seeds) > 30 {
+			r.Seeds = r.Seeds[:30]
+		}
+		if _, err := s.emit(ctx, p, domain.EvKnowledgeRetrieved, it.ID, agent, domain.Payload{Knowledge: &domain.KnowledgeEvent{Retrieval: r}}); err != nil {
+			s.d.Log.Debug("record a retrieval", "item", it.ID, "err", err)
+		}
+	}
 	if len(picked) == 0 {
 		return ""
 	}
@@ -158,12 +172,13 @@ func (s *Service) notesPrompt(ctx context.Context, p *Project, it *domain.Item) 
 		if r := []rune(body); len(r) > noteExcerpt {
 			body = string(r[:noteExcerpt]) + "… (whole note: " + n.Path + ")"
 		}
-		entry := fmt.Sprintf("- %s: %s\n", n.Title, body)
+		entry := fmt.Sprintf("- [%s] %s: %s\n", n.ID, n.Title, body)
 		if b.Len()+len(entry) > notesPromptChars {
 			break
 		}
 		b.WriteString(entry)
 	}
+	b.WriteString("Before you deliver, rate each of these notes once with rate_notes: useful if it changed what you did or saved you a step, not useful if it was irrelevant, wrong or already known. Unrated notes count as not needed.\n")
 	b.WriteString("If one is wrong or outdated, say so in your delivery's concerns; if you learn something the next agent on these files would need, record it with the note tool.\n")
 	return b.String()
 }
@@ -172,9 +187,7 @@ func (s *Service) notesPrompt(ctx context.Context, p *Project, it *domain.Item) 
 // worktree: a new file each, or one more confirmation of a note that says
 // the same thing. Past notesLimit active notes, the weakest retire.
 func (s *Service) writeNotes(ctx context.Context, p *Project, it *domain.Item, dir string) error {
-	if len(it.Notes) == 0 {
-		return nil
-	}
+	stats := p.Snapshot().NoteStats
 	root := filepath.Join(dir, domain.NotesDir)
 	entries, _ := os.ReadDir(root)
 	var notes []*domain.Note
@@ -195,6 +208,14 @@ func (s *Service) writeNotes(ctx context.Context, p *Project, it *domain.Item, d
 	}
 	now := s.d.Clock.Now().UTC()
 	changed := map[*domain.Note]bool{}
+	// Notes retired by their use (sweepNotes) say so in their files too, so
+	// every cluster on the repository leaves them out.
+	for _, n := range notes {
+		if st := stats[n.ID]; st != nil && st.Retired && n.Status != "retired" {
+			n.Status = "retired"
+			changed[n] = true
+		}
+	}
 	for _, np := range it.Notes {
 		var same *domain.Note
 		for _, n := range notes {
@@ -273,4 +294,168 @@ func (s *Service) fileGraph(p *Project) domain.FileGraph {
 	}
 	fg, _ := scoped.GraphFor(p.Name).(domain.FileGraph)
 	return fg
+}
+
+// NoteVerdict is an agent's rating of one note it was given.
+type NoteVerdict struct {
+	NoteID string `json:"note_id"`
+	Useful bool   `json:"useful"`
+	Why    string `json:"why,omitempty"`
+}
+
+// RateNotes records an agent's verdicts on the notes its prompt gave it. A
+// note it was not given, or already rated for that prompt, is skipped. It
+// returns how many verdicts were recorded.
+func (s *Service) RateNotes(ctx context.Context, project string, a Actor, itemID string, verdicts []NoteVerdict) (int, error) {
+	p, err := s.Project(project)
+	if err != nil {
+		return 0, err
+	}
+	if err := a.Require(ScopeJournal, p.Name); err != nil {
+		return 0, err
+	}
+	if itemID == "" {
+		itemID = a.ItemID
+	}
+	id, err := domain.NormalizeItemID(itemID)
+	if err != nil {
+		return 0, fmt.Errorf("%w: %v", ErrInvalid, err)
+	}
+	agent := ""
+	if a.Kind == ActorAgent {
+		agent = a.Name
+	}
+	n := 0
+	var unknown []string
+	for _, v := range verdicts {
+		note := strings.ToUpper(strings.TrimSpace(v.NoteID))
+		snap := p.Snapshot()
+		_, hit, ok := snap.LastGiven(id, agent, note)
+		if !ok {
+			unknown = append(unknown, note)
+			continue
+		}
+		if hit.Rating != "" {
+			continue
+		}
+		r := &domain.NoteRating{NoteID: note, ItemID: id, Agent: def(agent, actorName(a)), Useful: v.Useful, Why: truncate(domain.SanitizeExternal(strings.TrimSpace(v.Why)), 300),
+			Via: hit.Via(), At: s.d.Clock.Now().UTC()}
+		if _, err := s.emit(ctx, p, domain.EvKnowledgeRated, id, actorName(a), domain.Payload{Knowledge: &domain.KnowledgeEvent{Rating: r}}); err != nil {
+			return n, err
+		}
+		n++
+	}
+	if n == 0 && len(unknown) > 0 {
+		return 0, fmt.Errorf("%w: %s were not given to this step; rate the notes listed in your prompt", ErrInvalid, strings.Join(unknown, ", "))
+	}
+	return n, nil
+}
+
+// notesSweepEvery is how often the housekeeping retires notes by their use.
+const notesSweepEvery = 6 * time.Hour
+
+// sweepNotes retires the notes whose use says they should go
+// (domain.RetireReason). The machine holding the housekeeping does it; the
+// files follow at the next integration (writeNotes).
+func (s *Service) sweepNotes(ctx context.Context, p *Project, now time.Time) {
+	p.mu.Lock()
+	_, duty := p.leases[HousekeepingKey]
+	due := now.Sub(p.notesSweptAt) >= notesSweepEvery
+	if duty && due {
+		p.notesSweptAt = now
+	}
+	p.mu.Unlock()
+	if !duty || !due || p.Ports().Git == nil {
+		return
+	}
+	main, err := p.Ports().Git.MainHead(ctx)
+	if err != nil {
+		return
+	}
+	snap := p.Snapshot()
+	for _, n := range s.notesAt(ctx, p, main) {
+		if !n.Active(now) {
+			continue
+		}
+		why := domain.RetireReason(n, snap.NoteStats[n.ID], now)
+		if why == "" {
+			continue
+		}
+		if _, err := s.emit(ctx, p, domain.EvKnowledgeRetired, n.ID, "barnraise", domain.Payload{Knowledge: &domain.KnowledgeEvent{NoteID: n.ID, Why: why}, Note: n.Title + ": " + why}); err == nil {
+			s.d.Log.Info("a note retired", "project", p.Name, "note", n.ID, "why", why)
+		}
+	}
+}
+
+// KnowledgeNote is a note as the panel shows it: the note and its use.
+type KnowledgeNote struct {
+	ID         string    `json:"id"`
+	Title      string    `json:"title"`
+	Body       string    `json:"body"`
+	Path       string    `json:"path"`
+	Files      []string  `json:"files,omitempty"`
+	Areas      []string  `json:"areas,omitempty"`
+	Sources    []string  `json:"sources,omitempty"`
+	Confirmed  int       `json:"confirmed"`
+	Status     string    `json:"status"` // active, retired, expired
+	Updated    time.Time `json:"updated,omitzero"`
+	Considered int       `json:"considered"`
+	Picked     int       `json:"picked"`
+	Useful     int       `json:"useful"`
+	Unhelpful  int       `json:"unhelpful"`
+	LastPicked time.Time `json:"last_picked,omitzero"`
+	RetiredWhy string    `json:"retired_why,omitempty"`
+	// Paths is the net usefulness through each path step.
+	Paths map[string]int `json:"paths,omitempty"`
+}
+
+// KnowledgeView is the project's memory and how it is used.
+type KnowledgeView struct {
+	Notes      []KnowledgeNote     `json:"notes"`
+	Retrievals []*domain.Retrieval `json:"retrievals"`
+	Lessons    int                 `json:"lessons"`
+}
+
+// Knowledge lists the project's notes with their use and the latest
+// retrievals (those of one item when itemID is set).
+func (s *Service) Knowledge(ctx context.Context, project string, a Actor, itemID string) (*KnowledgeView, error) {
+	p, err := s.Project(project)
+	if err != nil {
+		return nil, err
+	}
+	if err := a.Require(ScopeItemsRead, p.Name); err != nil {
+		return nil, err
+	}
+	v := &KnowledgeView{Notes: []KnowledgeNote{}, Retrievals: []*domain.Retrieval{}}
+	snap := p.Snapshot()
+	v.Lessons = len(snap.Lessons)
+	now := s.d.Clock.Now()
+	if g := p.Ports().Git; g != nil {
+		if main, err := g.MainHead(ctx); err == nil {
+			for _, n := range s.notesAt(ctx, p, main) {
+				kn := KnowledgeNote{ID: n.ID, Title: n.Title, Body: n.Body, Path: n.Path, Files: n.Files, Areas: n.Areas, Sources: n.Sources,
+					Confirmed: n.Confirmed, Status: "active", Updated: n.Updated}
+				switch {
+				case strings.EqualFold(n.Status, "retired"):
+					kn.Status = "retired"
+				case !n.Active(now):
+					kn.Status = "expired"
+				}
+				if st := snap.NoteStats[n.ID]; st != nil {
+					kn.Considered, kn.Picked, kn.Useful, kn.Unhelpful, kn.LastPicked, kn.Paths = st.Considered, st.Picked, st.Useful, st.Unhelpful, st.LastPicked, st.Paths
+					if st.Retired {
+						kn.Status, kn.RetiredWhy = "retired", st.RetiredWhy
+					}
+				}
+				v.Notes = append(v.Notes, kn)
+			}
+		}
+	}
+	sort.Slice(v.Notes, func(i, j int) bool { return v.Notes[i].ID < v.Notes[j].ID })
+	list := snap.RetrievalsOf(itemID)
+	if len(list) > 60 {
+		list = list[:60]
+	}
+	v.Retrievals = append(v.Retrievals, list...)
+	return v, nil
 }

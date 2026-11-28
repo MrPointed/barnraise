@@ -582,6 +582,18 @@ func (h *Handler) RecordNote(ctx context.Context, r *connect.Request[pb.RecordNo
 	return respond[pb.ItemResponse](map[string]any{"item": it}, err)
 }
 
+func (h *Handler) RateNotes(ctx context.Context, r *connect.Request[pb.RateNotesRequest]) (*connect.Response[pb.RateNotesResponse], error) {
+	var vs []app.NoteVerdict
+	for _, v := range r.Msg.Verdicts {
+		vs = append(vs, app.NoteVerdict{NoteID: v.NoteId, Useful: v.Useful, Why: v.Why})
+	}
+	n, err := h.svc().RateNotes(ctx, r.Msg.Project, actorFrom(ctx), r.Msg.ItemId, vs)
+	if err != nil {
+		return nil, connectErr(err)
+	}
+	return connect.NewResponse(&pb.RateNotesResponse{Recorded: int32(n)}), nil
+}
+
 func (h *Handler) ReportViolation(ctx context.Context, r *connect.Request[pb.PolicyViolationRequest]) (*connect.Response[pb.Empty], error) {
 	a := actorFrom(ctx)
 	p, err := h.svc().Project(r.Msg.Project)

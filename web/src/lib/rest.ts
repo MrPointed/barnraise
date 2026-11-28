@@ -155,3 +155,48 @@ export const otherWork = (project: string) => rest<OtherWorkView>('GET', '/v1/ot
 // cluster stops and closes its own. force adopts one that still moves.
 export const adoptWork = (project: string, id: string, force = false) =>
 	rest<{ id: string; title: string; branch?: string }>('POST', `/v1/other-work/${encodeURIComponent(id)}/adopt`, { project }, { force });
+
+// The project's memory (.barnraise/memories) and how agents use it.
+export type KnowledgeNote = {
+	id: string;
+	title: string;
+	body: string;
+	path: string;
+	files?: string[];
+	areas?: string[];
+	sources?: string[];
+	confirmed: number;
+	status: 'active' | 'retired' | 'expired';
+	updated?: string;
+	considered: number;
+	picked: number;
+	useful: number;
+	unhelpful: number;
+	last_picked?: string;
+	retired_why?: string;
+	paths?: Record<string, number>;
+};
+export type NoteHit = {
+	id: string;
+	title: string;
+	score: number;
+	graph: number;
+	lexical: number;
+	linked: number;
+	area?: boolean;
+	path: string[];
+	picked: boolean;
+	rating?: 'useful' | 'unhelpful';
+};
+export type Retrieval = {
+	id: string;
+	item_id: string;
+	agent: string;
+	step: string;
+	at: string;
+	seeds: string[];
+	neighbors?: Record<string, string[]>;
+	hits: NoteHit[];
+};
+export type KnowledgeView = { notes: KnowledgeNote[]; retrievals: Retrieval[]; lessons: number };
+export const knowledge = (project: string, item = '') => rest<KnowledgeView>('GET', '/v1/knowledge', { project, item });

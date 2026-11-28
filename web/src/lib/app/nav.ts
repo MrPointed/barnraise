@@ -14,6 +14,7 @@ import SettingsIcon from '@lucide/svelte/icons/settings-2';
 import FileTextIcon from '@lucide/svelte/icons/file-text';
 import MessagesIcon from '@lucide/svelte/icons/messages-square';
 import PullRequestIcon from '@lucide/svelte/icons/git-pull-request';
+import BrainIcon from '@lucide/svelte/icons/brain-circuit';
 import type { RouteName } from '$lib/router.svelte';
 
 export type NavEntry = { name: RouteName; label: string; icon: typeof HouseIcon };
@@ -39,7 +40,8 @@ export const NAV_GROUPS: { label: string; items: NavEntry[] }[] = [
 		items: [
 			{ name: 'parts', label: 'navParts', icon: BoxesIcon },
 			{ name: 'metrics', label: 'navMetrics', icon: ChartIcon },
-			{ name: 'documents', label: 'navDocuments', icon: FileTextIcon }
+			{ name: 'documents', label: 'navDocuments', icon: FileTextIcon },
+			{ name: 'knowledge', label: 'navKnowledge', icon: BrainIcon }
 		]
 	},
 	{

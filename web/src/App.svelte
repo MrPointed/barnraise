@@ -48,6 +48,7 @@
 	import Admin from './pages/Admin.svelte';
 	import Documents from './pages/Documents.svelte';
 	import Work from './pages/Work.svelte';
+	import Knowledge from './pages/Knowledge.svelte';
 
 	session.start().catch(() => (session.booting = false));
 
@@ -140,6 +141,7 @@
 								{:else if router.current.name === 'admin'}<Admin />
 								{:else if router.current.name === 'documents'}<Documents />
 								{:else if router.current.name === 'work'}<Work />
+								{:else if router.current.name === 'knowledge'}<Knowledge />
 								{/if}
 							</div>
 						{/key}

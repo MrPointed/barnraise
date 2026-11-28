@@ -61,7 +61,7 @@ func allTools() []*tool {
 	return []*tool{
 		nextItemTool(), deliverTool(), reviewTool(), proposeTool(), askOwnerTool(), messageTool(),
 		statusTool(), contextTool(), findTool(), approveTool(), focusTool(), pauseTool(),
-		answerTool(), createItemTool(), editItemTool(), closeItemTool(), noteTool(),
+		answerTool(), createItemTool(), editItemTool(), closeItemTool(), noteTool(), rateNotesTool(),
 	}
 }
 
@@ -1389,6 +1389,54 @@ func noteTool() *tool {
 			return daemonError(err)
 		}
 		return textResult("Noted on "+id+": it joins the project's memory when the item is integrated.", pbJSON(resp.Msg))
+	}
+	return t
+}
+
+// rateNotesTool rates the notes the prompt gave: their standing follows.
+func rateNotesTool() *tool {
+	t := &tool{
+		Name: "rate_notes",
+		Description: "Rate the notes from the project's memory that your prompt listed (ids like M-3), once each, before you deliver. useful: it " +
+			"changed what you did or saved you a step. not useful: irrelevant to this step, wrong, outdated or already known. Ratings keep the " +
+			"useful notes coming and retire the rest, so be honest; a short why helps whoever reads the memory.",
+		Schema: object(map[string]any{
+			"item_id": str("Item id such as I-42. Defaults to the item of this session."),
+			"ratings": array("One per note given.", object(map[string]any{
+				"note_id": str("The note's id, e.g. M-3."),
+				"useful":  boolean("Whether it helped this step."),
+				"why":     str("Optional, one short sentence."),
+			}, "note_id", "useful")),
+		}, "ratings"),
+	}
+	t.run = func(ctx context.Context, s *server, args json.RawMessage) *toolResult {
+		var a struct {
+			ItemID  string `json:"item_id"`
+			Ratings []struct {
+				NoteID string `json:"note_id"`
+				Useful *bool  `json:"useful"`
+				Why    string `json:"why"`
+			} `json:"ratings"`
+		}
+		if err := decodeArgs(t, args, &a); err != nil {
+			return errorResult(err.Error())
+		}
+		id, err := s.itemID(a.ItemID, t.Name)
+		if err != nil {
+			return errorResult(err.Error())
+		}
+		req := &pb.RateNotesRequest{Project: s.opts.Project, ItemId: id}
+		for _, r := range a.Ratings {
+			if blank(r.NoteID) || r.Useful == nil {
+				return errorResult("every rating needs note_id and useful: true or false")
+			}
+			req.Verdicts = append(req.Verdicts, &pb.NoteVerdict{NoteId: strings.TrimSpace(r.NoteID), Useful: *r.Useful, Why: strings.TrimSpace(r.Why)})
+		}
+		resp, err := s.api.RateNotes(ctx, connect.NewRequest(req))
+		if err != nil {
+			return daemonError(err)
+		}
+		return textResult(fmt.Sprintf("Recorded %d rating(s).", resp.Msg.Recorded), pbJSON(resp.Msg))
 	}
 	return t
 }

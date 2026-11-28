@@ -131,6 +131,8 @@ type Project struct {
 	handoverAt time.Time
 	// lessonsPrunedAt is when the housekeeping last dropped useless lessons.
 	lessonsPrunedAt time.Time
+	// notesSweptAt is when the housekeeping last retired notes by their use.
+	notesSweptAt time.Time
 	// items with a step running on this machine (agent session or check)
 	running map[string]string // item -> runner (agent name or "driver")
 	refined map[string]int    // draft item -> version the analyst last refined
@@ -392,6 +394,16 @@ func cloneState(s *domain.State) *domain.State {
 		c.Messages[i] = &mm
 	}
 	c.Journal = append([]*domain.JournalEntry(nil), s.Journal...)
+	c.NoteStats = make(map[string]*domain.NoteStat, len(s.NoteStats))
+	for k, v := range s.NoteStats {
+		c.NoteStats[k] = v.Clone()
+	}
+	c.Retrievals = make([]*domain.Retrieval, len(s.Retrievals))
+	for i, r := range s.Retrievals {
+		cp := *r
+		cp.Hits = slices.Clone(r.Hits)
+		c.Retrievals[i] = &cp
+	}
 	c.Lessons = make(map[string]*domain.Lesson, len(s.Lessons))
 	for k, v := range s.Lessons {
 		c.Lessons[k] = v.Clone()

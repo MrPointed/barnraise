@@ -118,6 +118,7 @@ type Payload struct {
 	Usage          *TokenUsage        `json:"usage,omitempty"`
 	Journal        *JournalEntry      `json:"journal,omitempty"`
 	Lesson         *Lesson            `json:"lesson,omitempty"`
+	Knowledge      *KnowledgeEvent    `json:"knowledge,omitempty"`
 	Discussion     *DiscussionMessage `json:"discussion,omitempty"`
 	AgentMCP       *AgentMCPGrant     `json:"agent_mcp,omitempty"`
 	DiscussionStep *DiscussionStep    `json:"discussion_step,omitempty"`
@@ -340,6 +341,9 @@ type State struct {
 	Ledger  *Ledger            `json:"-"`
 	Journal []*JournalEntry    `json:"journal"`
 	Lessons map[string]*Lesson `json:"lessons,omitempty"`
+	// NoteStats and Retrievals are how the project's notes are used (knowledge.go).
+	NoteStats  map[string]*NoteStat `json:"note_stats,omitempty"`
+	Retrievals []*Retrieval         `json:"retrievals,omitempty"`
 	// Discussions are the owner's conversations with the advisor, by thread.
 	Discussions map[string][]*DiscussionMessage `json:"discussions,omitempty"`
 	Paused      bool                            `json:"paused"`
@@ -493,6 +497,9 @@ func (s *State) Apply(e Event) error {
 	}
 	if p.Lesson != nil {
 		s.applyLesson(e.Type, p.Lesson)
+	}
+	if p.Knowledge != nil {
+		s.applyKnowledge(e.Type, p.Knowledge)
 	}
 	switch e.Type {
 	case EvSystemPaused:

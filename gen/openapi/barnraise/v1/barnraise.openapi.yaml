@@ -2113,6 +2113,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/barnraise.v1.QueueResponse'
+  /barnraise.v1.BarnraiseService/RateNotes:
+    post:
+      tags:
+        - barnraise.v1.BarnraiseService
+      summary: RateNotes
+      description: |-
+        RateNotes records an agent's verdicts on the notes its prompt gave it:
+         they move each note's standing and the paths that reached it.
+      operationId: barnraise.v1.BarnraiseService.RateNotes
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/barnraise.v1.RateNotesRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/barnraise.v1.RateNotesResponse'
   /barnraise.v1.BarnraiseService/RecordNote:
     post:
       tags:
@@ -6577,6 +6618,21 @@ components:
          the same files would otherwise find out again: a gotcha, a command, a
          constraint of the engine or the project. It lands in .barnraise/memories
          with the item's work, once the item is integrated.
+    barnraise.v1.NoteVerdict:
+      type: object
+      properties:
+        noteId:
+          type: string
+          title: note_id
+        useful:
+          type: boolean
+          title: useful
+        why:
+          type: string
+          title: why
+      title: NoteVerdict
+      additionalProperties: false
+      description: NoteVerdict is an agent's rating of a note its prompt gave it.
     barnraise.v1.Option:
       type: object
       properties:
@@ -7440,6 +7496,31 @@ components:
           title: integrated
           format: int32
       title: QueueResponse
+      additionalProperties: false
+    barnraise.v1.RateNotesRequest:
+      type: object
+      properties:
+        project:
+          type: string
+          title: project
+        itemId:
+          type: string
+          title: item_id
+        verdicts:
+          type: array
+          items:
+            $ref: '#/components/schemas/barnraise.v1.NoteVerdict'
+          title: verdicts
+      title: RateNotesRequest
+      additionalProperties: false
+    barnraise.v1.RateNotesResponse:
+      type: object
+      properties:
+        recorded:
+          type: integer
+          title: recorded
+          format: int32
+      title: RateNotesResponse
       additionalProperties: false
     barnraise.v1.RecordNoteRequest:
       type: object

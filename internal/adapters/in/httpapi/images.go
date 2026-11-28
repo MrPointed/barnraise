@@ -17,7 +17,19 @@ func (s *Server) routeImages() {
 	s.mux.Handle("GET /v1/items/{id}/images", s.auth(s.guardHTTP("ItemImages", http.HandlerFunc(s.handleItemImages))))
 	s.mux.Handle("GET /v1/items/{id}/image", s.auth(s.guardHTTP("ItemImage", http.HandlerFunc(s.handleItemImage))))
 	s.mux.Handle("GET /v1/other-work", s.auth(s.guardHTTP("OtherWork", http.HandlerFunc(s.handleOtherWork))))
+	s.mux.Handle("GET /v1/knowledge", s.auth(s.guardHTTP("Knowledge", http.HandlerFunc(s.handleKnowledge))))
 	s.mux.Handle("POST /v1/other-work/{id}/adopt", s.auth(s.guardHTTP("AdoptWork", http.HandlerFunc(s.handleAdopt))))
+}
+
+// handleKnowledge lists the project's notes, their use and the latest retrievals.
+func (s *Server) handleKnowledge(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	v, err := s.svc.Knowledge(r.Context(), q.Get("project"), actorFrom(r.Context()), q.Get("item"))
+	if err != nil {
+		writeAppErr(w, err)
+		return
+	}
+	writeJSON(w, v)
 }
 
 // handleAdopt takes over another cluster's item (app.Adopt).

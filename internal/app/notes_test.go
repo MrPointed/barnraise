@@ -94,9 +94,65 @@ func TestNotesLandWithTheWorkAndReachTheNextAgent(t *testing.T) {
 	// Once on main, the next item on a.go hears it.
 	testkit.RunGit(t, dir, "push", "-q", "origin", "HEAD:main")
 	next := e.create(NewItem{Title: "More on a.go", Kind: "simple", Criteria: crit(ears), Priority: "P1", Anchors: domain.Anchors{Files: []string{"a.go"}}})
-	prompt := e.svc.notesPrompt(e.ctx, e.p, e.item(next.ID))
-	if !strings.Contains(prompt, "a.go keeps its helpers at the bottom") || strings.Contains(prompt, "Pixel fonts") {
+	prompt := e.svc.notesPrompt(e.ctx, e.p, e.item(next.ID), "implementer-m1-1", "implement")
+	if !strings.Contains(prompt, "a.go keeps its helpers at the bottom") || strings.Contains(prompt, "Pixel fonts") || !strings.Contains(prompt, "rate_notes") {
 		t.Fatalf("the prompt has the notes about a.go only:\n%s", prompt)
+	}
+	// The retrieval is recorded with its trace.
+	rs := e.p.Snapshot().RetrievalsOf(next.ID)
+	if len(rs) != 1 || len(rs[0].Hits) != 1 || !rs[0].Hits[0].Picked || strings.Join(rs[0].Hits[0].Path, ">") != "file:a.go>note:M-5" {
+		t.Fatalf("retrievals %+v", rs)
+	}
+	// The agent rates it; a note it was not given is refused.
+	a := agent("implementer", next.ID, "implement")
+	if n, err := e.svc.RateNotes(e.ctx, "demo", a, next.ID, []NoteVerdict{{NoteID: "M-5", Useful: true, Why: "kept the helpers in place"}}); err != nil || n != 1 {
+		t.Fatalf("rate: %d %v", n, err)
+	}
+	if n, _ := e.svc.RateNotes(e.ctx, "demo", a, next.ID, []NoteVerdict{{NoteID: "M-5", Useful: false}}); n != 0 {
+		t.Fatal("a note is rated once per prompt")
+	}
+	if _, err := e.svc.RateNotes(e.ctx, "demo", a, next.ID, []NoteVerdict{{NoteID: "M-4", Useful: true}}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("rating a note not given: %v", err)
+	}
+	st := e.p.Snapshot().NoteStats["M-5"]
+	if st == nil || st.Useful != 1 || st.Picked != 1 || st.Paths["file:a.go"] != 1 {
+		t.Fatalf("stat %+v", st)
+	}
+	if got := e.p.Snapshot().RetrievalsOf(next.ID)[0].Hits[0].Rating; got != "useful" {
+		t.Fatalf("the retrieval shows the verdict: %q", got)
+	}
+	v, err := e.svc.Knowledge(e.ctx, "demo", owner(), "")
+	if err != nil || len(v.Notes) != 2 || len(v.Retrievals) != 1 {
+		t.Fatalf("knowledge view %+v %v", v, err)
+	}
+	// Found unhelpful again and again, it retires and stops being given.
+	for i := range 3 {
+		other := e.create(NewItem{Title: "Again a.go " + string(rune('a'+i)), Kind: "simple", Criteria: crit(ears), Priority: "P1", Anchors: domain.Anchors{Files: []string{"a.go"}}})
+		e.svc.notesPrompt(e.ctx, e.p, e.item(other.ID), "implementer-m1-1", "implement")
+		if _, err := e.svc.RateNotes(e.ctx, "demo", agent("implementer", other.ID, "implement"), other.ID, []NoteVerdict{{NoteID: "M-5", Useful: false}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e.svc.holdHousekeeping(e.ctx, e.p)
+	e.svc.sweepNotes(e.ctx, e.p, e.clock.Now())
+	if st := e.p.Snapshot().NoteStats["M-5"]; !st.Retired || st.RetiredWhy != "agents found it unhelpful" {
+		t.Fatalf("stat after the sweep %+v", st)
+	}
+	if prompt := e.svc.notesPrompt(e.ctx, e.p, e.item(next.ID), "", ""); strings.Contains(prompt, "M-5") {
+		t.Fatalf("a retired note is no longer given:\n%s", prompt)
+	}
+	// The next integration writes the retirement into the file, for the
+	// clusters that do not share this state.
+	wt := e.workspace(next.ID, nil)
+	if err := e.svc.writeNotes(e.ctx, e.p, e.item(next.ID), wt); err != nil {
+		t.Fatal(err)
+	}
+	files, _ := filepath.Glob(filepath.Join(wt, ".barnraise/memories/M-5-*.md"))
+	if len(files) != 1 {
+		t.Fatalf("M-5 file: %v", files)
+	}
+	if b, _ := os.ReadFile(files[0]); !strings.Contains(string(b), "status: retired") {
+		t.Fatalf("the file says retired:\n%s", b)
 	}
 }
 

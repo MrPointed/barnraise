@@ -773,6 +773,23 @@ message NoteProposal {
   repeated string areas = 4;
 }
 
+// NoteVerdict is an agent's rating of a note its prompt gave it.
+message NoteVerdict {
+  string note_id = 1;
+  bool useful = 2;
+  string why = 3;
+}
+
+message RateNotesRequest {
+  string project = 1;
+  string item_id = 2;
+  repeated NoteVerdict verdicts = 3;
+}
+
+message RateNotesResponse {
+  int32 recorded = 1;
+}
+
 message RecordNoteRequest {
   string project = 1;
   string item_id = 2;
@@ -1878,6 +1895,9 @@ service BarnraiseService {
   // RecordNote keeps a note an agent proposes for the project's memory; it
   // is written to .barnraise/memories when the item lands.
   rpc RecordNote(RecordNoteRequest) returns (ItemResponse);
+  // RateNotes records an agent's verdicts on the notes its prompt gave it:
+  // they move each note's standing and the paths that reached it.
+  rpc RateNotes(RateNotesRequest) returns (RateNotesResponse);
   rpc ReportViolation(PolicyViolationRequest) returns (Empty);
 
   // Knowledge
