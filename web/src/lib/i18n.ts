@@ -4,6 +4,8 @@
 type Dict = Record<string, any>;
 
 const en: Dict = {
+  tabKnowledge: 'Knowledge',
+  knItemEmpty: 'No step of this item consulted the memory yet: it happens when its files have notes.',
   navKnowledge: 'Knowledge',
   knHelp: 'The project\'s memory (.barnraise/memories) and how agents use it, live: which notes each step was given, through which files, and whether they helped.',
   knActive: 'Active notes',
@@ -295,6 +297,8 @@ const en: Dict = {
 };
 
 const pt: Dict = {
+  tabKnowledge: 'Conhecimento',
+  knItemEmpty: 'Nenhum passo deste item consultou a memória ainda: isso acontece quando os arquivos dele têm notas.',
   navKnowledge: 'Conhecimento',
   knHelp: 'A memória do projeto (.barnraise/memories) e como os agentes a usam, ao vivo: que notas cada passo recebeu, por quais arquivos, e se ajudaram.',
   knActive: 'Notas ativas',

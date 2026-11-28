@@ -67,6 +67,8 @@
 	import { onDestroy } from 'svelte';
 	import HourglassIcon from '@lucide/svelte/icons/hourglass';
 	import DepGraph from '$lib/app/DepGraph.svelte';
+	import KnowledgeGraph from '$lib/app/KnowledgeGraph.svelte';
+	import BrainCircuitIcon from '@lucide/svelte/icons/brain-circuit';
 	import Related from '$lib/app/Related.svelte';
 	import { cluster } from '$lib/cluster.svelte';
 	import { clusterItems } from '$lib/app/items';
@@ -256,6 +258,7 @@
 						{#if checksN}<span class="num rounded-full px-1.5 text-[10.5px] font-medium {checksOk === checksN ? 'bg-st-done/12 text-st-done' : 'bg-st-fail/12 text-st-fail'}" title={t('tabChecks')}>{checksOk === checksN ? '✓' : '✕'} {checksOk}/{checksN}</span>{/if}
 					</Tabs.Trigger>
 					{#if hasDeps}<Tabs.Trigger value="deps" class={tabCls}><NetworkIcon />{t('tabDeps')}</Tabs.Trigger>{/if}
+					<Tabs.Trigger value="knowledge" class={tabCls}><BrainCircuitIcon />{t('tabKnowledge')}</Tabs.Trigger>
 				</Tabs.List>
 				<DropdownMenu.Root>
 					<DropdownMenu.Trigger>
@@ -297,6 +300,7 @@
 				{#if !it.body && !it.rework.length}<Empty />{/if}
 			</Tabs.Content>
 			<Tabs.Content value="deps" class="mt-3">{#if tab === 'deps'}<Section title={t('tabDeps')}><DepGraph rows={depRows} focus={project + '/' + id} compact /></Section>{/if}</Tabs.Content>
+			<Tabs.Content value="knowledge" class="mt-3">{#if tab === 'knowledge'}{#key project + id}<KnowledgeGraph {project} item={id} />{/key}{/if}</Tabs.Content>
 			<Tabs.Content value="timeline" class="mt-3">{#if tab === 'timeline'}<Section title={t('timeline')} count={entries.length}><Timeline item={it} {entries} {project} {commitUrls} /></Section>{/if}</Tabs.Content>
 			<Tabs.Content value="criteria" class="mt-3">{#if tab === 'criteria'}
 				<Section title={t('criteria')} count={it.criteria.filter((c) => c.met).length + '/' + it.criteria.length} pad={false}>
