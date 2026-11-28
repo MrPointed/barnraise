@@ -61,7 +61,7 @@ func allTools() []*tool {
 	return []*tool{
 		nextItemTool(), deliverTool(), reviewTool(), proposeTool(), askOwnerTool(), messageTool(),
 		statusTool(), contextTool(), findTool(), approveTool(), focusTool(), pauseTool(),
-		answerTool(), createItemTool(), editItemTool(), closeItemTool(),
+		answerTool(), createItemTool(), editItemTool(), closeItemTool(), noteTool(),
 	}
 }
 
@@ -1345,4 +1345,50 @@ func closeItemTool() *tool {
 func described(desc string, schema map[string]any) map[string]any {
 	schema["description"] = desc
 	return schema
+}
+
+// noteTool proposes a note for the project's memory (.barnraise/memories).
+func noteTool() *tool {
+	t := &tool{
+		Name: "note",
+		Description: "Record a note for the project's memory: something you found out that the next agent working on the same files would otherwise " +
+			"find out again, the hard way. Good notes: an engine or library behaviour that surprised you and how to handle it, the command or " +
+			"sequence that works (and the one that does not), a constraint of the project that is written nowhere, where something non-obvious lives. " +
+			"Not a note: what this item did (that is the delivery), opinions, plans, anything already in AGENTS.md or the docs, anything about one " +
+			"item only. Say the fact and what to do about it, name the files or folders it concerns. The note lands in .barnraise/memories with " +
+			"your item's work once it is integrated, every machine and every agent on the repository gets it when they touch those files, and " +
+			"a note that says what an existing one says confirms it. At most 3 per item; record it when you learn it, not only at the end.",
+		Schema: object(map[string]any{
+			"item_id": str("Item id such as I-42. Defaults to the item of this session."),
+			"title":   str("The fact in one line, up to 100 characters. Example: Pixel fonts (.fnt) need two imports on a fresh checkout"),
+			"body": str("Up to 900 characters: what happens, why if known, and what to do. Concrete: commands, file names, values. " +
+				"Example: The first `godot --headless --import` loads bastion-pixel.fnt before importing it and logs ERROR Failed loading resource; " +
+				"run the import twice (scripts/check.sh already does) before trusting import errors."),
+			"files": strList("Files, folders or globs it concerns, relative to the repository root, e.g. art/pixel/ui/font/ or *.fnt. At most 8."),
+			"areas": strList("Areas it concerns, when it holds for a whole area rather than some files."),
+		}, "title", "body"),
+	}
+	t.run = func(ctx context.Context, s *server, args json.RawMessage) *toolResult {
+		var a struct {
+			ItemID string   `json:"item_id"`
+			Title  string   `json:"title"`
+			Body   string   `json:"body"`
+			Files  []string `json:"files"`
+			Areas  []string `json:"areas"`
+		}
+		if err := decodeArgs(t, args, &a); err != nil {
+			return errorResult(err.Error())
+		}
+		id, err := s.itemID(a.ItemID, t.Name)
+		if err != nil {
+			return errorResult(err.Error())
+		}
+		resp, err := s.api.RecordNote(ctx, connect.NewRequest(&pb.RecordNoteRequest{Project: s.opts.Project, ItemId: id,
+			Note: &pb.NoteProposal{Title: strings.TrimSpace(a.Title), Body: strings.TrimSpace(a.Body), Files: nonBlank(a.Files), Areas: nonBlank(a.Areas)}}))
+		if err != nil {
+			return daemonError(err)
+		}
+		return textResult("Noted on "+id+": it joins the project's memory when the item is integrated.", pbJSON(resp.Msg))
+	}
+	return t
 }

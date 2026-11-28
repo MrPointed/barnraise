@@ -761,6 +761,24 @@ message JournalRequest {
   string text = 2;
 }
 
+// NoteProposal is something an agent learned that the next agent working on
+// the same files would otherwise find out again: a gotcha, a command, a
+// constraint of the engine or the project. It lands in .barnraise/memories
+// with the item's work, once the item is integrated.
+message NoteProposal {
+  string title = 1;
+  string body = 2;
+  // The files or folders it concerns (globs allowed).
+  repeated string files = 3;
+  repeated string areas = 4;
+}
+
+message RecordNoteRequest {
+  string project = 1;
+  string item_id = 2;
+  NoteProposal note = 3;
+}
+
 message ContextRequest {
   string project = 1;
   string id = 2;
@@ -1857,6 +1875,9 @@ service BarnraiseService {
   rpc SendMessage(SendMessageRequest) returns (MessageResponse);
   rpc Inbox(InboxRequest) returns (InboxResponse);
   rpc Journal(JournalRequest) returns (Empty);
+  // RecordNote keeps a note an agent proposes for the project's memory; it
+  // is written to .barnraise/memories when the item lands.
+  rpc RecordNote(RecordNoteRequest) returns (ItemResponse);
   rpc ReportViolation(PolicyViolationRequest) returns (Empty);
 
   // Knowledge

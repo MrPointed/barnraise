@@ -116,6 +116,8 @@ type Git interface {
 	// RestorePaths sets paths in dir's work tree and index to their content
 	// at rev, removing those rev does not have.
 	RestorePaths(ctx context.Context, dir, rev string, paths ...string) error
+	// ListFiles lists the files under dir at rev (recursively).
+	ListFiles(ctx context.Context, rev, dir string) ([]string, error)
 	// CommitTime is when rev was committed.
 	CommitTime(ctx context.Context, rev string) (time.Time, error)
 	Diff(ctx context.Context, from, to string, max int) (string, error)

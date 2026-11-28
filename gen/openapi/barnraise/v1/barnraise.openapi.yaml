@@ -2113,6 +2113,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/barnraise.v1.QueueResponse'
+  /barnraise.v1.BarnraiseService/RecordNote:
+    post:
+      tags:
+        - barnraise.v1.BarnraiseService
+      summary: RecordNote
+      description: |-
+        RecordNote keeps a note an agent proposes for the project's memory; it
+         is written to .barnraise/memories when the item lands.
+      operationId: barnraise.v1.BarnraiseService.RecordNote
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/barnraise.v1.RecordNoteRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/barnraise.v1.ItemResponse'
   /barnraise.v1.BarnraiseService/Redo:
     post:
       tags:
@@ -6509,6 +6550,33 @@ components:
           title: project
       title: NextItemRequest
       additionalProperties: false
+    barnraise.v1.NoteProposal:
+      type: object
+      properties:
+        title:
+          type: string
+          title: title
+        body:
+          type: string
+          title: body
+        files:
+          type: array
+          items:
+            type: string
+          title: files
+          description: The files or folders it concerns (globs allowed).
+        areas:
+          type: array
+          items:
+            type: string
+          title: areas
+      title: NoteProposal
+      additionalProperties: false
+      description: |-
+        NoteProposal is something an agent learned that the next agent working on
+         the same files would otherwise find out again: a gotcha, a command, a
+         constraint of the engine or the project. It lands in .barnraise/memories
+         with the item's work, once the item is integrated.
     barnraise.v1.Option:
       type: object
       properties:
@@ -7372,6 +7440,20 @@ components:
           title: integrated
           format: int32
       title: QueueResponse
+      additionalProperties: false
+    barnraise.v1.RecordNoteRequest:
+      type: object
+      properties:
+        project:
+          type: string
+          title: project
+        itemId:
+          type: string
+          title: item_id
+        note:
+          title: note
+          $ref: '#/components/schemas/barnraise.v1.NoteProposal'
+      title: RecordNoteRequest
       additionalProperties: false
     barnraise.v1.RedoRequest:
       type: object

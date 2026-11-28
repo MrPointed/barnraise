@@ -29,6 +29,7 @@ type API interface {
 	CreateItem(context.Context, *connect.Request[pb.CreateItemRequest]) (*connect.Response[pb.CreateItemResponse], error)
 	UpdateItem(context.Context, *connect.Request[pb.UpdateItemRequest]) (*connect.Response[pb.ItemResponse], error)
 	CloseItem(context.Context, *connect.Request[pb.CloseItemRequest]) (*connect.Response[pb.ItemResponse], error)
+	RecordNote(context.Context, *connect.Request[pb.RecordNoteRequest]) (*connect.Response[pb.ItemResponse], error)
 }
 
 // The generated client satisfies API.

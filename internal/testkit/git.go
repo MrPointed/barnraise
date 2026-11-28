@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -361,6 +362,21 @@ func (g *FakeGit) ChangedFiles(_ context.Context, from, to string) ([]string, er
 func (g *FakeGit) RestorePaths(_ context.Context, dir, rev string, paths ...string) error {
 	g.record("RestorePaths %s %s %v", dir, rev, paths)
 	return nil
+}
+
+// ListFiles implements ports.Git: the Files under dir.
+func (g *FakeGit) ListFiles(_ context.Context, rev, dir string) ([]string, error) {
+	g.record("ListFiles %s %s", rev, dir)
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	var out []string
+	for f := range g.Files {
+		if strings.HasPrefix(f, strings.TrimSuffix(dir, "/")+"/") {
+			out = append(out, f)
+		}
+	}
+	sort.Strings(out)
+	return out, nil
 }
 
 // CommitTime implements ports.Git.

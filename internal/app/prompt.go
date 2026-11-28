@@ -100,15 +100,8 @@ func (s *Service) Context(ctx context.Context, project string, a Actor, id strin
 					parts = append(parts, domain.ContextPart{Order: 2, ID: h.ID, Kind: kind, Title: h.Title, Body: body, Relevance: 0.8})
 				}
 			}
-			// 3. Memories of the area, valid only, by title.
-			mems, _ := s.d.Knowledge.Search(ctx, p.Name, area, ports.SearchFilters{Kind: "memory", Area: area}, 8)
-			var lines []string
-			for _, m := range mems {
-				lines = append(lines, fmt.Sprintf("- [%s] %s — %s", m.ID, m.Title, m.Summary))
-			}
-			if len(lines) > 0 {
-				parts = append(parts, domain.ContextPart{Order: 3, ID: "memories:" + area, Kind: "memory", Title: "Memories of " + area, Body: strings.Join(lines, "\n"), Relevance: 0.6})
-			}
+			// 3. The memories (.barnraise/memories) come whole, by the files
+			// and areas they concern, with the notes (notes.go notesPrompt).
 		}
 		// 4. Code map of the anchors: signatures and callers, never whole bodies.
 		var cm []string
@@ -283,6 +276,7 @@ func (s *Service) BuildStepPrompt(ctx context.Context, p *Project, it *domain.It
 		}
 		b.WriteString(s.lessonsPrompt(ctx, p, it))
 	}
+	b.WriteString(s.notesPrompt(ctx, p, it))
 	if d := discussionNotes(p, it.ID); d != "" {
 		b.WriteString(d)
 	}

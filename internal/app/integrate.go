@@ -277,6 +277,10 @@ func (s *Service) tryIntegrate(ctx context.Context, p *Project, items []*domain.
 		if err := s.keepMainFiles(ctx, p, it, dir, head); err != nil {
 			return false, it, "keep main's protected files: " + err.Error(), nil
 		}
+		// The notes its agents proposed land with its work (notes.go).
+		if err := s.writeNotes(ctx, p, it, dir); err != nil {
+			s.d.Log.Warn("write the item's notes", "project", p.Name, "item", it.ID, "err", err)
+		}
 		// On top of main as it is now: the changelog line of this item.
 		if err := s.writeChangelog(ctx, p, dir, it); err != nil {
 			return false, it, "changelog: " + err.Error(), nil

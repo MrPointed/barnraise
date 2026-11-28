@@ -6496,6 +6496,139 @@ func (x *JournalRequest) GetText() string {
 	return ""
 }
 
+// NoteProposal is something an agent learned that the next agent working on
+// the same files would otherwise find out again: a gotcha, a command, a
+// constraint of the engine or the project. It lands in .barnraise/memories
+// with the item's work, once the item is integrated.
+type NoteProposal struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Title string                 `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	Body  string                 `protobuf:"bytes,2,opt,name=body,proto3" json:"body,omitempty"`
+	// The files or folders it concerns (globs allowed).
+	Files         []string `protobuf:"bytes,3,rep,name=files,proto3" json:"files,omitempty"`
+	Areas         []string `protobuf:"bytes,4,rep,name=areas,proto3" json:"areas,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NoteProposal) Reset() {
+	*x = NoteProposal{}
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[76]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NoteProposal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NoteProposal) ProtoMessage() {}
+
+func (x *NoteProposal) ProtoReflect() protoreflect.Message {
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[76]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NoteProposal.ProtoReflect.Descriptor instead.
+func (*NoteProposal) Descriptor() ([]byte, []int) {
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{76}
+}
+
+func (x *NoteProposal) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *NoteProposal) GetBody() string {
+	if x != nil {
+		return x.Body
+	}
+	return ""
+}
+
+func (x *NoteProposal) GetFiles() []string {
+	if x != nil {
+		return x.Files
+	}
+	return nil
+}
+
+func (x *NoteProposal) GetAreas() []string {
+	if x != nil {
+		return x.Areas
+	}
+	return nil
+}
+
+type RecordNoteRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	ItemId        string                 `protobuf:"bytes,2,opt,name=item_id,json=itemId,proto3" json:"item_id,omitempty"`
+	Note          *NoteProposal          `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecordNoteRequest) Reset() {
+	*x = RecordNoteRequest{}
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[77]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordNoteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordNoteRequest) ProtoMessage() {}
+
+func (x *RecordNoteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[77]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordNoteRequest.ProtoReflect.Descriptor instead.
+func (*RecordNoteRequest) Descriptor() ([]byte, []int) {
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{77}
+}
+
+func (x *RecordNoteRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *RecordNoteRequest) GetItemId() string {
+	if x != nil {
+		return x.ItemId
+	}
+	return ""
+}
+
+func (x *RecordNoteRequest) GetNote() *NoteProposal {
+	if x != nil {
+		return x.Note
+	}
+	return nil
+}
+
 type ContextRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
@@ -6507,7 +6640,7 @@ type ContextRequest struct {
 
 func (x *ContextRequest) Reset() {
 	*x = ContextRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[76]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6519,7 +6652,7 @@ func (x *ContextRequest) String() string {
 func (*ContextRequest) ProtoMessage() {}
 
 func (x *ContextRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[76]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6532,7 +6665,7 @@ func (x *ContextRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContextRequest.ProtoReflect.Descriptor instead.
 func (*ContextRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{76}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *ContextRequest) GetProject() string {
@@ -6571,7 +6704,7 @@ type ContextPart struct {
 
 func (x *ContextPart) Reset() {
 	*x = ContextPart{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[77]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6583,7 +6716,7 @@ func (x *ContextPart) String() string {
 func (*ContextPart) ProtoMessage() {}
 
 func (x *ContextPart) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[77]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6596,7 +6729,7 @@ func (x *ContextPart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContextPart.ProtoReflect.Descriptor instead.
 func (*ContextPart) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{77}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *ContextPart) GetOrder() int32 {
@@ -6662,7 +6795,7 @@ type ContextResponse struct {
 
 func (x *ContextResponse) Reset() {
 	*x = ContextResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[78]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6674,7 +6807,7 @@ func (x *ContextResponse) String() string {
 func (*ContextResponse) ProtoMessage() {}
 
 func (x *ContextResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[78]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6687,7 +6820,7 @@ func (x *ContextResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContextResponse.ProtoReflect.Descriptor instead.
 func (*ContextResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{78}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *ContextResponse) GetItemId() string {
@@ -6747,7 +6880,7 @@ type FindRequest struct {
 
 func (x *FindRequest) Reset() {
 	*x = FindRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[79]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6759,7 +6892,7 @@ func (x *FindRequest) String() string {
 func (*FindRequest) ProtoMessage() {}
 
 func (x *FindRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[79]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6772,7 +6905,7 @@ func (x *FindRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindRequest.ProtoReflect.Descriptor instead.
 func (*FindRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{79}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *FindRequest) GetProject() string {
@@ -6842,7 +6975,7 @@ type SearchHit struct {
 
 func (x *SearchHit) Reset() {
 	*x = SearchHit{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[80]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6854,7 +6987,7 @@ func (x *SearchHit) String() string {
 func (*SearchHit) ProtoMessage() {}
 
 func (x *SearchHit) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[80]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6867,7 +7000,7 @@ func (x *SearchHit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchHit.ProtoReflect.Descriptor instead.
 func (*SearchHit) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{80}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *SearchHit) GetId() string {
@@ -6949,7 +7082,7 @@ type FindResponse struct {
 
 func (x *FindResponse) Reset() {
 	*x = FindResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[81]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6961,7 +7094,7 @@ func (x *FindResponse) String() string {
 func (*FindResponse) ProtoMessage() {}
 
 func (x *FindResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[81]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6974,7 +7107,7 @@ func (x *FindResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindResponse.ProtoReflect.Descriptor instead.
 func (*FindResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{81}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *FindResponse) GetHits() []*SearchHit {
@@ -6995,7 +7128,7 @@ type KnowledgeRequest struct {
 
 func (x *KnowledgeRequest) Reset() {
 	*x = KnowledgeRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[82]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7007,7 +7140,7 @@ func (x *KnowledgeRequest) String() string {
 func (*KnowledgeRequest) ProtoMessage() {}
 
 func (x *KnowledgeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[82]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7020,7 +7153,7 @@ func (x *KnowledgeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KnowledgeRequest.ProtoReflect.Descriptor instead.
 func (*KnowledgeRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{82}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *KnowledgeRequest) GetProject() string {
@@ -7047,7 +7180,7 @@ type KnowledgeResponse struct {
 
 func (x *KnowledgeResponse) Reset() {
 	*x = KnowledgeResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[83]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7059,7 +7192,7 @@ func (x *KnowledgeResponse) String() string {
 func (*KnowledgeResponse) ProtoMessage() {}
 
 func (x *KnowledgeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[83]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7072,7 +7205,7 @@ func (x *KnowledgeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KnowledgeResponse.ProtoReflect.Descriptor instead.
 func (*KnowledgeResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{83}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *KnowledgeResponse) GetResult() *structpb.Struct {
@@ -7099,7 +7232,7 @@ type RevalidateRequest struct {
 
 func (x *RevalidateRequest) Reset() {
 	*x = RevalidateRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[84]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7111,7 +7244,7 @@ func (x *RevalidateRequest) String() string {
 func (*RevalidateRequest) ProtoMessage() {}
 
 func (x *RevalidateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[84]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7124,7 +7257,7 @@ func (x *RevalidateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevalidateRequest.ProtoReflect.Descriptor instead.
 func (*RevalidateRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{84}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *RevalidateRequest) GetProject() string {
@@ -7150,7 +7283,7 @@ type RevalidateResponse struct {
 
 func (x *RevalidateResponse) Reset() {
 	*x = RevalidateResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[85]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7162,7 +7295,7 @@ func (x *RevalidateResponse) String() string {
 func (*RevalidateResponse) ProtoMessage() {}
 
 func (x *RevalidateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[85]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7175,7 +7308,7 @@ func (x *RevalidateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevalidateResponse.ProtoReflect.Descriptor instead.
 func (*RevalidateResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{85}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *RevalidateResponse) GetResult() *structpb.Struct {
@@ -7195,7 +7328,7 @@ type QueueResponse struct {
 
 func (x *QueueResponse) Reset() {
 	*x = QueueResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[86]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7207,7 +7340,7 @@ func (x *QueueResponse) String() string {
 func (*QueueResponse) ProtoMessage() {}
 
 func (x *QueueResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[86]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7220,7 +7353,7 @@ func (x *QueueResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueueResponse.ProtoReflect.Descriptor instead.
 func (*QueueResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{86}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *QueueResponse) GetItems() []*Item {
@@ -7247,7 +7380,7 @@ type TakeoverResponse struct {
 
 func (x *TakeoverResponse) Reset() {
 	*x = TakeoverResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[87]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7259,7 +7392,7 @@ func (x *TakeoverResponse) String() string {
 func (*TakeoverResponse) ProtoMessage() {}
 
 func (x *TakeoverResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[87]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7272,7 +7405,7 @@ func (x *TakeoverResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TakeoverResponse.ProtoReflect.Descriptor instead.
 func (*TakeoverResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{87}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *TakeoverResponse) GetItem() *Item {
@@ -7300,7 +7433,7 @@ type HandbackRequest struct {
 
 func (x *HandbackRequest) Reset() {
 	*x = HandbackRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[88]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7312,7 +7445,7 @@ func (x *HandbackRequest) String() string {
 func (*HandbackRequest) ProtoMessage() {}
 
 func (x *HandbackRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[88]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7325,7 +7458,7 @@ func (x *HandbackRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HandbackRequest.ProtoReflect.Descriptor instead.
 func (*HandbackRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{88}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *HandbackRequest) GetProject() string {
@@ -7361,7 +7494,7 @@ type RedoRequest struct {
 
 func (x *RedoRequest) Reset() {
 	*x = RedoRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[89]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7373,7 +7506,7 @@ func (x *RedoRequest) String() string {
 func (*RedoRequest) ProtoMessage() {}
 
 func (x *RedoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[89]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7386,7 +7519,7 @@ func (x *RedoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RedoRequest.ProtoReflect.Descriptor instead.
 func (*RedoRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{89}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *RedoRequest) GetProject() string {
@@ -7427,7 +7560,7 @@ type AccountRequest struct {
 
 func (x *AccountRequest) Reset() {
 	*x = AccountRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[90]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7439,7 +7572,7 @@ func (x *AccountRequest) String() string {
 func (*AccountRequest) ProtoMessage() {}
 
 func (x *AccountRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[90]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7452,7 +7585,7 @@ func (x *AccountRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountRequest.ProtoReflect.Descriptor instead.
 func (*AccountRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{90}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *AccountRequest) GetProject() string {
@@ -7478,7 +7611,7 @@ type AccountResponse struct {
 
 func (x *AccountResponse) Reset() {
 	*x = AccountResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[91]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7490,7 +7623,7 @@ func (x *AccountResponse) String() string {
 func (*AccountResponse) ProtoMessage() {}
 
 func (x *AccountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[91]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7503,7 +7636,7 @@ func (x *AccountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountResponse.ProtoReflect.Descriptor instead.
 func (*AccountResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{91}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *AccountResponse) GetAccount() *Account {
@@ -7522,7 +7655,7 @@ type AccountsResponse struct {
 
 func (x *AccountsResponse) Reset() {
 	*x = AccountsResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[92]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7534,7 +7667,7 @@ func (x *AccountsResponse) String() string {
 func (*AccountsResponse) ProtoMessage() {}
 
 func (x *AccountsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[92]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7547,7 +7680,7 @@ func (x *AccountsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountsResponse.ProtoReflect.Descriptor instead.
 func (*AccountsResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{92}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *AccountsResponse) GetAccounts() []*Account {
@@ -7583,7 +7716,7 @@ type AccountLogin struct {
 
 func (x *AccountLogin) Reset() {
 	*x = AccountLogin{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[93]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7595,7 +7728,7 @@ func (x *AccountLogin) String() string {
 func (*AccountLogin) ProtoMessage() {}
 
 func (x *AccountLogin) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[93]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7608,7 +7741,7 @@ func (x *AccountLogin) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountLogin.ProtoReflect.Descriptor instead.
 func (*AccountLogin) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{93}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *AccountLogin) GetMachine() string {
@@ -7705,7 +7838,7 @@ type AccountLoginRequest struct {
 
 func (x *AccountLoginRequest) Reset() {
 	*x = AccountLoginRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[94]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7717,7 +7850,7 @@ func (x *AccountLoginRequest) String() string {
 func (*AccountLoginRequest) ProtoMessage() {}
 
 func (x *AccountLoginRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[94]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7730,7 +7863,7 @@ func (x *AccountLoginRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountLoginRequest.ProtoReflect.Descriptor instead.
 func (*AccountLoginRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{94}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *AccountLoginRequest) GetAccount() string {
@@ -7778,7 +7911,7 @@ type AccountLoginResponse struct {
 
 func (x *AccountLoginResponse) Reset() {
 	*x = AccountLoginResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[95]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7790,7 +7923,7 @@ func (x *AccountLoginResponse) String() string {
 func (*AccountLoginResponse) ProtoMessage() {}
 
 func (x *AccountLoginResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[95]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7803,7 +7936,7 @@ func (x *AccountLoginResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountLoginResponse.ProtoReflect.Descriptor instead.
 func (*AccountLoginResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{95}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *AccountLoginResponse) GetAccount() string {
@@ -7831,7 +7964,7 @@ type ReportUsageRequest struct {
 
 func (x *ReportUsageRequest) Reset() {
 	*x = ReportUsageRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[96]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7843,7 +7976,7 @@ func (x *ReportUsageRequest) String() string {
 func (*ReportUsageRequest) ProtoMessage() {}
 
 func (x *ReportUsageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[96]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7856,7 +7989,7 @@ func (x *ReportUsageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReportUsageRequest.ProtoReflect.Descriptor instead.
 func (*ReportUsageRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{96}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *ReportUsageRequest) GetProject() string {
@@ -7890,7 +8023,7 @@ type MachinesResponse struct {
 
 func (x *MachinesResponse) Reset() {
 	*x = MachinesResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[97]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7902,7 +8035,7 @@ func (x *MachinesResponse) String() string {
 func (*MachinesResponse) ProtoMessage() {}
 
 func (x *MachinesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[97]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7915,7 +8048,7 @@ func (x *MachinesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachinesResponse.ProtoReflect.Descriptor instead.
 func (*MachinesResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{97}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *MachinesResponse) GetMachines() []*Machine {
@@ -7945,7 +8078,7 @@ type MachineHistoryRequest struct {
 
 func (x *MachineHistoryRequest) Reset() {
 	*x = MachineHistoryRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[98]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7957,7 +8090,7 @@ func (x *MachineHistoryRequest) String() string {
 func (*MachineHistoryRequest) ProtoMessage() {}
 
 func (x *MachineHistoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[98]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7970,7 +8103,7 @@ func (x *MachineHistoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineHistoryRequest.ProtoReflect.Descriptor instead.
 func (*MachineHistoryRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{98}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *MachineHistoryRequest) GetProject() string {
@@ -8012,7 +8145,7 @@ type MachineSample struct {
 
 func (x *MachineSample) Reset() {
 	*x = MachineSample{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[99]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8024,7 +8157,7 @@ func (x *MachineSample) String() string {
 func (*MachineSample) ProtoMessage() {}
 
 func (x *MachineSample) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[99]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8037,7 +8170,7 @@ func (x *MachineSample) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineSample.ProtoReflect.Descriptor instead.
 func (*MachineSample) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{99}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *MachineSample) GetAt() string {
@@ -8106,7 +8239,7 @@ type MachineSeries struct {
 
 func (x *MachineSeries) Reset() {
 	*x = MachineSeries{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[100]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8118,7 +8251,7 @@ func (x *MachineSeries) String() string {
 func (*MachineSeries) ProtoMessage() {}
 
 func (x *MachineSeries) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[100]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8131,7 +8264,7 @@ func (x *MachineSeries) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineSeries.ProtoReflect.Descriptor instead.
 func (*MachineSeries) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{100}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *MachineSeries) GetMachine() string {
@@ -8157,7 +8290,7 @@ type MachineHistoryResponse struct {
 
 func (x *MachineHistoryResponse) Reset() {
 	*x = MachineHistoryResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[101]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8169,7 +8302,7 @@ func (x *MachineHistoryResponse) String() string {
 func (*MachineHistoryResponse) ProtoMessage() {}
 
 func (x *MachineHistoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[101]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8182,7 +8315,7 @@ func (x *MachineHistoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineHistoryResponse.ProtoReflect.Descriptor instead.
 func (*MachineHistoryResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{101}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *MachineHistoryResponse) GetSeries() []*MachineSeries {
@@ -8201,7 +8334,7 @@ type LeaveResponse struct {
 
 func (x *LeaveResponse) Reset() {
 	*x = LeaveResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[102]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8213,7 +8346,7 @@ func (x *LeaveResponse) String() string {
 func (*LeaveResponse) ProtoMessage() {}
 
 func (x *LeaveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[102]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8226,7 +8359,7 @@ func (x *LeaveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LeaveResponse.ProtoReflect.Descriptor instead.
 func (*LeaveResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{102}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *LeaveResponse) GetReturned() []string {
@@ -8248,7 +8381,7 @@ type Peer struct {
 
 func (x *Peer) Reset() {
 	*x = Peer{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[103]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8260,7 +8393,7 @@ func (x *Peer) String() string {
 func (*Peer) ProtoMessage() {}
 
 func (x *Peer) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[103]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8273,7 +8406,7 @@ func (x *Peer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Peer.ProtoReflect.Descriptor instead.
 func (*Peer) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{103}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *Peer) GetName() string {
@@ -8299,7 +8432,7 @@ type PeersResponse struct {
 
 func (x *PeersResponse) Reset() {
 	*x = PeersResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[104]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8311,7 +8444,7 @@ func (x *PeersResponse) String() string {
 func (*PeersResponse) ProtoMessage() {}
 
 func (x *PeersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[104]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8324,7 +8457,7 @@ func (x *PeersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PeersResponse.ProtoReflect.Descriptor instead.
 func (*PeersResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{104}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *PeersResponse) GetPeers() []*Peer {
@@ -8344,7 +8477,7 @@ type StopPeersRequest struct {
 
 func (x *StopPeersRequest) Reset() {
 	*x = StopPeersRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[105]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8356,7 +8489,7 @@ func (x *StopPeersRequest) String() string {
 func (*StopPeersRequest) ProtoMessage() {}
 
 func (x *StopPeersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[105]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8369,7 +8502,7 @@ func (x *StopPeersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopPeersRequest.ProtoReflect.Descriptor instead.
 func (*StopPeersRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{105}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *StopPeersRequest) GetNames() []string {
@@ -8391,7 +8524,7 @@ type PeerStop struct {
 
 func (x *PeerStop) Reset() {
 	*x = PeerStop{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[106]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8403,7 +8536,7 @@ func (x *PeerStop) String() string {
 func (*PeerStop) ProtoMessage() {}
 
 func (x *PeerStop) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[106]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8416,7 +8549,7 @@ func (x *PeerStop) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PeerStop.ProtoReflect.Descriptor instead.
 func (*PeerStop) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{106}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *PeerStop) GetName() string {
@@ -8449,7 +8582,7 @@ type StopPeersResponse struct {
 
 func (x *StopPeersResponse) Reset() {
 	*x = StopPeersResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[107]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8461,7 +8594,7 @@ func (x *StopPeersResponse) String() string {
 func (*StopPeersResponse) ProtoMessage() {}
 
 func (x *StopPeersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[107]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8474,7 +8607,7 @@ func (x *StopPeersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopPeersResponse.ProtoReflect.Descriptor instead.
 func (*StopPeersResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{107}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *StopPeersResponse) GetResults() []*PeerStop {
@@ -8519,7 +8652,7 @@ type Part struct {
 
 func (x *Part) Reset() {
 	*x = Part{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[108]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8531,7 +8664,7 @@ func (x *Part) String() string {
 func (*Part) ProtoMessage() {}
 
 func (x *Part) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[108]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8544,7 +8677,7 @@ func (x *Part) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Part.ProtoReflect.Descriptor instead.
 func (*Part) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{108}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *Part) GetName() string {
@@ -8682,7 +8815,7 @@ type FlowSteps struct {
 
 func (x *FlowSteps) Reset() {
 	*x = FlowSteps{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[109]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8694,7 +8827,7 @@ func (x *FlowSteps) String() string {
 func (*FlowSteps) ProtoMessage() {}
 
 func (x *FlowSteps) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[109]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8707,7 +8840,7 @@ func (x *FlowSteps) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FlowSteps.ProtoReflect.Descriptor instead.
 func (*FlowSteps) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{109}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *FlowSteps) GetSteps() []string {
@@ -8729,7 +8862,7 @@ type PartsResponse struct {
 
 func (x *PartsResponse) Reset() {
 	*x = PartsResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[110]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8741,7 +8874,7 @@ func (x *PartsResponse) String() string {
 func (*PartsResponse) ProtoMessage() {}
 
 func (x *PartsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[110]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8754,7 +8887,7 @@ func (x *PartsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PartsResponse.ProtoReflect.Descriptor instead.
 func (*PartsResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{110}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *PartsResponse) GetProject() string {
@@ -8810,7 +8943,7 @@ type DiscussionMessage struct {
 
 func (x *DiscussionMessage) Reset() {
 	*x = DiscussionMessage{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[111]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8822,7 +8955,7 @@ func (x *DiscussionMessage) String() string {
 func (*DiscussionMessage) ProtoMessage() {}
 
 func (x *DiscussionMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[111]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8835,7 +8968,7 @@ func (x *DiscussionMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscussionMessage.ProtoReflect.Descriptor instead.
 func (*DiscussionMessage) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{111}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *DiscussionMessage) GetThread() string {
@@ -8935,7 +9068,7 @@ type ProposalVerdict struct {
 
 func (x *ProposalVerdict) Reset() {
 	*x = ProposalVerdict{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[112]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8947,7 +9080,7 @@ func (x *ProposalVerdict) String() string {
 func (*ProposalVerdict) ProtoMessage() {}
 
 func (x *ProposalVerdict) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[112]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8960,7 +9093,7 @@ func (x *ProposalVerdict) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProposalVerdict.ProtoReflect.Descriptor instead.
 func (*ProposalVerdict) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{112}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *ProposalVerdict) GetId() string {
@@ -8993,7 +9126,7 @@ type ProposalTriageResponse struct {
 
 func (x *ProposalTriageResponse) Reset() {
 	*x = ProposalTriageResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[113]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9005,7 +9138,7 @@ func (x *ProposalTriageResponse) String() string {
 func (*ProposalTriageResponse) ProtoMessage() {}
 
 func (x *ProposalTriageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[113]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9018,7 +9151,7 @@ func (x *ProposalTriageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProposalTriageResponse.ProtoReflect.Descriptor instead.
 func (*ProposalTriageResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{113}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *ProposalTriageResponse) GetVerdicts() []*ProposalVerdict {
@@ -9040,7 +9173,7 @@ type DiscussRequest struct {
 
 func (x *DiscussRequest) Reset() {
 	*x = DiscussRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[114]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9052,7 +9185,7 @@ func (x *DiscussRequest) String() string {
 func (*DiscussRequest) ProtoMessage() {}
 
 func (x *DiscussRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[114]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9065,7 +9198,7 @@ func (x *DiscussRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscussRequest.ProtoReflect.Descriptor instead.
 func (*DiscussRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{114}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{116}
 }
 
 func (x *DiscussRequest) GetProject() string {
@@ -9099,7 +9232,7 @@ type DiscussionRef struct {
 
 func (x *DiscussionRef) Reset() {
 	*x = DiscussionRef{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[115]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9111,7 +9244,7 @@ func (x *DiscussionRef) String() string {
 func (*DiscussionRef) ProtoMessage() {}
 
 func (x *DiscussionRef) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[115]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9124,7 +9257,7 @@ func (x *DiscussionRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscussionRef.ProtoReflect.Descriptor instead.
 func (*DiscussionRef) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{115}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *DiscussionRef) GetProject() string {
@@ -9156,7 +9289,7 @@ type ChatDraft struct {
 
 func (x *ChatDraft) Reset() {
 	*x = ChatDraft{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[116]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9168,7 +9301,7 @@ func (x *ChatDraft) String() string {
 func (*ChatDraft) ProtoMessage() {}
 
 func (x *ChatDraft) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[116]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9181,7 +9314,7 @@ func (x *ChatDraft) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatDraft.ProtoReflect.Descriptor instead.
 func (*ChatDraft) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{116}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{118}
 }
 
 func (x *ChatDraft) GetGoal() *Goal {
@@ -9214,7 +9347,7 @@ type DiscussionResponse struct {
 
 func (x *DiscussionResponse) Reset() {
 	*x = DiscussionResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[117]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9226,7 +9359,7 @@ func (x *DiscussionResponse) String() string {
 func (*DiscussionResponse) ProtoMessage() {}
 
 func (x *DiscussionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[117]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9239,7 +9372,7 @@ func (x *DiscussionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscussionResponse.ProtoReflect.Descriptor instead.
 func (*DiscussionResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{117}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *DiscussionResponse) GetMessages() []*DiscussionMessage {
@@ -9262,7 +9395,7 @@ type StandbyRequest struct {
 
 func (x *StandbyRequest) Reset() {
 	*x = StandbyRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[118]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9274,7 +9407,7 @@ func (x *StandbyRequest) String() string {
 func (*StandbyRequest) ProtoMessage() {}
 
 func (x *StandbyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[118]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9287,7 +9420,7 @@ func (x *StandbyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StandbyRequest.ProtoReflect.Descriptor instead.
 func (*StandbyRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{118}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{120}
 }
 
 func (x *StandbyRequest) GetOn() bool {
@@ -9324,7 +9457,7 @@ type PeerResult struct {
 
 func (x *PeerResult) Reset() {
 	*x = PeerResult{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[119]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[121]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9336,7 +9469,7 @@ func (x *PeerResult) String() string {
 func (*PeerResult) ProtoMessage() {}
 
 func (x *PeerResult) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[119]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[121]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9349,7 +9482,7 @@ func (x *PeerResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PeerResult.ProtoReflect.Descriptor instead.
 func (*PeerResult) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{119}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{121}
 }
 
 func (x *PeerResult) GetName() string {
@@ -9394,7 +9527,7 @@ type ShareProjectRequest struct {
 
 func (x *ShareProjectRequest) Reset() {
 	*x = ShareProjectRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[120]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[122]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9406,7 +9539,7 @@ func (x *ShareProjectRequest) String() string {
 func (*ShareProjectRequest) ProtoMessage() {}
 
 func (x *ShareProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[120]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[122]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9419,7 +9552,7 @@ func (x *ShareProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShareProjectRequest.ProtoReflect.Descriptor instead.
 func (*ShareProjectRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{120}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{122}
 }
 
 func (x *ShareProjectRequest) GetProject() string {
@@ -9466,7 +9599,7 @@ type ShareProjectResponse struct {
 
 func (x *ShareProjectResponse) Reset() {
 	*x = ShareProjectResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[121]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[123]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9478,7 +9611,7 @@ func (x *ShareProjectResponse) String() string {
 func (*ShareProjectResponse) ProtoMessage() {}
 
 func (x *ShareProjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[121]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[123]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9491,7 +9624,7 @@ func (x *ShareProjectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShareProjectResponse.ProtoReflect.Descriptor instead.
 func (*ShareProjectResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{121}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{123}
 }
 
 func (x *ShareProjectResponse) GetMachines() []*PeerResult {
@@ -9518,7 +9651,7 @@ type GitHubTokenSetup struct {
 
 func (x *GitHubTokenSetup) Reset() {
 	*x = GitHubTokenSetup{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[122]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[124]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9530,7 +9663,7 @@ func (x *GitHubTokenSetup) String() string {
 func (*GitHubTokenSetup) ProtoMessage() {}
 
 func (x *GitHubTokenSetup) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[122]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[124]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9543,7 +9676,7 @@ func (x *GitHubTokenSetup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitHubTokenSetup.ProtoReflect.Descriptor instead.
 func (*GitHubTokenSetup) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{122}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{124}
 }
 
 func (x *GitHubTokenSetup) GetProject() string {
@@ -9592,7 +9725,7 @@ type GitHubPermission struct {
 
 func (x *GitHubPermission) Reset() {
 	*x = GitHubPermission{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[123]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[125]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9604,7 +9737,7 @@ func (x *GitHubPermission) String() string {
 func (*GitHubPermission) ProtoMessage() {}
 
 func (x *GitHubPermission) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[123]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[125]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9617,7 +9750,7 @@ func (x *GitHubPermission) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitHubPermission.ProtoReflect.Descriptor instead.
 func (*GitHubPermission) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{123}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{125}
 }
 
 func (x *GitHubPermission) GetName() string {
@@ -9654,7 +9787,7 @@ type GitHubTokenRequest struct {
 
 func (x *GitHubTokenRequest) Reset() {
 	*x = GitHubTokenRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[124]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[126]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9666,7 +9799,7 @@ func (x *GitHubTokenRequest) String() string {
 func (*GitHubTokenRequest) ProtoMessage() {}
 
 func (x *GitHubTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[124]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[126]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9679,7 +9812,7 @@ func (x *GitHubTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitHubTokenRequest.ProtoReflect.Descriptor instead.
 func (*GitHubTokenRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{124}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{126}
 }
 
 func (x *GitHubTokenRequest) GetProject() string {
@@ -9718,7 +9851,7 @@ type GitHubTokenCheck struct {
 
 func (x *GitHubTokenCheck) Reset() {
 	*x = GitHubTokenCheck{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[125]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[127]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9730,7 +9863,7 @@ func (x *GitHubTokenCheck) String() string {
 func (*GitHubTokenCheck) ProtoMessage() {}
 
 func (x *GitHubTokenCheck) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[125]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[127]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9743,7 +9876,7 @@ func (x *GitHubTokenCheck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitHubTokenCheck.ProtoReflect.Descriptor instead.
 func (*GitHubTokenCheck) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{125}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{127}
 }
 
 func (x *GitHubTokenCheck) GetName() string {
@@ -9805,7 +9938,7 @@ type GitHubTokenMachine struct {
 
 func (x *GitHubTokenMachine) Reset() {
 	*x = GitHubTokenMachine{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[126]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[128]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9817,7 +9950,7 @@ func (x *GitHubTokenMachine) String() string {
 func (*GitHubTokenMachine) ProtoMessage() {}
 
 func (x *GitHubTokenMachine) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[126]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[128]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9830,7 +9963,7 @@ func (x *GitHubTokenMachine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitHubTokenMachine.ProtoReflect.Descriptor instead.
 func (*GitHubTokenMachine) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{126}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{128}
 }
 
 func (x *GitHubTokenMachine) GetMachine() string {
@@ -9886,7 +10019,7 @@ type GitHubTokenResponse struct {
 
 func (x *GitHubTokenResponse) Reset() {
 	*x = GitHubTokenResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[127]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[129]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9898,7 +10031,7 @@ func (x *GitHubTokenResponse) String() string {
 func (*GitHubTokenResponse) ProtoMessage() {}
 
 func (x *GitHubTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[127]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[129]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9911,7 +10044,7 @@ func (x *GitHubTokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitHubTokenResponse.ProtoReflect.Descriptor instead.
 func (*GitHubTokenResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{127}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{129}
 }
 
 func (x *GitHubTokenResponse) GetInstalled() bool {
@@ -9948,7 +10081,7 @@ type AgentMCPStatus struct {
 
 func (x *AgentMCPStatus) Reset() {
 	*x = AgentMCPStatus{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[128]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[130]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9960,7 +10093,7 @@ func (x *AgentMCPStatus) String() string {
 func (*AgentMCPStatus) ProtoMessage() {}
 
 func (x *AgentMCPStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[128]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[130]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9973,7 +10106,7 @@ func (x *AgentMCPStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentMCPStatus.ProtoReflect.Descriptor instead.
 func (*AgentMCPStatus) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{128}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{130}
 }
 
 func (x *AgentMCPStatus) GetMachine() string {
@@ -10048,7 +10181,7 @@ type AgentMCPServer struct {
 
 func (x *AgentMCPServer) Reset() {
 	*x = AgentMCPServer{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[129]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[131]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10060,7 +10193,7 @@ func (x *AgentMCPServer) String() string {
 func (*AgentMCPServer) ProtoMessage() {}
 
 func (x *AgentMCPServer) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[129]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[131]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10073,7 +10206,7 @@ func (x *AgentMCPServer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentMCPServer.ProtoReflect.Descriptor instead.
 func (*AgentMCPServer) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{129}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{131}
 }
 
 func (x *AgentMCPServer) GetName() string {
@@ -10144,7 +10277,7 @@ type AgentMCPResponse struct {
 
 func (x *AgentMCPResponse) Reset() {
 	*x = AgentMCPResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[130]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[132]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10156,7 +10289,7 @@ func (x *AgentMCPResponse) String() string {
 func (*AgentMCPResponse) ProtoMessage() {}
 
 func (x *AgentMCPResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[130]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[132]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10169,7 +10302,7 @@ func (x *AgentMCPResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentMCPResponse.ProtoReflect.Descriptor instead.
 func (*AgentMCPResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{130}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{132}
 }
 
 func (x *AgentMCPResponse) GetProject() string {
@@ -10206,7 +10339,7 @@ type AgentMCPGrantRequest struct {
 
 func (x *AgentMCPGrantRequest) Reset() {
 	*x = AgentMCPGrantRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[131]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[133]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10218,7 +10351,7 @@ func (x *AgentMCPGrantRequest) String() string {
 func (*AgentMCPGrantRequest) ProtoMessage() {}
 
 func (x *AgentMCPGrantRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[131]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[133]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10231,7 +10364,7 @@ func (x *AgentMCPGrantRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentMCPGrantRequest.ProtoReflect.Descriptor instead.
 func (*AgentMCPGrantRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{131}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{133}
 }
 
 func (x *AgentMCPGrantRequest) GetProject() string {
@@ -10279,7 +10412,7 @@ type AgentMCPTestRequest struct {
 
 func (x *AgentMCPTestRequest) Reset() {
 	*x = AgentMCPTestRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[132]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[134]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10291,7 +10424,7 @@ func (x *AgentMCPTestRequest) String() string {
 func (*AgentMCPTestRequest) ProtoMessage() {}
 
 func (x *AgentMCPTestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[132]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[134]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10304,7 +10437,7 @@ func (x *AgentMCPTestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentMCPTestRequest.ProtoReflect.Descriptor instead.
 func (*AgentMCPTestRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{132}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{134}
 }
 
 func (x *AgentMCPTestRequest) GetProject() string {
@@ -10330,7 +10463,7 @@ type AgentMCPTestResponse struct {
 
 func (x *AgentMCPTestResponse) Reset() {
 	*x = AgentMCPTestResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[133]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[135]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10342,7 +10475,7 @@ func (x *AgentMCPTestResponse) String() string {
 func (*AgentMCPTestResponse) ProtoMessage() {}
 
 func (x *AgentMCPTestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[133]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[135]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10355,7 +10488,7 @@ func (x *AgentMCPTestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentMCPTestResponse.ProtoReflect.Descriptor instead.
 func (*AgentMCPTestResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{133}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{135}
 }
 
 func (x *AgentMCPTestResponse) GetMachines() []*AgentMCPStatus {
@@ -10377,7 +10510,7 @@ type MaxAgentsRequest struct {
 
 func (x *MaxAgentsRequest) Reset() {
 	*x = MaxAgentsRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[134]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[136]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10389,7 +10522,7 @@ func (x *MaxAgentsRequest) String() string {
 func (*MaxAgentsRequest) ProtoMessage() {}
 
 func (x *MaxAgentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[134]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[136]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10402,7 +10535,7 @@ func (x *MaxAgentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MaxAgentsRequest.ProtoReflect.Descriptor instead.
 func (*MaxAgentsRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{134}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{136}
 }
 
 func (x *MaxAgentsRequest) GetMaxAgents() int32 {
@@ -10428,7 +10561,7 @@ type MaxAgentsResponse struct {
 
 func (x *MaxAgentsResponse) Reset() {
 	*x = MaxAgentsResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[135]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[137]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10440,7 +10573,7 @@ func (x *MaxAgentsResponse) String() string {
 func (*MaxAgentsResponse) ProtoMessage() {}
 
 func (x *MaxAgentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[135]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[137]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10453,7 +10586,7 @@ func (x *MaxAgentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MaxAgentsResponse.ProtoReflect.Descriptor instead.
 func (*MaxAgentsResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{135}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{137}
 }
 
 func (x *MaxAgentsResponse) GetMachines() []*PeerResult {
@@ -10475,7 +10608,7 @@ type StandbyResponse struct {
 
 func (x *StandbyResponse) Reset() {
 	*x = StandbyResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[136]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[138]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10487,7 +10620,7 @@ func (x *StandbyResponse) String() string {
 func (*StandbyResponse) ProtoMessage() {}
 
 func (x *StandbyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[136]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[138]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10500,7 +10633,7 @@ func (x *StandbyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StandbyResponse.ProtoReflect.Descriptor instead.
 func (*StandbyResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{136}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{138}
 }
 
 func (x *StandbyResponse) GetOn() bool {
@@ -10537,7 +10670,7 @@ type CreateTokenRequest struct {
 
 func (x *CreateTokenRequest) Reset() {
 	*x = CreateTokenRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[137]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[139]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10549,7 +10682,7 @@ func (x *CreateTokenRequest) String() string {
 func (*CreateTokenRequest) ProtoMessage() {}
 
 func (x *CreateTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[137]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[139]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10562,7 +10695,7 @@ func (x *CreateTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTokenRequest.ProtoReflect.Descriptor instead.
 func (*CreateTokenRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{137}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{139}
 }
 
 func (x *CreateTokenRequest) GetName() string {
@@ -10608,7 +10741,7 @@ type Token struct {
 
 func (x *Token) Reset() {
 	*x = Token{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[138]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[140]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10620,7 +10753,7 @@ func (x *Token) String() string {
 func (*Token) ProtoMessage() {}
 
 func (x *Token) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[138]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[140]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10633,7 +10766,7 @@ func (x *Token) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Token.ProtoReflect.Descriptor instead.
 func (*Token) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{138}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{140}
 }
 
 func (x *Token) GetId() string {
@@ -10696,7 +10829,7 @@ type CreateTokenResponse struct {
 
 func (x *CreateTokenResponse) Reset() {
 	*x = CreateTokenResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[139]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[141]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10708,7 +10841,7 @@ func (x *CreateTokenResponse) String() string {
 func (*CreateTokenResponse) ProtoMessage() {}
 
 func (x *CreateTokenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[139]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[141]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10721,7 +10854,7 @@ func (x *CreateTokenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTokenResponse.ProtoReflect.Descriptor instead.
 func (*CreateTokenResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{139}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{141}
 }
 
 func (x *CreateTokenResponse) GetToken() *Token {
@@ -10747,7 +10880,7 @@ type TokensResponse struct {
 
 func (x *TokensResponse) Reset() {
 	*x = TokensResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[140]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[142]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10759,7 +10892,7 @@ func (x *TokensResponse) String() string {
 func (*TokensResponse) ProtoMessage() {}
 
 func (x *TokensResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[140]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[142]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10772,7 +10905,7 @@ func (x *TokensResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TokensResponse.ProtoReflect.Descriptor instead.
 func (*TokensResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{140}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{142}
 }
 
 func (x *TokensResponse) GetTokens() []*Token {
@@ -10791,7 +10924,7 @@ type RevokeTokenRequest struct {
 
 func (x *RevokeTokenRequest) Reset() {
 	*x = RevokeTokenRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[141]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[143]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10803,7 +10936,7 @@ func (x *RevokeTokenRequest) String() string {
 func (*RevokeTokenRequest) ProtoMessage() {}
 
 func (x *RevokeTokenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[141]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[143]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10816,7 +10949,7 @@ func (x *RevokeTokenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeTokenRequest.ProtoReflect.Descriptor instead.
 func (*RevokeTokenRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{141}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{143}
 }
 
 func (x *RevokeTokenRequest) GetId() string {
@@ -10836,7 +10969,7 @@ type AuditRequest struct {
 
 func (x *AuditRequest) Reset() {
 	*x = AuditRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[142]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[144]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10848,7 +10981,7 @@ func (x *AuditRequest) String() string {
 func (*AuditRequest) ProtoMessage() {}
 
 func (x *AuditRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[142]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[144]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10861,7 +10994,7 @@ func (x *AuditRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditRequest.ProtoReflect.Descriptor instead.
 func (*AuditRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{142}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{144}
 }
 
 func (x *AuditRequest) GetProject() string {
@@ -10893,7 +11026,7 @@ type AuditEntry struct {
 
 func (x *AuditEntry) Reset() {
 	*x = AuditEntry{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[143]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[145]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10905,7 +11038,7 @@ func (x *AuditEntry) String() string {
 func (*AuditEntry) ProtoMessage() {}
 
 func (x *AuditEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[143]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[145]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10918,7 +11051,7 @@ func (x *AuditEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditEntry.ProtoReflect.Descriptor instead.
 func (*AuditEntry) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{143}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{145}
 }
 
 func (x *AuditEntry) GetTime() string {
@@ -10979,7 +11112,7 @@ type AuditResponse struct {
 
 func (x *AuditResponse) Reset() {
 	*x = AuditResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[144]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[146]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10991,7 +11124,7 @@ func (x *AuditResponse) String() string {
 func (*AuditResponse) ProtoMessage() {}
 
 func (x *AuditResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[144]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[146]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11004,7 +11137,7 @@ func (x *AuditResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AuditResponse.ProtoReflect.Descriptor instead.
 func (*AuditResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{144}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{146}
 }
 
 func (x *AuditResponse) GetEntries() []*AuditEntry {
@@ -11042,7 +11175,7 @@ type ProjectsResponse struct {
 
 func (x *ProjectsResponse) Reset() {
 	*x = ProjectsResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[145]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[147]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11054,7 +11187,7 @@ func (x *ProjectsResponse) String() string {
 func (*ProjectsResponse) ProtoMessage() {}
 
 func (x *ProjectsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[145]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[147]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11067,7 +11200,7 @@ func (x *ProjectsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectsResponse.ProtoReflect.Descriptor instead.
 func (*ProjectsResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{145}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{147}
 }
 
 func (x *ProjectsResponse) GetProjects() []string {
@@ -11175,7 +11308,7 @@ type AutopilotRequest struct {
 
 func (x *AutopilotRequest) Reset() {
 	*x = AutopilotRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[146]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[148]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11187,7 +11320,7 @@ func (x *AutopilotRequest) String() string {
 func (*AutopilotRequest) ProtoMessage() {}
 
 func (x *AutopilotRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[146]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[148]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11200,7 +11333,7 @@ func (x *AutopilotRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AutopilotRequest.ProtoReflect.Descriptor instead.
 func (*AutopilotRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{146}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{148}
 }
 
 func (x *AutopilotRequest) GetProject() string {
@@ -11235,7 +11368,7 @@ type ProjectAutopilot struct {
 
 func (x *ProjectAutopilot) Reset() {
 	*x = ProjectAutopilot{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[147]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[149]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11247,7 +11380,7 @@ func (x *ProjectAutopilot) String() string {
 func (*ProjectAutopilot) ProtoMessage() {}
 
 func (x *ProjectAutopilot) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[147]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[149]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11260,7 +11393,7 @@ func (x *ProjectAutopilot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectAutopilot.ProtoReflect.Descriptor instead.
 func (*ProjectAutopilot) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{147}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{149}
 }
 
 func (x *ProjectAutopilot) GetProject() string {
@@ -11293,7 +11426,7 @@ type AutopilotResponse struct {
 
 func (x *AutopilotResponse) Reset() {
 	*x = AutopilotResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[148]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[150]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11305,7 +11438,7 @@ func (x *AutopilotResponse) String() string {
 func (*AutopilotResponse) ProtoMessage() {}
 
 func (x *AutopilotResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[148]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[150]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11318,7 +11451,7 @@ func (x *AutopilotResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AutopilotResponse.ProtoReflect.Descriptor instead.
 func (*AutopilotResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{148}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{150}
 }
 
 func (x *AutopilotResponse) GetProjects() []*ProjectAutopilot {
@@ -11343,7 +11476,7 @@ type PolicyViolationRequest struct {
 
 func (x *PolicyViolationRequest) Reset() {
 	*x = PolicyViolationRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[149]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[151]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11355,7 +11488,7 @@ func (x *PolicyViolationRequest) String() string {
 func (*PolicyViolationRequest) ProtoMessage() {}
 
 func (x *PolicyViolationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[149]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[151]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11368,7 +11501,7 @@ func (x *PolicyViolationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PolicyViolationRequest.ProtoReflect.Descriptor instead.
 func (*PolicyViolationRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{149}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{151}
 }
 
 func (x *PolicyViolationRequest) GetProject() string {
@@ -11433,7 +11566,7 @@ type EventsRequest struct {
 
 func (x *EventsRequest) Reset() {
 	*x = EventsRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[150]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[152]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11445,7 +11578,7 @@ func (x *EventsRequest) String() string {
 func (*EventsRequest) ProtoMessage() {}
 
 func (x *EventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[150]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[152]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11458,7 +11591,7 @@ func (x *EventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventsRequest.ProtoReflect.Descriptor instead.
 func (*EventsRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{150}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{152}
 }
 
 func (x *EventsRequest) GetProject() string {
@@ -11505,7 +11638,7 @@ type EventsResponse struct {
 
 func (x *EventsResponse) Reset() {
 	*x = EventsResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[151]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[153]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11517,7 +11650,7 @@ func (x *EventsResponse) String() string {
 func (*EventsResponse) ProtoMessage() {}
 
 func (x *EventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[151]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[153]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11530,7 +11663,7 @@ func (x *EventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventsResponse.ProtoReflect.Descriptor instead.
 func (*EventsResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{151}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{153}
 }
 
 func (x *EventsResponse) GetEvents() []*Event {
@@ -11558,7 +11691,7 @@ type AddProjectRequest struct {
 
 func (x *AddProjectRequest) Reset() {
 	*x = AddProjectRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[152]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[154]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11570,7 +11703,7 @@ func (x *AddProjectRequest) String() string {
 func (*AddProjectRequest) ProtoMessage() {}
 
 func (x *AddProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[152]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[154]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11583,7 +11716,7 @@ func (x *AddProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddProjectRequest.ProtoReflect.Descriptor instead.
 func (*AddProjectRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{152}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{154}
 }
 
 func (x *AddProjectRequest) GetSource() string {
@@ -11628,7 +11761,7 @@ type AddProjectResponse struct {
 
 func (x *AddProjectResponse) Reset() {
 	*x = AddProjectResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[153]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[155]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11640,7 +11773,7 @@ func (x *AddProjectResponse) String() string {
 func (*AddProjectResponse) ProtoMessage() {}
 
 func (x *AddProjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[153]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[155]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11653,7 +11786,7 @@ func (x *AddProjectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AddProjectResponse.ProtoReflect.Descriptor instead.
 func (*AddProjectResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{153}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{155}
 }
 
 func (x *AddProjectResponse) GetProject() string {
@@ -11726,7 +11859,7 @@ type RegisterProjectRequest struct {
 
 func (x *RegisterProjectRequest) Reset() {
 	*x = RegisterProjectRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[154]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[156]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11738,7 +11871,7 @@ func (x *RegisterProjectRequest) String() string {
 func (*RegisterProjectRequest) ProtoMessage() {}
 
 func (x *RegisterProjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[154]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[156]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11751,7 +11884,7 @@ func (x *RegisterProjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegisterProjectRequest.ProtoReflect.Descriptor instead.
 func (*RegisterProjectRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{154}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{156}
 }
 
 func (x *RegisterProjectRequest) GetRoot() string {
@@ -11792,7 +11925,7 @@ type UsageTotals struct {
 
 func (x *UsageTotals) Reset() {
 	*x = UsageTotals{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[155]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[157]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11804,7 +11937,7 @@ func (x *UsageTotals) String() string {
 func (*UsageTotals) ProtoMessage() {}
 
 func (x *UsageTotals) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[155]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[157]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11817,7 +11950,7 @@ func (x *UsageTotals) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageTotals.ProtoReflect.Descriptor instead.
 func (*UsageTotals) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{155}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{157}
 }
 
 func (x *UsageTotals) GetInput() int64 {
@@ -11917,7 +12050,7 @@ type ProcInfo struct {
 
 func (x *ProcInfo) Reset() {
 	*x = ProcInfo{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[156]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[158]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11929,7 +12062,7 @@ func (x *ProcInfo) String() string {
 func (*ProcInfo) ProtoMessage() {}
 
 func (x *ProcInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[156]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[158]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11942,7 +12075,7 @@ func (x *ProcInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProcInfo.ProtoReflect.Descriptor instead.
 func (*ProcInfo) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{156}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{158}
 }
 
 func (x *ProcInfo) GetPid() int32 {
@@ -12019,7 +12152,7 @@ type ProcSummary struct {
 
 func (x *ProcSummary) Reset() {
 	*x = ProcSummary{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[157]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[159]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12031,7 +12164,7 @@ func (x *ProcSummary) String() string {
 func (*ProcSummary) ProtoMessage() {}
 
 func (x *ProcSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[157]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[159]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12044,7 +12177,7 @@ func (x *ProcSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProcSummary.ProtoReflect.Descriptor instead.
 func (*ProcSummary) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{157}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{159}
 }
 
 func (x *ProcSummary) GetCount() int32 {
@@ -12125,7 +12258,7 @@ type WorktreeInfo struct {
 
 func (x *WorktreeInfo) Reset() {
 	*x = WorktreeInfo{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[158]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[160]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12137,7 +12270,7 @@ func (x *WorktreeInfo) String() string {
 func (*WorktreeInfo) ProtoMessage() {}
 
 func (x *WorktreeInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[158]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[160]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12150,7 +12283,7 @@ func (x *WorktreeInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorktreeInfo.ProtoReflect.Descriptor instead.
 func (*WorktreeInfo) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{158}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{160}
 }
 
 func (x *WorktreeInfo) GetMachine() string {
@@ -12275,7 +12408,7 @@ type CheckMark struct {
 
 func (x *CheckMark) Reset() {
 	*x = CheckMark{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[159]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[161]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12287,7 +12420,7 @@ func (x *CheckMark) String() string {
 func (*CheckMark) ProtoMessage() {}
 
 func (x *CheckMark) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[159]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[161]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12300,7 +12433,7 @@ func (x *CheckMark) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckMark.ProtoReflect.Descriptor instead.
 func (*CheckMark) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{159}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{161}
 }
 
 func (x *CheckMark) GetCheck() string {
@@ -12381,7 +12514,7 @@ type ReviewMark struct {
 
 func (x *ReviewMark) Reset() {
 	*x = ReviewMark{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[160]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[162]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12393,7 +12526,7 @@ func (x *ReviewMark) String() string {
 func (*ReviewMark) ProtoMessage() {}
 
 func (x *ReviewMark) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[160]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[162]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12406,7 +12539,7 @@ func (x *ReviewMark) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviewMark.ProtoReflect.Descriptor instead.
 func (*ReviewMark) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{160}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{162}
 }
 
 func (x *ReviewMark) GetStep() string {
@@ -12471,7 +12604,7 @@ type DeliveryMark struct {
 
 func (x *DeliveryMark) Reset() {
 	*x = DeliveryMark{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[161]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[163]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12483,7 +12616,7 @@ func (x *DeliveryMark) String() string {
 func (*DeliveryMark) ProtoMessage() {}
 
 func (x *DeliveryMark) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[161]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[163]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12496,7 +12629,7 @@ func (x *DeliveryMark) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeliveryMark.ProtoReflect.Descriptor instead.
 func (*DeliveryMark) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{161}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{163}
 }
 
 func (x *DeliveryMark) GetStep() string {
@@ -12546,7 +12679,7 @@ type Activity struct {
 
 func (x *Activity) Reset() {
 	*x = Activity{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[162]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[164]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12558,7 +12691,7 @@ func (x *Activity) String() string {
 func (*Activity) ProtoMessage() {}
 
 func (x *Activity) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[162]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[164]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12571,7 +12704,7 @@ func (x *Activity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Activity.ProtoReflect.Descriptor instead.
 func (*Activity) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{162}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{164}
 }
 
 func (x *Activity) GetType() string {
@@ -12616,7 +12749,7 @@ type PullRequestView struct {
 
 func (x *PullRequestView) Reset() {
 	*x = PullRequestView{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[163]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[165]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12628,7 +12761,7 @@ func (x *PullRequestView) String() string {
 func (*PullRequestView) ProtoMessage() {}
 
 func (x *PullRequestView) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[163]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[165]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12641,7 +12774,7 @@ func (x *PullRequestView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PullRequestView.ProtoReflect.Descriptor instead.
 func (*PullRequestView) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{163}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{165}
 }
 
 func (x *PullRequestView) GetNumber() int32 {
@@ -12680,7 +12813,7 @@ type FlowStep struct {
 
 func (x *FlowStep) Reset() {
 	*x = FlowStep{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[164]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[166]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12692,7 +12825,7 @@ func (x *FlowStep) String() string {
 func (*FlowStep) ProtoMessage() {}
 
 func (x *FlowStep) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[164]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[166]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12705,7 +12838,7 @@ func (x *FlowStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FlowStep.ProtoReflect.Descriptor instead.
 func (*FlowStep) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{164}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{166}
 }
 
 func (x *FlowStep) GetName() string {
@@ -12744,7 +12877,7 @@ type Signal struct {
 
 func (x *Signal) Reset() {
 	*x = Signal{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[165]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[167]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12756,7 +12889,7 @@ func (x *Signal) String() string {
 func (*Signal) ProtoMessage() {}
 
 func (x *Signal) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[165]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[167]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12769,7 +12902,7 @@ func (x *Signal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Signal.ProtoReflect.Descriptor instead.
 func (*Signal) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{165}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{167}
 }
 
 func (x *Signal) GetKind() string {
@@ -12866,7 +12999,7 @@ type ItemOverview struct {
 
 func (x *ItemOverview) Reset() {
 	*x = ItemOverview{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[166]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[168]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12878,7 +13011,7 @@ func (x *ItemOverview) String() string {
 func (*ItemOverview) ProtoMessage() {}
 
 func (x *ItemOverview) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[166]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[168]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12891,7 +13024,7 @@ func (x *ItemOverview) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ItemOverview.ProtoReflect.Descriptor instead.
 func (*ItemOverview) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{166}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{168}
 }
 
 func (x *ItemOverview) GetId() string {
@@ -13336,7 +13469,7 @@ type ItemLinks struct {
 
 func (x *ItemLinks) Reset() {
 	*x = ItemLinks{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[167]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[169]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13348,7 +13481,7 @@ func (x *ItemLinks) String() string {
 func (*ItemLinks) ProtoMessage() {}
 
 func (x *ItemLinks) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[167]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[169]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13361,7 +13494,7 @@ func (x *ItemLinks) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ItemLinks.ProtoReflect.Descriptor instead.
 func (*ItemLinks) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{167}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{169}
 }
 
 func (x *ItemLinks) GetIssue() string {
@@ -13433,7 +13566,7 @@ type ProjectOverview struct {
 
 func (x *ProjectOverview) Reset() {
 	*x = ProjectOverview{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[168]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[170]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13445,7 +13578,7 @@ func (x *ProjectOverview) String() string {
 func (*ProjectOverview) ProtoMessage() {}
 
 func (x *ProjectOverview) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[168]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[170]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13458,7 +13591,7 @@ func (x *ProjectOverview) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectOverview.ProtoReflect.Descriptor instead.
 func (*ProjectOverview) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{168}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{170}
 }
 
 func (x *ProjectOverview) GetProject() string {
@@ -13639,7 +13772,7 @@ type MachineOverview struct {
 
 func (x *MachineOverview) Reset() {
 	*x = MachineOverview{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[169]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[171]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13651,7 +13784,7 @@ func (x *MachineOverview) String() string {
 func (*MachineOverview) ProtoMessage() {}
 
 func (x *MachineOverview) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[169]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[171]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13664,7 +13797,7 @@ func (x *MachineOverview) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineOverview.ProtoReflect.Descriptor instead.
 func (*MachineOverview) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{169}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{171}
 }
 
 func (x *MachineOverview) GetMachine() *Machine {
@@ -13776,7 +13909,7 @@ type OverviewRequest struct {
 
 func (x *OverviewRequest) Reset() {
 	*x = OverviewRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[170]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[172]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13788,7 +13921,7 @@ func (x *OverviewRequest) String() string {
 func (*OverviewRequest) ProtoMessage() {}
 
 func (x *OverviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[170]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[172]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13801,7 +13934,7 @@ func (x *OverviewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverviewRequest.ProtoReflect.Descriptor instead.
 func (*OverviewRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{170}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{172}
 }
 
 func (x *OverviewRequest) GetProject() string {
@@ -13888,7 +14021,7 @@ type OverviewResponse struct {
 
 func (x *OverviewResponse) Reset() {
 	*x = OverviewResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[171]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[173]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13900,7 +14033,7 @@ func (x *OverviewResponse) String() string {
 func (*OverviewResponse) ProtoMessage() {}
 
 func (x *OverviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[171]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[173]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13913,7 +14046,7 @@ func (x *OverviewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OverviewResponse.ProtoReflect.Descriptor instead.
 func (*OverviewResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{171}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{173}
 }
 
 func (x *OverviewResponse) GetGeneratedAt() string {
@@ -14005,7 +14138,7 @@ type CapabilitiesRequest struct {
 
 func (x *CapabilitiesRequest) Reset() {
 	*x = CapabilitiesRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[172]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[174]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14017,7 +14150,7 @@ func (x *CapabilitiesRequest) String() string {
 func (*CapabilitiesRequest) ProtoMessage() {}
 
 func (x *CapabilitiesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[172]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[174]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14030,7 +14163,7 @@ func (x *CapabilitiesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapabilitiesRequest.ProtoReflect.Descriptor instead.
 func (*CapabilitiesRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{172}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{174}
 }
 
 func (x *CapabilitiesRequest) GetMachines() []string {
@@ -14081,7 +14214,7 @@ type CapabilityItem struct {
 
 func (x *CapabilityItem) Reset() {
 	*x = CapabilityItem{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[173]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[175]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14093,7 +14226,7 @@ func (x *CapabilityItem) String() string {
 func (*CapabilityItem) ProtoMessage() {}
 
 func (x *CapabilityItem) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[173]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[175]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14106,7 +14239,7 @@ func (x *CapabilityItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapabilityItem.ProtoReflect.Descriptor instead.
 func (*CapabilityItem) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{173}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{175}
 }
 
 func (x *CapabilityItem) GetId() string {
@@ -14208,7 +14341,7 @@ type CapabilityTool struct {
 
 func (x *CapabilityTool) Reset() {
 	*x = CapabilityTool{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[174]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[176]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14220,7 +14353,7 @@ func (x *CapabilityTool) String() string {
 func (*CapabilityTool) ProtoMessage() {}
 
 func (x *CapabilityTool) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[174]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[176]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14233,7 +14366,7 @@ func (x *CapabilityTool) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapabilityTool.ProtoReflect.Descriptor instead.
 func (*CapabilityTool) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{174}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{176}
 }
 
 func (x *CapabilityTool) GetId() string {
@@ -14300,7 +14433,7 @@ type MachineCapabilities struct {
 
 func (x *MachineCapabilities) Reset() {
 	*x = MachineCapabilities{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[175]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[177]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14312,7 +14445,7 @@ func (x *MachineCapabilities) String() string {
 func (*MachineCapabilities) ProtoMessage() {}
 
 func (x *MachineCapabilities) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[175]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[177]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14325,7 +14458,7 @@ func (x *MachineCapabilities) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineCapabilities.ProtoReflect.Descriptor instead.
 func (*MachineCapabilities) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{175}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{177}
 }
 
 func (x *MachineCapabilities) GetMachine() string {
@@ -14386,7 +14519,7 @@ type CapabilitiesResponse struct {
 
 func (x *CapabilitiesResponse) Reset() {
 	*x = CapabilitiesResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[176]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[178]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14398,7 +14531,7 @@ func (x *CapabilitiesResponse) String() string {
 func (*CapabilitiesResponse) ProtoMessage() {}
 
 func (x *CapabilitiesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[176]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[178]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14411,7 +14544,7 @@ func (x *CapabilitiesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapabilitiesResponse.ProtoReflect.Descriptor instead.
 func (*CapabilitiesResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{176}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{178}
 }
 
 func (x *CapabilitiesResponse) GetMachines() []*MachineCapabilities {
@@ -14433,7 +14566,7 @@ type InstallToolsRequest struct {
 
 func (x *InstallToolsRequest) Reset() {
 	*x = InstallToolsRequest{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[177]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[179]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14445,7 +14578,7 @@ func (x *InstallToolsRequest) String() string {
 func (*InstallToolsRequest) ProtoMessage() {}
 
 func (x *InstallToolsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[177]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[179]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14458,7 +14591,7 @@ func (x *InstallToolsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallToolsRequest.ProtoReflect.Descriptor instead.
 func (*InstallToolsRequest) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{177}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{179}
 }
 
 func (x *InstallToolsRequest) GetTools() []string {
@@ -14503,7 +14636,7 @@ type ToolInstallResult struct {
 
 func (x *ToolInstallResult) Reset() {
 	*x = ToolInstallResult{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[178]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[180]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14515,7 +14648,7 @@ func (x *ToolInstallResult) String() string {
 func (*ToolInstallResult) ProtoMessage() {}
 
 func (x *ToolInstallResult) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[178]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[180]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14528,7 +14661,7 @@ func (x *ToolInstallResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolInstallResult.ProtoReflect.Descriptor instead.
 func (*ToolInstallResult) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{178}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{180}
 }
 
 func (x *ToolInstallResult) GetMachine() string {
@@ -14582,7 +14715,7 @@ type InstallToolsResponse struct {
 
 func (x *InstallToolsResponse) Reset() {
 	*x = InstallToolsResponse{}
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[179]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[181]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14594,7 +14727,7 @@ func (x *InstallToolsResponse) String() string {
 func (*InstallToolsResponse) ProtoMessage() {}
 
 func (x *InstallToolsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_barnraise_v1_barnraise_proto_msgTypes[179]
+	mi := &file_barnraise_v1_barnraise_proto_msgTypes[181]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14607,7 +14740,7 @@ func (x *InstallToolsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallToolsResponse.ProtoReflect.Descriptor instead.
 func (*InstallToolsResponse) Descriptor() ([]byte, []int) {
-	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{179}
+	return file_barnraise_v1_barnraise_proto_rawDescGZIP(), []int{181}
 }
 
 func (x *InstallToolsResponse) GetResults() []*ToolInstallResult {
@@ -15242,7 +15375,16 @@ const file_barnraise_v1_barnraise_proto_rawDesc = "" +
 	"\bmessages\x18\x01 \x03(\v2\x15.barnraise.v1.MessageR\bmessages\">\n" +
 	"\x0eJournalRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
-	"\x04text\x18\x02 \x01(\tR\x04text\"R\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\"d\n" +
+	"\fNoteProposal\x12\x14\n" +
+	"\x05title\x18\x01 \x01(\tR\x05title\x12\x12\n" +
+	"\x04body\x18\x02 \x01(\tR\x04body\x12\x14\n" +
+	"\x05files\x18\x03 \x03(\tR\x05files\x12\x14\n" +
+	"\x05areas\x18\x04 \x03(\tR\x05areas\"v\n" +
+	"\x11RecordNoteRequest\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x17\n" +
+	"\aitem_id\x18\x02 \x01(\tR\x06itemId\x12.\n" +
+	"\x04note\x18\x03 \x01(\v2\x1a.barnraise.v1.NoteProposalR\x04note\"R\n" +
 	"\x0eContextRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x16\n" +
@@ -16003,7 +16145,7 @@ const file_barnraise_v1_barnraise_proto_rawDesc = "" +
 	"\x05error\x18\x05 \x01(\tR\x05error\x12\x18\n" +
 	"\achanged\x18\x06 \x01(\bR\achanged\"Q\n" +
 	"\x14InstallToolsResponse\x129\n" +
-	"\aresults\x18\x01 \x03(\v2\x1f.barnraise.v1.ToolInstallResultR\aresults2\x803\n" +
+	"\aresults\x18\x01 \x03(\v2\x1f.barnraise.v1.ToolInstallResultR\aresults2\xcb3\n" +
 	"\x10BarnraiseService\x12C\n" +
 	"\fListProjects\x12\x13.barnraise.v1.Empty\x1a\x1e.barnraise.v1.ProjectsResponse\x12W\n" +
 	"\x0fRegisterProject\x12$.barnraise.v1.RegisterProjectRequest\x1a\x1e.barnraise.v1.ProjectsResponse\x12O\n" +
@@ -16060,7 +16202,9 @@ const file_barnraise_v1_barnraise_proto_rawDesc = "" +
 	"ListEvents\x12\x1b.barnraise.v1.EventsRequest\x1a\x1c.barnraise.v1.EventsResponse\x12N\n" +
 	"\vSendMessage\x12 .barnraise.v1.SendMessageRequest\x1a\x1d.barnraise.v1.MessageResponse\x12@\n" +
 	"\x05Inbox\x12\x1a.barnraise.v1.InboxRequest\x1a\x1b.barnraise.v1.InboxResponse\x12<\n" +
-	"\aJournal\x12\x1c.barnraise.v1.JournalRequest\x1a\x13.barnraise.v1.Empty\x12L\n" +
+	"\aJournal\x12\x1c.barnraise.v1.JournalRequest\x1a\x13.barnraise.v1.Empty\x12I\n" +
+	"\n" +
+	"RecordNote\x12\x1f.barnraise.v1.RecordNoteRequest\x1a\x1a.barnraise.v1.ItemResponse\x12L\n" +
 	"\x0fReportViolation\x12$.barnraise.v1.PolicyViolationRequest\x1a\x13.barnraise.v1.Empty\x12F\n" +
 	"\aContext\x12\x1c.barnraise.v1.ContextRequest\x1a\x1d.barnraise.v1.ContextResponse\x12=\n" +
 	"\x04Find\x12\x19.barnraise.v1.FindRequest\x1a\x1a.barnraise.v1.FindResponse\x12F\n" +
@@ -16113,7 +16257,7 @@ func file_barnraise_v1_barnraise_proto_rawDescGZIP() []byte {
 	return file_barnraise_v1_barnraise_proto_rawDescData
 }
 
-var file_barnraise_v1_barnraise_proto_msgTypes = make([]protoimpl.MessageInfo, 216)
+var file_barnraise_v1_barnraise_proto_msgTypes = make([]protoimpl.MessageInfo, 218)
 var file_barnraise_v1_barnraise_proto_goTypes = []any{
 	(*Criterion)(nil),              // 0: barnraise.v1.Criterion
 	(*Anchors)(nil),                // 1: barnraise.v1.Anchors
@@ -16191,154 +16335,156 @@ var file_barnraise_v1_barnraise_proto_goTypes = []any{
 	(*InboxRequest)(nil),           // 73: barnraise.v1.InboxRequest
 	(*InboxResponse)(nil),          // 74: barnraise.v1.InboxResponse
 	(*JournalRequest)(nil),         // 75: barnraise.v1.JournalRequest
-	(*ContextRequest)(nil),         // 76: barnraise.v1.ContextRequest
-	(*ContextPart)(nil),            // 77: barnraise.v1.ContextPart
-	(*ContextResponse)(nil),        // 78: barnraise.v1.ContextResponse
-	(*FindRequest)(nil),            // 79: barnraise.v1.FindRequest
-	(*SearchHit)(nil),              // 80: barnraise.v1.SearchHit
-	(*FindResponse)(nil),           // 81: barnraise.v1.FindResponse
-	(*KnowledgeRequest)(nil),       // 82: barnraise.v1.KnowledgeRequest
-	(*KnowledgeResponse)(nil),      // 83: barnraise.v1.KnowledgeResponse
-	(*RevalidateRequest)(nil),      // 84: barnraise.v1.RevalidateRequest
-	(*RevalidateResponse)(nil),     // 85: barnraise.v1.RevalidateResponse
-	(*QueueResponse)(nil),          // 86: barnraise.v1.QueueResponse
-	(*TakeoverResponse)(nil),       // 87: barnraise.v1.TakeoverResponse
-	(*HandbackRequest)(nil),        // 88: barnraise.v1.HandbackRequest
-	(*RedoRequest)(nil),            // 89: barnraise.v1.RedoRequest
-	(*AccountRequest)(nil),         // 90: barnraise.v1.AccountRequest
-	(*AccountResponse)(nil),        // 91: barnraise.v1.AccountResponse
-	(*AccountsResponse)(nil),       // 92: barnraise.v1.AccountsResponse
-	(*AccountLogin)(nil),           // 93: barnraise.v1.AccountLogin
-	(*AccountLoginRequest)(nil),    // 94: barnraise.v1.AccountLoginRequest
-	(*AccountLoginResponse)(nil),   // 95: barnraise.v1.AccountLoginResponse
-	(*ReportUsageRequest)(nil),     // 96: barnraise.v1.ReportUsageRequest
-	(*MachinesResponse)(nil),       // 97: barnraise.v1.MachinesResponse
-	(*MachineHistoryRequest)(nil),  // 98: barnraise.v1.MachineHistoryRequest
-	(*MachineSample)(nil),          // 99: barnraise.v1.MachineSample
-	(*MachineSeries)(nil),          // 100: barnraise.v1.MachineSeries
-	(*MachineHistoryResponse)(nil), // 101: barnraise.v1.MachineHistoryResponse
-	(*LeaveResponse)(nil),          // 102: barnraise.v1.LeaveResponse
-	(*Peer)(nil),                   // 103: barnraise.v1.Peer
-	(*PeersResponse)(nil),          // 104: barnraise.v1.PeersResponse
-	(*StopPeersRequest)(nil),       // 105: barnraise.v1.StopPeersRequest
-	(*PeerStop)(nil),               // 106: barnraise.v1.PeerStop
-	(*StopPeersResponse)(nil),      // 107: barnraise.v1.StopPeersResponse
-	(*Part)(nil),                   // 108: barnraise.v1.Part
-	(*FlowSteps)(nil),              // 109: barnraise.v1.FlowSteps
-	(*PartsResponse)(nil),          // 110: barnraise.v1.PartsResponse
-	(*DiscussionMessage)(nil),      // 111: barnraise.v1.DiscussionMessage
-	(*ProposalVerdict)(nil),        // 112: barnraise.v1.ProposalVerdict
-	(*ProposalTriageResponse)(nil), // 113: barnraise.v1.ProposalTriageResponse
-	(*DiscussRequest)(nil),         // 114: barnraise.v1.DiscussRequest
-	(*DiscussionRef)(nil),          // 115: barnraise.v1.DiscussionRef
-	(*ChatDraft)(nil),              // 116: barnraise.v1.ChatDraft
-	(*DiscussionResponse)(nil),     // 117: barnraise.v1.DiscussionResponse
-	(*StandbyRequest)(nil),         // 118: barnraise.v1.StandbyRequest
-	(*PeerResult)(nil),             // 119: barnraise.v1.PeerResult
-	(*ShareProjectRequest)(nil),    // 120: barnraise.v1.ShareProjectRequest
-	(*ShareProjectResponse)(nil),   // 121: barnraise.v1.ShareProjectResponse
-	(*GitHubTokenSetup)(nil),       // 122: barnraise.v1.GitHubTokenSetup
-	(*GitHubPermission)(nil),       // 123: barnraise.v1.GitHubPermission
-	(*GitHubTokenRequest)(nil),     // 124: barnraise.v1.GitHubTokenRequest
-	(*GitHubTokenCheck)(nil),       // 125: barnraise.v1.GitHubTokenCheck
-	(*GitHubTokenMachine)(nil),     // 126: barnraise.v1.GitHubTokenMachine
-	(*GitHubTokenResponse)(nil),    // 127: barnraise.v1.GitHubTokenResponse
-	(*AgentMCPStatus)(nil),         // 128: barnraise.v1.AgentMCPStatus
-	(*AgentMCPServer)(nil),         // 129: barnraise.v1.AgentMCPServer
-	(*AgentMCPResponse)(nil),       // 130: barnraise.v1.AgentMCPResponse
-	(*AgentMCPGrantRequest)(nil),   // 131: barnraise.v1.AgentMCPGrantRequest
-	(*AgentMCPTestRequest)(nil),    // 132: barnraise.v1.AgentMCPTestRequest
-	(*AgentMCPTestResponse)(nil),   // 133: barnraise.v1.AgentMCPTestResponse
-	(*MaxAgentsRequest)(nil),       // 134: barnraise.v1.MaxAgentsRequest
-	(*MaxAgentsResponse)(nil),      // 135: barnraise.v1.MaxAgentsResponse
-	(*StandbyResponse)(nil),        // 136: barnraise.v1.StandbyResponse
-	(*CreateTokenRequest)(nil),     // 137: barnraise.v1.CreateTokenRequest
-	(*Token)(nil),                  // 138: barnraise.v1.Token
-	(*CreateTokenResponse)(nil),    // 139: barnraise.v1.CreateTokenResponse
-	(*TokensResponse)(nil),         // 140: barnraise.v1.TokensResponse
-	(*RevokeTokenRequest)(nil),     // 141: barnraise.v1.RevokeTokenRequest
-	(*AuditRequest)(nil),           // 142: barnraise.v1.AuditRequest
-	(*AuditEntry)(nil),             // 143: barnraise.v1.AuditEntry
-	(*AuditResponse)(nil),          // 144: barnraise.v1.AuditResponse
-	(*ProjectsResponse)(nil),       // 145: barnraise.v1.ProjectsResponse
-	(*AutopilotRequest)(nil),       // 146: barnraise.v1.AutopilotRequest
-	(*ProjectAutopilot)(nil),       // 147: barnraise.v1.ProjectAutopilot
-	(*AutopilotResponse)(nil),      // 148: barnraise.v1.AutopilotResponse
-	(*PolicyViolationRequest)(nil), // 149: barnraise.v1.PolicyViolationRequest
-	(*EventsRequest)(nil),          // 150: barnraise.v1.EventsRequest
-	(*EventsResponse)(nil),         // 151: barnraise.v1.EventsResponse
-	(*AddProjectRequest)(nil),      // 152: barnraise.v1.AddProjectRequest
-	(*AddProjectResponse)(nil),     // 153: barnraise.v1.AddProjectResponse
-	(*RegisterProjectRequest)(nil), // 154: barnraise.v1.RegisterProjectRequest
-	(*UsageTotals)(nil),            // 155: barnraise.v1.UsageTotals
-	(*ProcInfo)(nil),               // 156: barnraise.v1.ProcInfo
-	(*ProcSummary)(nil),            // 157: barnraise.v1.ProcSummary
-	(*WorktreeInfo)(nil),           // 158: barnraise.v1.WorktreeInfo
-	(*CheckMark)(nil),              // 159: barnraise.v1.CheckMark
-	(*ReviewMark)(nil),             // 160: barnraise.v1.ReviewMark
-	(*DeliveryMark)(nil),           // 161: barnraise.v1.DeliveryMark
-	(*Activity)(nil),               // 162: barnraise.v1.Activity
-	(*PullRequestView)(nil),        // 163: barnraise.v1.PullRequestView
-	(*FlowStep)(nil),               // 164: barnraise.v1.FlowStep
-	(*Signal)(nil),                 // 165: barnraise.v1.Signal
-	(*ItemOverview)(nil),           // 166: barnraise.v1.ItemOverview
-	(*ItemLinks)(nil),              // 167: barnraise.v1.ItemLinks
-	(*ProjectOverview)(nil),        // 168: barnraise.v1.ProjectOverview
-	(*MachineOverview)(nil),        // 169: barnraise.v1.MachineOverview
-	(*OverviewRequest)(nil),        // 170: barnraise.v1.OverviewRequest
-	(*OverviewResponse)(nil),       // 171: barnraise.v1.OverviewResponse
-	(*CapabilitiesRequest)(nil),    // 172: barnraise.v1.CapabilitiesRequest
-	(*CapabilityItem)(nil),         // 173: barnraise.v1.CapabilityItem
-	(*CapabilityTool)(nil),         // 174: barnraise.v1.CapabilityTool
-	(*MachineCapabilities)(nil),    // 175: barnraise.v1.MachineCapabilities
-	(*CapabilitiesResponse)(nil),   // 176: barnraise.v1.CapabilitiesResponse
-	(*InstallToolsRequest)(nil),    // 177: barnraise.v1.InstallToolsRequest
-	(*ToolInstallResult)(nil),      // 178: barnraise.v1.ToolInstallResult
-	(*InstallToolsResponse)(nil),   // 179: barnraise.v1.InstallToolsResponse
-	nil,                            // 180: barnraise.v1.Item.RunsEntry
-	nil,                            // 181: barnraise.v1.Machine.CapabilityCountsEntry
-	nil,                            // 182: barnraise.v1.StatusResponse.CountsEntry
-	nil,                            // 183: barnraise.v1.MetricsResponse.IntegratedByKindEntry
-	nil,                            // 184: barnraise.v1.MetricsResponse.ReworkCausesEntry
-	nil,                            // 185: barnraise.v1.MetricsResponse.TokensByModelEntry
-	nil,                            // 186: barnraise.v1.MetricsResponse.TokensByRoleEntry
-	nil,                            // 187: barnraise.v1.MetricsResponse.TokensByItemEntry
-	nil,                            // 188: barnraise.v1.MetricsResponse.StepSecondsEntry
-	nil,                            // 189: barnraise.v1.MetricsResponse.ExploreReadsByAreaEntry
-	nil,                            // 190: barnraise.v1.MetricsResponse.FixedCostRatioByAreaEntry
-	nil,                            // 191: barnraise.v1.Part.FlowsEntry
-	nil,                            // 192: barnraise.v1.Part.FlowStepsEntry
-	nil,                            // 193: barnraise.v1.Part.ColumnsEntry
-	nil,                            // 194: barnraise.v1.ProjectsResponse.AdvisorDownEntry
-	nil,                            // 195: barnraise.v1.ProcSummary.ByKindEntry
-	nil,                            // 196: barnraise.v1.ItemOverview.UsageByStepEntry
-	nil,                            // 197: barnraise.v1.ItemOverview.UsageByModelEntry
-	nil,                            // 198: barnraise.v1.ItemOverview.UsageByMachineEntry
-	nil,                            // 199: barnraise.v1.ItemOverview.UsageByRoleEntry
-	nil,                            // 200: barnraise.v1.ItemOverview.RunsEntry
-	nil,                            // 201: barnraise.v1.ProjectOverview.StatusEntry
-	nil,                            // 202: barnraise.v1.ProjectOverview.ActivityEntry
-	nil,                            // 203: barnraise.v1.ProjectOverview.UsageByModelEntry
-	nil,                            // 204: barnraise.v1.ProjectOverview.UsageByRoleEntry
-	nil,                            // 205: barnraise.v1.ProjectOverview.UsageByAccountEntry
-	nil,                            // 206: barnraise.v1.ProjectOverview.UsageByMachineEntry
-	nil,                            // 207: barnraise.v1.ProjectOverview.UsageByAgentEntry
-	nil,                            // 208: barnraise.v1.ProjectOverview.UsageByDayEntry
-	nil,                            // 209: barnraise.v1.OverviewResponse.ActivityEntry
-	nil,                            // 210: barnraise.v1.OverviewResponse.UsageByModelEntry
-	nil,                            // 211: barnraise.v1.OverviewResponse.UsageByRoleEntry
-	nil,                            // 212: barnraise.v1.OverviewResponse.UsageByAccountEntry
-	nil,                            // 213: barnraise.v1.OverviewResponse.UsageByMachineEntry
-	nil,                            // 214: barnraise.v1.OverviewResponse.UsageByDayEntry
-	nil,                            // 215: barnraise.v1.MachineCapabilities.CountsEntry
-	(*structpb.Struct)(nil),        // 216: google.protobuf.Struct
+	(*NoteProposal)(nil),           // 76: barnraise.v1.NoteProposal
+	(*RecordNoteRequest)(nil),      // 77: barnraise.v1.RecordNoteRequest
+	(*ContextRequest)(nil),         // 78: barnraise.v1.ContextRequest
+	(*ContextPart)(nil),            // 79: barnraise.v1.ContextPart
+	(*ContextResponse)(nil),        // 80: barnraise.v1.ContextResponse
+	(*FindRequest)(nil),            // 81: barnraise.v1.FindRequest
+	(*SearchHit)(nil),              // 82: barnraise.v1.SearchHit
+	(*FindResponse)(nil),           // 83: barnraise.v1.FindResponse
+	(*KnowledgeRequest)(nil),       // 84: barnraise.v1.KnowledgeRequest
+	(*KnowledgeResponse)(nil),      // 85: barnraise.v1.KnowledgeResponse
+	(*RevalidateRequest)(nil),      // 86: barnraise.v1.RevalidateRequest
+	(*RevalidateResponse)(nil),     // 87: barnraise.v1.RevalidateResponse
+	(*QueueResponse)(nil),          // 88: barnraise.v1.QueueResponse
+	(*TakeoverResponse)(nil),       // 89: barnraise.v1.TakeoverResponse
+	(*HandbackRequest)(nil),        // 90: barnraise.v1.HandbackRequest
+	(*RedoRequest)(nil),            // 91: barnraise.v1.RedoRequest
+	(*AccountRequest)(nil),         // 92: barnraise.v1.AccountRequest
+	(*AccountResponse)(nil),        // 93: barnraise.v1.AccountResponse
+	(*AccountsResponse)(nil),       // 94: barnraise.v1.AccountsResponse
+	(*AccountLogin)(nil),           // 95: barnraise.v1.AccountLogin
+	(*AccountLoginRequest)(nil),    // 96: barnraise.v1.AccountLoginRequest
+	(*AccountLoginResponse)(nil),   // 97: barnraise.v1.AccountLoginResponse
+	(*ReportUsageRequest)(nil),     // 98: barnraise.v1.ReportUsageRequest
+	(*MachinesResponse)(nil),       // 99: barnraise.v1.MachinesResponse
+	(*MachineHistoryRequest)(nil),  // 100: barnraise.v1.MachineHistoryRequest
+	(*MachineSample)(nil),          // 101: barnraise.v1.MachineSample
+	(*MachineSeries)(nil),          // 102: barnraise.v1.MachineSeries
+	(*MachineHistoryResponse)(nil), // 103: barnraise.v1.MachineHistoryResponse
+	(*LeaveResponse)(nil),          // 104: barnraise.v1.LeaveResponse
+	(*Peer)(nil),                   // 105: barnraise.v1.Peer
+	(*PeersResponse)(nil),          // 106: barnraise.v1.PeersResponse
+	(*StopPeersRequest)(nil),       // 107: barnraise.v1.StopPeersRequest
+	(*PeerStop)(nil),               // 108: barnraise.v1.PeerStop
+	(*StopPeersResponse)(nil),      // 109: barnraise.v1.StopPeersResponse
+	(*Part)(nil),                   // 110: barnraise.v1.Part
+	(*FlowSteps)(nil),              // 111: barnraise.v1.FlowSteps
+	(*PartsResponse)(nil),          // 112: barnraise.v1.PartsResponse
+	(*DiscussionMessage)(nil),      // 113: barnraise.v1.DiscussionMessage
+	(*ProposalVerdict)(nil),        // 114: barnraise.v1.ProposalVerdict
+	(*ProposalTriageResponse)(nil), // 115: barnraise.v1.ProposalTriageResponse
+	(*DiscussRequest)(nil),         // 116: barnraise.v1.DiscussRequest
+	(*DiscussionRef)(nil),          // 117: barnraise.v1.DiscussionRef
+	(*ChatDraft)(nil),              // 118: barnraise.v1.ChatDraft
+	(*DiscussionResponse)(nil),     // 119: barnraise.v1.DiscussionResponse
+	(*StandbyRequest)(nil),         // 120: barnraise.v1.StandbyRequest
+	(*PeerResult)(nil),             // 121: barnraise.v1.PeerResult
+	(*ShareProjectRequest)(nil),    // 122: barnraise.v1.ShareProjectRequest
+	(*ShareProjectResponse)(nil),   // 123: barnraise.v1.ShareProjectResponse
+	(*GitHubTokenSetup)(nil),       // 124: barnraise.v1.GitHubTokenSetup
+	(*GitHubPermission)(nil),       // 125: barnraise.v1.GitHubPermission
+	(*GitHubTokenRequest)(nil),     // 126: barnraise.v1.GitHubTokenRequest
+	(*GitHubTokenCheck)(nil),       // 127: barnraise.v1.GitHubTokenCheck
+	(*GitHubTokenMachine)(nil),     // 128: barnraise.v1.GitHubTokenMachine
+	(*GitHubTokenResponse)(nil),    // 129: barnraise.v1.GitHubTokenResponse
+	(*AgentMCPStatus)(nil),         // 130: barnraise.v1.AgentMCPStatus
+	(*AgentMCPServer)(nil),         // 131: barnraise.v1.AgentMCPServer
+	(*AgentMCPResponse)(nil),       // 132: barnraise.v1.AgentMCPResponse
+	(*AgentMCPGrantRequest)(nil),   // 133: barnraise.v1.AgentMCPGrantRequest
+	(*AgentMCPTestRequest)(nil),    // 134: barnraise.v1.AgentMCPTestRequest
+	(*AgentMCPTestResponse)(nil),   // 135: barnraise.v1.AgentMCPTestResponse
+	(*MaxAgentsRequest)(nil),       // 136: barnraise.v1.MaxAgentsRequest
+	(*MaxAgentsResponse)(nil),      // 137: barnraise.v1.MaxAgentsResponse
+	(*StandbyResponse)(nil),        // 138: barnraise.v1.StandbyResponse
+	(*CreateTokenRequest)(nil),     // 139: barnraise.v1.CreateTokenRequest
+	(*Token)(nil),                  // 140: barnraise.v1.Token
+	(*CreateTokenResponse)(nil),    // 141: barnraise.v1.CreateTokenResponse
+	(*TokensResponse)(nil),         // 142: barnraise.v1.TokensResponse
+	(*RevokeTokenRequest)(nil),     // 143: barnraise.v1.RevokeTokenRequest
+	(*AuditRequest)(nil),           // 144: barnraise.v1.AuditRequest
+	(*AuditEntry)(nil),             // 145: barnraise.v1.AuditEntry
+	(*AuditResponse)(nil),          // 146: barnraise.v1.AuditResponse
+	(*ProjectsResponse)(nil),       // 147: barnraise.v1.ProjectsResponse
+	(*AutopilotRequest)(nil),       // 148: barnraise.v1.AutopilotRequest
+	(*ProjectAutopilot)(nil),       // 149: barnraise.v1.ProjectAutopilot
+	(*AutopilotResponse)(nil),      // 150: barnraise.v1.AutopilotResponse
+	(*PolicyViolationRequest)(nil), // 151: barnraise.v1.PolicyViolationRequest
+	(*EventsRequest)(nil),          // 152: barnraise.v1.EventsRequest
+	(*EventsResponse)(nil),         // 153: barnraise.v1.EventsResponse
+	(*AddProjectRequest)(nil),      // 154: barnraise.v1.AddProjectRequest
+	(*AddProjectResponse)(nil),     // 155: barnraise.v1.AddProjectResponse
+	(*RegisterProjectRequest)(nil), // 156: barnraise.v1.RegisterProjectRequest
+	(*UsageTotals)(nil),            // 157: barnraise.v1.UsageTotals
+	(*ProcInfo)(nil),               // 158: barnraise.v1.ProcInfo
+	(*ProcSummary)(nil),            // 159: barnraise.v1.ProcSummary
+	(*WorktreeInfo)(nil),           // 160: barnraise.v1.WorktreeInfo
+	(*CheckMark)(nil),              // 161: barnraise.v1.CheckMark
+	(*ReviewMark)(nil),             // 162: barnraise.v1.ReviewMark
+	(*DeliveryMark)(nil),           // 163: barnraise.v1.DeliveryMark
+	(*Activity)(nil),               // 164: barnraise.v1.Activity
+	(*PullRequestView)(nil),        // 165: barnraise.v1.PullRequestView
+	(*FlowStep)(nil),               // 166: barnraise.v1.FlowStep
+	(*Signal)(nil),                 // 167: barnraise.v1.Signal
+	(*ItemOverview)(nil),           // 168: barnraise.v1.ItemOverview
+	(*ItemLinks)(nil),              // 169: barnraise.v1.ItemLinks
+	(*ProjectOverview)(nil),        // 170: barnraise.v1.ProjectOverview
+	(*MachineOverview)(nil),        // 171: barnraise.v1.MachineOverview
+	(*OverviewRequest)(nil),        // 172: barnraise.v1.OverviewRequest
+	(*OverviewResponse)(nil),       // 173: barnraise.v1.OverviewResponse
+	(*CapabilitiesRequest)(nil),    // 174: barnraise.v1.CapabilitiesRequest
+	(*CapabilityItem)(nil),         // 175: barnraise.v1.CapabilityItem
+	(*CapabilityTool)(nil),         // 176: barnraise.v1.CapabilityTool
+	(*MachineCapabilities)(nil),    // 177: barnraise.v1.MachineCapabilities
+	(*CapabilitiesResponse)(nil),   // 178: barnraise.v1.CapabilitiesResponse
+	(*InstallToolsRequest)(nil),    // 179: barnraise.v1.InstallToolsRequest
+	(*ToolInstallResult)(nil),      // 180: barnraise.v1.ToolInstallResult
+	(*InstallToolsResponse)(nil),   // 181: barnraise.v1.InstallToolsResponse
+	nil,                            // 182: barnraise.v1.Item.RunsEntry
+	nil,                            // 183: barnraise.v1.Machine.CapabilityCountsEntry
+	nil,                            // 184: barnraise.v1.StatusResponse.CountsEntry
+	nil,                            // 185: barnraise.v1.MetricsResponse.IntegratedByKindEntry
+	nil,                            // 186: barnraise.v1.MetricsResponse.ReworkCausesEntry
+	nil,                            // 187: barnraise.v1.MetricsResponse.TokensByModelEntry
+	nil,                            // 188: barnraise.v1.MetricsResponse.TokensByRoleEntry
+	nil,                            // 189: barnraise.v1.MetricsResponse.TokensByItemEntry
+	nil,                            // 190: barnraise.v1.MetricsResponse.StepSecondsEntry
+	nil,                            // 191: barnraise.v1.MetricsResponse.ExploreReadsByAreaEntry
+	nil,                            // 192: barnraise.v1.MetricsResponse.FixedCostRatioByAreaEntry
+	nil,                            // 193: barnraise.v1.Part.FlowsEntry
+	nil,                            // 194: barnraise.v1.Part.FlowStepsEntry
+	nil,                            // 195: barnraise.v1.Part.ColumnsEntry
+	nil,                            // 196: barnraise.v1.ProjectsResponse.AdvisorDownEntry
+	nil,                            // 197: barnraise.v1.ProcSummary.ByKindEntry
+	nil,                            // 198: barnraise.v1.ItemOverview.UsageByStepEntry
+	nil,                            // 199: barnraise.v1.ItemOverview.UsageByModelEntry
+	nil,                            // 200: barnraise.v1.ItemOverview.UsageByMachineEntry
+	nil,                            // 201: barnraise.v1.ItemOverview.UsageByRoleEntry
+	nil,                            // 202: barnraise.v1.ItemOverview.RunsEntry
+	nil,                            // 203: barnraise.v1.ProjectOverview.StatusEntry
+	nil,                            // 204: barnraise.v1.ProjectOverview.ActivityEntry
+	nil,                            // 205: barnraise.v1.ProjectOverview.UsageByModelEntry
+	nil,                            // 206: barnraise.v1.ProjectOverview.UsageByRoleEntry
+	nil,                            // 207: barnraise.v1.ProjectOverview.UsageByAccountEntry
+	nil,                            // 208: barnraise.v1.ProjectOverview.UsageByMachineEntry
+	nil,                            // 209: barnraise.v1.ProjectOverview.UsageByAgentEntry
+	nil,                            // 210: barnraise.v1.ProjectOverview.UsageByDayEntry
+	nil,                            // 211: barnraise.v1.OverviewResponse.ActivityEntry
+	nil,                            // 212: barnraise.v1.OverviewResponse.UsageByModelEntry
+	nil,                            // 213: barnraise.v1.OverviewResponse.UsageByRoleEntry
+	nil,                            // 214: barnraise.v1.OverviewResponse.UsageByAccountEntry
+	nil,                            // 215: barnraise.v1.OverviewResponse.UsageByMachineEntry
+	nil,                            // 216: barnraise.v1.OverviewResponse.UsageByDayEntry
+	nil,                            // 217: barnraise.v1.MachineCapabilities.CountsEntry
+	(*structpb.Struct)(nil),        // 218: google.protobuf.Struct
 }
 var file_barnraise_v1_barnraise_proto_depIdxs = []int32{
 	0,   // 0: barnraise.v1.Item.criteria:type_name -> barnraise.v1.Criterion
 	1,   // 1: barnraise.v1.Item.anchors:type_name -> barnraise.v1.Anchors
 	2,   // 2: barnraise.v1.Item.rework:type_name -> barnraise.v1.ReworkRecord
 	3,   // 3: barnraise.v1.Item.claim:type_name -> barnraise.v1.Claim
-	180, // 4: barnraise.v1.Item.runs:type_name -> barnraise.v1.Item.RunsEntry
+	182, // 4: barnraise.v1.Item.runs:type_name -> barnraise.v1.Item.RunsEntry
 	18,  // 5: barnraise.v1.Item.change:type_name -> barnraise.v1.ChangeNote
 	10,  // 6: barnraise.v1.ProposalGroup.proposals:type_name -> barnraise.v1.Proposal
 	13,  // 7: barnraise.v1.Question.options:type_name -> barnraise.v1.Option
@@ -16351,17 +16497,17 @@ var file_barnraise_v1_barnraise_proto_depIdxs = []int32{
 	22,  // 14: barnraise.v1.Account.usage:type_name -> barnraise.v1.Usage
 	24,  // 15: barnraise.v1.Account.outlook:type_name -> barnraise.v1.AccountOutlook
 	27,  // 16: barnraise.v1.Machine.gpus:type_name -> barnraise.v1.GpuStat
-	181, // 17: barnraise.v1.Machine.capability_counts:type_name -> barnraise.v1.Machine.CapabilityCountsEntry
-	216, // 18: barnraise.v1.Event.data:type_name -> google.protobuf.Struct
+	183, // 17: barnraise.v1.Machine.capability_counts:type_name -> barnraise.v1.Machine.CapabilityCountsEntry
+	218, // 18: barnraise.v1.Event.data:type_name -> google.protobuf.Struct
 	5,   // 19: barnraise.v1.ItemResponse.item:type_name -> barnraise.v1.Item
 	5,   // 20: barnraise.v1.ItemsResponse.items:type_name -> barnraise.v1.Item
 	0,   // 21: barnraise.v1.CreateItemRequest.criteria:type_name -> barnraise.v1.Criterion
 	1,   // 22: barnraise.v1.CreateItemRequest.anchors:type_name -> barnraise.v1.Anchors
 	5,   // 23: barnraise.v1.CreateItemResponse.item:type_name -> barnraise.v1.Item
 	10,  // 24: barnraise.v1.CreateItemResponse.proposal:type_name -> barnraise.v1.Proposal
-	216, // 25: barnraise.v1.UpdateItemRequest.patch:type_name -> google.protobuf.Struct
+	218, // 25: barnraise.v1.UpdateItemRequest.patch:type_name -> google.protobuf.Struct
 	5,   // 26: barnraise.v1.Assignment.item:type_name -> barnraise.v1.Item
-	216, // 27: barnraise.v1.Assignment.step:type_name -> google.protobuf.Struct
+	218, // 27: barnraise.v1.Assignment.step:type_name -> google.protobuf.Struct
 	17,  // 28: barnraise.v1.DeliverRequest.delivery:type_name -> barnraise.v1.Delivery
 	20,  // 29: barnraise.v1.ReviewRequest.review:type_name -> barnraise.v1.Review
 	21,  // 30: barnraise.v1.ReportCheckRequest.result:type_name -> barnraise.v1.CheckResult
@@ -16383,319 +16529,322 @@ var file_barnraise_v1_barnraise_proto_depIdxs = []int32{
 	6,   // 46: barnraise.v1.StatusResponse.goal:type_name -> barnraise.v1.Goal
 	7,   // 47: barnraise.v1.StatusResponse.progress:type_name -> barnraise.v1.GoalProgress
 	8,   // 48: barnraise.v1.StatusResponse.focus:type_name -> barnraise.v1.Focus
-	182, // 49: barnraise.v1.StatusResponse.counts:type_name -> barnraise.v1.StatusResponse.CountsEntry
+	184, // 49: barnraise.v1.StatusResponse.counts:type_name -> barnraise.v1.StatusResponse.CountsEntry
 	5,   // 50: barnraise.v1.StatusResponse.queue:type_name -> barnraise.v1.Item
 	14,  // 51: barnraise.v1.StatusResponse.waiting_owner:type_name -> barnraise.v1.Question
 	28,  // 52: barnraise.v1.StatusResponse.agents:type_name -> barnraise.v1.SessionInfo
 	25,  // 53: barnraise.v1.StatusResponse.accounts:type_name -> barnraise.v1.Account
 	26,  // 54: barnraise.v1.StatusResponse.machines:type_name -> barnraise.v1.Machine
-	183, // 55: barnraise.v1.MetricsResponse.integrated_by_kind:type_name -> barnraise.v1.MetricsResponse.IntegratedByKindEntry
-	184, // 56: barnraise.v1.MetricsResponse.rework_causes:type_name -> barnraise.v1.MetricsResponse.ReworkCausesEntry
-	185, // 57: barnraise.v1.MetricsResponse.tokens_by_model:type_name -> barnraise.v1.MetricsResponse.TokensByModelEntry
-	186, // 58: barnraise.v1.MetricsResponse.tokens_by_role:type_name -> barnraise.v1.MetricsResponse.TokensByRoleEntry
-	187, // 59: barnraise.v1.MetricsResponse.tokens_by_item:type_name -> barnraise.v1.MetricsResponse.TokensByItemEntry
-	188, // 60: barnraise.v1.MetricsResponse.step_seconds:type_name -> barnraise.v1.MetricsResponse.StepSecondsEntry
-	189, // 61: barnraise.v1.MetricsResponse.explore_reads_by_area:type_name -> barnraise.v1.MetricsResponse.ExploreReadsByAreaEntry
-	190, // 62: barnraise.v1.MetricsResponse.fixed_cost_ratio_by_area:type_name -> barnraise.v1.MetricsResponse.FixedCostRatioByAreaEntry
-	216, // 63: barnraise.v1.TimelineEntry.payload:type_name -> google.protobuf.Struct
+	185, // 55: barnraise.v1.MetricsResponse.integrated_by_kind:type_name -> barnraise.v1.MetricsResponse.IntegratedByKindEntry
+	186, // 56: barnraise.v1.MetricsResponse.rework_causes:type_name -> barnraise.v1.MetricsResponse.ReworkCausesEntry
+	187, // 57: barnraise.v1.MetricsResponse.tokens_by_model:type_name -> barnraise.v1.MetricsResponse.TokensByModelEntry
+	188, // 58: barnraise.v1.MetricsResponse.tokens_by_role:type_name -> barnraise.v1.MetricsResponse.TokensByRoleEntry
+	189, // 59: barnraise.v1.MetricsResponse.tokens_by_item:type_name -> barnraise.v1.MetricsResponse.TokensByItemEntry
+	190, // 60: barnraise.v1.MetricsResponse.step_seconds:type_name -> barnraise.v1.MetricsResponse.StepSecondsEntry
+	191, // 61: barnraise.v1.MetricsResponse.explore_reads_by_area:type_name -> barnraise.v1.MetricsResponse.ExploreReadsByAreaEntry
+	192, // 62: barnraise.v1.MetricsResponse.fixed_cost_ratio_by_area:type_name -> barnraise.v1.MetricsResponse.FixedCostRatioByAreaEntry
+	218, // 63: barnraise.v1.TimelineEntry.payload:type_name -> google.protobuf.Struct
 	67,  // 64: barnraise.v1.TimelineResponse.entries:type_name -> barnraise.v1.TimelineEntry
 	11,  // 65: barnraise.v1.DigestResponse.proposals:type_name -> barnraise.v1.ProposalGroup
 	15,  // 66: barnraise.v1.SendMessageRequest.message:type_name -> barnraise.v1.Message
 	15,  // 67: barnraise.v1.MessageResponse.message:type_name -> barnraise.v1.Message
 	15,  // 68: barnraise.v1.InboxResponse.messages:type_name -> barnraise.v1.Message
-	77,  // 69: barnraise.v1.ContextResponse.parts:type_name -> barnraise.v1.ContextPart
-	80,  // 70: barnraise.v1.FindResponse.hits:type_name -> barnraise.v1.SearchHit
-	216, // 71: barnraise.v1.KnowledgeResponse.result:type_name -> google.protobuf.Struct
-	216, // 72: barnraise.v1.RevalidateRequest.change:type_name -> google.protobuf.Struct
-	216, // 73: barnraise.v1.RevalidateResponse.result:type_name -> google.protobuf.Struct
-	5,   // 74: barnraise.v1.QueueResponse.items:type_name -> barnraise.v1.Item
-	5,   // 75: barnraise.v1.TakeoverResponse.item:type_name -> barnraise.v1.Item
-	25,  // 76: barnraise.v1.AccountRequest.account:type_name -> barnraise.v1.Account
-	25,  // 77: barnraise.v1.AccountResponse.account:type_name -> barnraise.v1.Account
-	25,  // 78: barnraise.v1.AccountsResponse.accounts:type_name -> barnraise.v1.Account
-	93,  // 79: barnraise.v1.AccountLoginResponse.logins:type_name -> barnraise.v1.AccountLogin
-	22,  // 80: barnraise.v1.ReportUsageRequest.usage:type_name -> barnraise.v1.Usage
-	26,  // 81: barnraise.v1.MachinesResponse.machines:type_name -> barnraise.v1.Machine
-	216, // 82: barnraise.v1.MachinesResponse.sessions:type_name -> google.protobuf.Struct
-	99,  // 83: barnraise.v1.MachineSeries.samples:type_name -> barnraise.v1.MachineSample
-	100, // 84: barnraise.v1.MachineHistoryResponse.series:type_name -> barnraise.v1.MachineSeries
-	103, // 85: barnraise.v1.PeersResponse.peers:type_name -> barnraise.v1.Peer
-	106, // 86: barnraise.v1.StopPeersResponse.results:type_name -> barnraise.v1.PeerStop
-	191, // 87: barnraise.v1.Part.flows:type_name -> barnraise.v1.Part.FlowsEntry
-	192, // 88: barnraise.v1.Part.flow_steps:type_name -> barnraise.v1.Part.FlowStepsEntry
-	193, // 89: barnraise.v1.Part.columns:type_name -> barnraise.v1.Part.ColumnsEntry
-	155, // 90: barnraise.v1.Part.usage:type_name -> barnraise.v1.UsageTotals
-	108, // 91: barnraise.v1.PartsResponse.parts:type_name -> barnraise.v1.Part
-	112, // 92: barnraise.v1.ProposalTriageResponse.verdicts:type_name -> barnraise.v1.ProposalVerdict
-	6,   // 93: barnraise.v1.ChatDraft.goal:type_name -> barnraise.v1.Goal
-	8,   // 94: barnraise.v1.ChatDraft.focus:type_name -> barnraise.v1.Focus
-	111, // 95: barnraise.v1.DiscussionResponse.messages:type_name -> barnraise.v1.DiscussionMessage
-	119, // 96: barnraise.v1.ShareProjectResponse.machines:type_name -> barnraise.v1.PeerResult
-	123, // 97: barnraise.v1.GitHubTokenSetup.permissions:type_name -> barnraise.v1.GitHubPermission
-	125, // 98: barnraise.v1.GitHubTokenMachine.checks:type_name -> barnraise.v1.GitHubTokenCheck
-	126, // 99: barnraise.v1.GitHubTokenResponse.machines:type_name -> barnraise.v1.GitHubTokenMachine
-	128, // 100: barnraise.v1.AgentMCPServer.machines:type_name -> barnraise.v1.AgentMCPStatus
-	129, // 101: barnraise.v1.AgentMCPResponse.servers:type_name -> barnraise.v1.AgentMCPServer
-	128, // 102: barnraise.v1.AgentMCPTestResponse.machines:type_name -> barnraise.v1.AgentMCPStatus
-	119, // 103: barnraise.v1.MaxAgentsResponse.machines:type_name -> barnraise.v1.PeerResult
-	119, // 104: barnraise.v1.StandbyResponse.peers:type_name -> barnraise.v1.PeerResult
-	138, // 105: barnraise.v1.CreateTokenResponse.token:type_name -> barnraise.v1.Token
-	138, // 106: barnraise.v1.TokensResponse.tokens:type_name -> barnraise.v1.Token
-	143, // 107: barnraise.v1.AuditResponse.entries:type_name -> barnraise.v1.AuditEntry
-	194, // 108: barnraise.v1.ProjectsResponse.advisor_down:type_name -> barnraise.v1.ProjectsResponse.AdvisorDownEntry
-	147, // 109: barnraise.v1.AutopilotResponse.projects:type_name -> barnraise.v1.ProjectAutopilot
-	29,  // 110: barnraise.v1.EventsResponse.events:type_name -> barnraise.v1.Event
-	195, // 111: barnraise.v1.ProcSummary.by_kind:type_name -> barnraise.v1.ProcSummary.ByKindEntry
-	156, // 112: barnraise.v1.ProcSummary.top:type_name -> barnraise.v1.ProcInfo
-	157, // 113: barnraise.v1.WorktreeInfo.procs:type_name -> barnraise.v1.ProcSummary
-	3,   // 114: barnraise.v1.ItemOverview.claim:type_name -> barnraise.v1.Claim
-	163, // 115: barnraise.v1.ItemOverview.pr:type_name -> barnraise.v1.PullRequestView
-	28,  // 116: barnraise.v1.ItemOverview.sessions:type_name -> barnraise.v1.SessionInfo
-	158, // 117: barnraise.v1.ItemOverview.worktrees:type_name -> barnraise.v1.WorktreeInfo
-	157, // 118: barnraise.v1.ItemOverview.procs:type_name -> barnraise.v1.ProcSummary
-	155, // 119: barnraise.v1.ItemOverview.usage:type_name -> barnraise.v1.UsageTotals
-	196, // 120: barnraise.v1.ItemOverview.usage_by_step:type_name -> barnraise.v1.ItemOverview.UsageByStepEntry
-	197, // 121: barnraise.v1.ItemOverview.usage_by_model:type_name -> barnraise.v1.ItemOverview.UsageByModelEntry
-	198, // 122: barnraise.v1.ItemOverview.usage_by_machine:type_name -> barnraise.v1.ItemOverview.UsageByMachineEntry
-	199, // 123: barnraise.v1.ItemOverview.usage_by_role:type_name -> barnraise.v1.ItemOverview.UsageByRoleEntry
-	200, // 124: barnraise.v1.ItemOverview.runs:type_name -> barnraise.v1.ItemOverview.RunsEntry
-	159, // 125: barnraise.v1.ItemOverview.checks:type_name -> barnraise.v1.CheckMark
-	160, // 126: barnraise.v1.ItemOverview.last_review:type_name -> barnraise.v1.ReviewMark
-	161, // 127: barnraise.v1.ItemOverview.last_delivery:type_name -> barnraise.v1.DeliveryMark
-	162, // 128: barnraise.v1.ItemOverview.last_activity:type_name -> barnraise.v1.Activity
-	164, // 129: barnraise.v1.ItemOverview.flow:type_name -> barnraise.v1.FlowStep
-	165, // 130: barnraise.v1.ItemOverview.signal:type_name -> barnraise.v1.Signal
-	167, // 131: barnraise.v1.ItemOverview.links:type_name -> barnraise.v1.ItemLinks
-	6,   // 132: barnraise.v1.ProjectOverview.goal:type_name -> barnraise.v1.Goal
-	7,   // 133: barnraise.v1.ProjectOverview.progress:type_name -> barnraise.v1.GoalProgress
-	8,   // 134: barnraise.v1.ProjectOverview.focus:type_name -> barnraise.v1.Focus
-	201, // 135: barnraise.v1.ProjectOverview.status:type_name -> barnraise.v1.ProjectOverview.StatusEntry
-	202, // 136: barnraise.v1.ProjectOverview.activity:type_name -> barnraise.v1.ProjectOverview.ActivityEntry
-	166, // 137: barnraise.v1.ProjectOverview.items:type_name -> barnraise.v1.ItemOverview
-	155, // 138: barnraise.v1.ProjectOverview.usage:type_name -> barnraise.v1.UsageTotals
-	203, // 139: barnraise.v1.ProjectOverview.usage_by_model:type_name -> barnraise.v1.ProjectOverview.UsageByModelEntry
-	204, // 140: barnraise.v1.ProjectOverview.usage_by_role:type_name -> barnraise.v1.ProjectOverview.UsageByRoleEntry
-	205, // 141: barnraise.v1.ProjectOverview.usage_by_account:type_name -> barnraise.v1.ProjectOverview.UsageByAccountEntry
-	206, // 142: barnraise.v1.ProjectOverview.usage_by_machine:type_name -> barnraise.v1.ProjectOverview.UsageByMachineEntry
-	207, // 143: barnraise.v1.ProjectOverview.usage_by_agent:type_name -> barnraise.v1.ProjectOverview.UsageByAgentEntry
-	208, // 144: barnraise.v1.ProjectOverview.usage_by_day:type_name -> barnraise.v1.ProjectOverview.UsageByDayEntry
-	25,  // 145: barnraise.v1.ProjectOverview.accounts:type_name -> barnraise.v1.Account
-	26,  // 146: barnraise.v1.MachineOverview.machine:type_name -> barnraise.v1.Machine
-	28,  // 147: barnraise.v1.MachineOverview.sessions:type_name -> barnraise.v1.SessionInfo
-	158, // 148: barnraise.v1.MachineOverview.worktrees:type_name -> barnraise.v1.WorktreeInfo
-	157, // 149: barnraise.v1.MachineOverview.procs:type_name -> barnraise.v1.ProcSummary
-	155, // 150: barnraise.v1.MachineOverview.usage:type_name -> barnraise.v1.UsageTotals
-	168, // 151: barnraise.v1.OverviewResponse.projects:type_name -> barnraise.v1.ProjectOverview
-	169, // 152: barnraise.v1.OverviewResponse.machines:type_name -> barnraise.v1.MachineOverview
-	209, // 153: barnraise.v1.OverviewResponse.activity:type_name -> barnraise.v1.OverviewResponse.ActivityEntry
-	155, // 154: barnraise.v1.OverviewResponse.usage:type_name -> barnraise.v1.UsageTotals
-	210, // 155: barnraise.v1.OverviewResponse.usage_by_model:type_name -> barnraise.v1.OverviewResponse.UsageByModelEntry
-	211, // 156: barnraise.v1.OverviewResponse.usage_by_role:type_name -> barnraise.v1.OverviewResponse.UsageByRoleEntry
-	212, // 157: barnraise.v1.OverviewResponse.usage_by_account:type_name -> barnraise.v1.OverviewResponse.UsageByAccountEntry
-	213, // 158: barnraise.v1.OverviewResponse.usage_by_machine:type_name -> barnraise.v1.OverviewResponse.UsageByMachineEntry
-	214, // 159: barnraise.v1.OverviewResponse.usage_by_day:type_name -> barnraise.v1.OverviewResponse.UsageByDayEntry
-	173, // 160: barnraise.v1.MachineCapabilities.items:type_name -> barnraise.v1.CapabilityItem
-	174, // 161: barnraise.v1.MachineCapabilities.tools:type_name -> barnraise.v1.CapabilityTool
-	215, // 162: barnraise.v1.MachineCapabilities.counts:type_name -> barnraise.v1.MachineCapabilities.CountsEntry
-	175, // 163: barnraise.v1.CapabilitiesResponse.machines:type_name -> barnraise.v1.MachineCapabilities
-	178, // 164: barnraise.v1.InstallToolsResponse.results:type_name -> barnraise.v1.ToolInstallResult
-	4,   // 165: barnraise.v1.Item.RunsEntry.value:type_name -> barnraise.v1.StepRun
-	109, // 166: barnraise.v1.Part.FlowStepsEntry.value:type_name -> barnraise.v1.FlowSteps
-	155, // 167: barnraise.v1.ItemOverview.UsageByStepEntry.value:type_name -> barnraise.v1.UsageTotals
-	155, // 168: barnraise.v1.ItemOverview.UsageByModelEntry.value:type_name -> barnraise.v1.UsageTotals
-	155, // 169: barnraise.v1.ItemOverview.UsageByMachineEntry.value:type_name -> barnraise.v1.UsageTotals
-	155, // 170: barnraise.v1.ItemOverview.UsageByRoleEntry.value:type_name -> barnraise.v1.UsageTotals
-	4,   // 171: barnraise.v1.ItemOverview.RunsEntry.value:type_name -> barnraise.v1.StepRun
-	155, // 172: barnraise.v1.ProjectOverview.UsageByModelEntry.value:type_name -> barnraise.v1.UsageTotals
-	155, // 173: barnraise.v1.ProjectOverview.UsageByRoleEntry.value:type_name -> barnraise.v1.UsageTotals
-	155, // 174: barnraise.v1.ProjectOverview.UsageByAccountEntry.value:type_name -> barnraise.v1.UsageTotals
-	155, // 175: barnraise.v1.ProjectOverview.UsageByMachineEntry.value:type_name -> barnraise.v1.UsageTotals
-	155, // 176: barnraise.v1.ProjectOverview.UsageByAgentEntry.value:type_name -> barnraise.v1.UsageTotals
-	155, // 177: barnraise.v1.ProjectOverview.UsageByDayEntry.value:type_name -> barnraise.v1.UsageTotals
-	155, // 178: barnraise.v1.OverviewResponse.UsageByModelEntry.value:type_name -> barnraise.v1.UsageTotals
-	155, // 179: barnraise.v1.OverviewResponse.UsageByRoleEntry.value:type_name -> barnraise.v1.UsageTotals
-	155, // 180: barnraise.v1.OverviewResponse.UsageByAccountEntry.value:type_name -> barnraise.v1.UsageTotals
-	155, // 181: barnraise.v1.OverviewResponse.UsageByMachineEntry.value:type_name -> barnraise.v1.UsageTotals
-	155, // 182: barnraise.v1.OverviewResponse.UsageByDayEntry.value:type_name -> barnraise.v1.UsageTotals
-	58,  // 183: barnraise.v1.BarnraiseService.ListProjects:input_type -> barnraise.v1.Empty
-	154, // 184: barnraise.v1.BarnraiseService.RegisterProject:input_type -> barnraise.v1.RegisterProjectRequest
-	152, // 185: barnraise.v1.BarnraiseService.AddProject:input_type -> barnraise.v1.AddProjectRequest
-	30,  // 186: barnraise.v1.BarnraiseService.ReloadProject:input_type -> barnraise.v1.ProjectRef
-	35,  // 187: barnraise.v1.BarnraiseService.CreateItem:input_type -> barnraise.v1.CreateItemRequest
-	115, // 188: barnraise.v1.BarnraiseService.CreateItemFromChat:input_type -> barnraise.v1.DiscussionRef
-	31,  // 189: barnraise.v1.BarnraiseService.GetItem:input_type -> barnraise.v1.ItemRef
-	37,  // 190: barnraise.v1.BarnraiseService.ListItems:input_type -> barnraise.v1.ListItemsRequest
-	38,  // 191: barnraise.v1.BarnraiseService.UpdateItem:input_type -> barnraise.v1.UpdateItemRequest
-	32,  // 192: barnraise.v1.BarnraiseService.UnlockFiles:input_type -> barnraise.v1.UnlockFilesRequest
-	39,  // 193: barnraise.v1.BarnraiseService.CloseItem:input_type -> barnraise.v1.CloseItemRequest
-	40,  // 194: barnraise.v1.BarnraiseService.NextItem:input_type -> barnraise.v1.NextItemRequest
-	42,  // 195: barnraise.v1.BarnraiseService.Deliver:input_type -> barnraise.v1.DeliverRequest
-	43,  // 196: barnraise.v1.BarnraiseService.SubmitReview:input_type -> barnraise.v1.ReviewRequest
-	44,  // 197: barnraise.v1.BarnraiseService.ReportCheck:input_type -> barnraise.v1.ReportCheckRequest
-	31,  // 198: barnraise.v1.BarnraiseService.Timeline:input_type -> barnraise.v1.ItemRef
-	31,  // 199: barnraise.v1.BarnraiseService.Estimate:input_type -> barnraise.v1.ItemRef
-	31,  // 200: barnraise.v1.BarnraiseService.Takeover:input_type -> barnraise.v1.ItemRef
-	88,  // 201: barnraise.v1.BarnraiseService.Handback:input_type -> barnraise.v1.HandbackRequest
-	89,  // 202: barnraise.v1.BarnraiseService.Redo:input_type -> barnraise.v1.RedoRequest
-	45,  // 203: barnraise.v1.BarnraiseService.Propose:input_type -> barnraise.v1.ProposeRequest
-	47,  // 204: barnraise.v1.BarnraiseService.ListProposals:input_type -> barnraise.v1.ListProposalsRequest
-	49,  // 205: barnraise.v1.BarnraiseService.DecideProposal:input_type -> barnraise.v1.DecideProposalRequest
-	51,  // 206: barnraise.v1.BarnraiseService.AddTweak:input_type -> barnraise.v1.AddTweakRequest
-	53,  // 207: barnraise.v1.BarnraiseService.AskOwner:input_type -> barnraise.v1.AskOwnerRequest
-	30,  // 208: barnraise.v1.BarnraiseService.ListQuestions:input_type -> barnraise.v1.ProjectRef
-	56,  // 209: barnraise.v1.BarnraiseService.Answer:input_type -> barnraise.v1.AnswerRequest
-	57,  // 210: barnraise.v1.BarnraiseService.Approve:input_type -> barnraise.v1.ApproveRequest
-	114, // 211: barnraise.v1.BarnraiseService.Discuss:input_type -> barnraise.v1.DiscussRequest
-	30,  // 212: barnraise.v1.BarnraiseService.ListParts:input_type -> barnraise.v1.ProjectRef
-	115, // 213: barnraise.v1.BarnraiseService.GetDiscussion:input_type -> barnraise.v1.DiscussionRef
-	115, // 214: barnraise.v1.BarnraiseService.Delegate:input_type -> barnraise.v1.DiscussionRef
-	146, // 215: barnraise.v1.BarnraiseService.SetAutopilot:input_type -> barnraise.v1.AutopilotRequest
-	30,  // 216: barnraise.v1.BarnraiseService.TriageProposals:input_type -> barnraise.v1.ProjectRef
-	59,  // 217: barnraise.v1.BarnraiseService.SetGoal:input_type -> barnraise.v1.SetGoalRequest
-	115, // 218: barnraise.v1.BarnraiseService.DraftFromChat:input_type -> barnraise.v1.DiscussionRef
-	115, // 219: barnraise.v1.BarnraiseService.RunChecksInChat:input_type -> barnraise.v1.DiscussionRef
-	61,  // 220: barnraise.v1.BarnraiseService.SetFocus:input_type -> barnraise.v1.FocusRequest
-	30,  // 221: barnraise.v1.BarnraiseService.ClearFocus:input_type -> barnraise.v1.ProjectRef
-	63,  // 222: barnraise.v1.BarnraiseService.Pause:input_type -> barnraise.v1.PauseRequest
-	30,  // 223: barnraise.v1.BarnraiseService.Resume:input_type -> barnraise.v1.ProjectRef
-	30,  // 224: barnraise.v1.BarnraiseService.Status:input_type -> barnraise.v1.ProjectRef
-	170, // 225: barnraise.v1.BarnraiseService.Overview:input_type -> barnraise.v1.OverviewRequest
-	65,  // 226: barnraise.v1.BarnraiseService.Metrics:input_type -> barnraise.v1.MetricsRequest
-	30,  // 227: barnraise.v1.BarnraiseService.Digest:input_type -> barnraise.v1.ProjectRef
-	30,  // 228: barnraise.v1.BarnraiseService.Queue:input_type -> barnraise.v1.ProjectRef
-	30,  // 229: barnraise.v1.BarnraiseService.ProcessQueue:input_type -> barnraise.v1.ProjectRef
-	150, // 230: barnraise.v1.BarnraiseService.ListEvents:input_type -> barnraise.v1.EventsRequest
-	71,  // 231: barnraise.v1.BarnraiseService.SendMessage:input_type -> barnraise.v1.SendMessageRequest
-	73,  // 232: barnraise.v1.BarnraiseService.Inbox:input_type -> barnraise.v1.InboxRequest
-	75,  // 233: barnraise.v1.BarnraiseService.Journal:input_type -> barnraise.v1.JournalRequest
-	149, // 234: barnraise.v1.BarnraiseService.ReportViolation:input_type -> barnraise.v1.PolicyViolationRequest
-	76,  // 235: barnraise.v1.BarnraiseService.Context:input_type -> barnraise.v1.ContextRequest
-	79,  // 236: barnraise.v1.BarnraiseService.Find:input_type -> barnraise.v1.FindRequest
-	82,  // 237: barnraise.v1.BarnraiseService.Get:input_type -> barnraise.v1.KnowledgeRequest
-	82,  // 238: barnraise.v1.BarnraiseService.Related:input_type -> barnraise.v1.KnowledgeRequest
-	82,  // 239: barnraise.v1.BarnraiseService.Why:input_type -> barnraise.v1.KnowledgeRequest
-	82,  // 240: barnraise.v1.BarnraiseService.History:input_type -> barnraise.v1.KnowledgeRequest
-	82,  // 241: barnraise.v1.BarnraiseService.Rules:input_type -> barnraise.v1.KnowledgeRequest
-	84,  // 242: barnraise.v1.BarnraiseService.Revalidate:input_type -> barnraise.v1.RevalidateRequest
-	30,  // 243: barnraise.v1.BarnraiseService.Sweep:input_type -> barnraise.v1.ProjectRef
-	90,  // 244: barnraise.v1.BarnraiseService.UpsertAccount:input_type -> barnraise.v1.AccountRequest
-	30,  // 245: barnraise.v1.BarnraiseService.ListAccounts:input_type -> barnraise.v1.ProjectRef
-	94,  // 246: barnraise.v1.BarnraiseService.StartAccountLogin:input_type -> barnraise.v1.AccountLoginRequest
-	94,  // 247: barnraise.v1.BarnraiseService.GetAccountLogin:input_type -> barnraise.v1.AccountLoginRequest
-	94,  // 248: barnraise.v1.BarnraiseService.AnswerAccountLogin:input_type -> barnraise.v1.AccountLoginRequest
-	94,  // 249: barnraise.v1.BarnraiseService.CancelAccountLogin:input_type -> barnraise.v1.AccountLoginRequest
-	96,  // 250: barnraise.v1.BarnraiseService.ReportUsage:input_type -> barnraise.v1.ReportUsageRequest
-	30,  // 251: barnraise.v1.BarnraiseService.ListMachines:input_type -> barnraise.v1.ProjectRef
-	98,  // 252: barnraise.v1.BarnraiseService.MachineHistory:input_type -> barnraise.v1.MachineHistoryRequest
-	30,  // 253: barnraise.v1.BarnraiseService.LeaveMachine:input_type -> barnraise.v1.ProjectRef
-	58,  // 254: barnraise.v1.BarnraiseService.ListPeers:input_type -> barnraise.v1.Empty
-	105, // 255: barnraise.v1.BarnraiseService.StopPeers:input_type -> barnraise.v1.StopPeersRequest
-	118, // 256: barnraise.v1.BarnraiseService.SetStandby:input_type -> barnraise.v1.StandbyRequest
-	134, // 257: barnraise.v1.BarnraiseService.SetMaxAgents:input_type -> barnraise.v1.MaxAgentsRequest
-	120, // 258: barnraise.v1.BarnraiseService.ShareProject:input_type -> barnraise.v1.ShareProjectRequest
-	30,  // 259: barnraise.v1.BarnraiseService.GetGitHubTokenSetup:input_type -> barnraise.v1.ProjectRef
-	124, // 260: barnraise.v1.BarnraiseService.InstallGitHubToken:input_type -> barnraise.v1.GitHubTokenRequest
-	30,  // 261: barnraise.v1.BarnraiseService.ListAgentMCP:input_type -> barnraise.v1.ProjectRef
-	131, // 262: barnraise.v1.BarnraiseService.SetAgentMCP:input_type -> barnraise.v1.AgentMCPGrantRequest
-	132, // 263: barnraise.v1.BarnraiseService.TestAgentMCP:input_type -> barnraise.v1.AgentMCPTestRequest
-	172, // 264: barnraise.v1.BarnraiseService.Capabilities:input_type -> barnraise.v1.CapabilitiesRequest
-	177, // 265: barnraise.v1.BarnraiseService.InstallTools:input_type -> barnraise.v1.InstallToolsRequest
-	137, // 266: barnraise.v1.BarnraiseService.CreateToken:input_type -> barnraise.v1.CreateTokenRequest
-	58,  // 267: barnraise.v1.BarnraiseService.ListTokens:input_type -> barnraise.v1.Empty
-	141, // 268: barnraise.v1.BarnraiseService.RevokeToken:input_type -> barnraise.v1.RevokeTokenRequest
-	142, // 269: barnraise.v1.BarnraiseService.ListAudit:input_type -> barnraise.v1.AuditRequest
-	145, // 270: barnraise.v1.BarnraiseService.ListProjects:output_type -> barnraise.v1.ProjectsResponse
-	145, // 271: barnraise.v1.BarnraiseService.RegisterProject:output_type -> barnraise.v1.ProjectsResponse
-	153, // 272: barnraise.v1.BarnraiseService.AddProject:output_type -> barnraise.v1.AddProjectResponse
-	145, // 273: barnraise.v1.BarnraiseService.ReloadProject:output_type -> barnraise.v1.ProjectsResponse
-	36,  // 274: barnraise.v1.BarnraiseService.CreateItem:output_type -> barnraise.v1.CreateItemResponse
-	36,  // 275: barnraise.v1.BarnraiseService.CreateItemFromChat:output_type -> barnraise.v1.CreateItemResponse
-	33,  // 276: barnraise.v1.BarnraiseService.GetItem:output_type -> barnraise.v1.ItemResponse
-	34,  // 277: barnraise.v1.BarnraiseService.ListItems:output_type -> barnraise.v1.ItemsResponse
-	33,  // 278: barnraise.v1.BarnraiseService.UpdateItem:output_type -> barnraise.v1.ItemResponse
-	33,  // 279: barnraise.v1.BarnraiseService.UnlockFiles:output_type -> barnraise.v1.ItemResponse
-	33,  // 280: barnraise.v1.BarnraiseService.CloseItem:output_type -> barnraise.v1.ItemResponse
-	41,  // 281: barnraise.v1.BarnraiseService.NextItem:output_type -> barnraise.v1.Assignment
-	33,  // 282: barnraise.v1.BarnraiseService.Deliver:output_type -> barnraise.v1.ItemResponse
-	33,  // 283: barnraise.v1.BarnraiseService.SubmitReview:output_type -> barnraise.v1.ItemResponse
-	33,  // 284: barnraise.v1.BarnraiseService.ReportCheck:output_type -> barnraise.v1.ItemResponse
-	68,  // 285: barnraise.v1.BarnraiseService.Timeline:output_type -> barnraise.v1.TimelineResponse
-	69,  // 286: barnraise.v1.BarnraiseService.Estimate:output_type -> barnraise.v1.EstimateResponse
-	87,  // 287: barnraise.v1.BarnraiseService.Takeover:output_type -> barnraise.v1.TakeoverResponse
-	33,  // 288: barnraise.v1.BarnraiseService.Handback:output_type -> barnraise.v1.ItemResponse
-	33,  // 289: barnraise.v1.BarnraiseService.Redo:output_type -> barnraise.v1.ItemResponse
-	46,  // 290: barnraise.v1.BarnraiseService.Propose:output_type -> barnraise.v1.ProposeResponse
-	48,  // 291: barnraise.v1.BarnraiseService.ListProposals:output_type -> barnraise.v1.ListProposalsResponse
-	50,  // 292: barnraise.v1.BarnraiseService.DecideProposal:output_type -> barnraise.v1.ProposalResponse
-	52,  // 293: barnraise.v1.BarnraiseService.AddTweak:output_type -> barnraise.v1.AddTweakResponse
-	54,  // 294: barnraise.v1.BarnraiseService.AskOwner:output_type -> barnraise.v1.QuestionResponse
-	55,  // 295: barnraise.v1.BarnraiseService.ListQuestions:output_type -> barnraise.v1.QuestionsResponse
-	54,  // 296: barnraise.v1.BarnraiseService.Answer:output_type -> barnraise.v1.QuestionResponse
-	58,  // 297: barnraise.v1.BarnraiseService.Approve:output_type -> barnraise.v1.Empty
-	117, // 298: barnraise.v1.BarnraiseService.Discuss:output_type -> barnraise.v1.DiscussionResponse
-	110, // 299: barnraise.v1.BarnraiseService.ListParts:output_type -> barnraise.v1.PartsResponse
-	117, // 300: barnraise.v1.BarnraiseService.GetDiscussion:output_type -> barnraise.v1.DiscussionResponse
-	117, // 301: barnraise.v1.BarnraiseService.Delegate:output_type -> barnraise.v1.DiscussionResponse
-	148, // 302: barnraise.v1.BarnraiseService.SetAutopilot:output_type -> barnraise.v1.AutopilotResponse
-	113, // 303: barnraise.v1.BarnraiseService.TriageProposals:output_type -> barnraise.v1.ProposalTriageResponse
-	60,  // 304: barnraise.v1.BarnraiseService.SetGoal:output_type -> barnraise.v1.SetGoalResponse
-	116, // 305: barnraise.v1.BarnraiseService.DraftFromChat:output_type -> barnraise.v1.ChatDraft
-	58,  // 306: barnraise.v1.BarnraiseService.RunChecksInChat:output_type -> barnraise.v1.Empty
-	62,  // 307: barnraise.v1.BarnraiseService.SetFocus:output_type -> barnraise.v1.FocusResponse
-	58,  // 308: barnraise.v1.BarnraiseService.ClearFocus:output_type -> barnraise.v1.Empty
-	58,  // 309: barnraise.v1.BarnraiseService.Pause:output_type -> barnraise.v1.Empty
-	58,  // 310: barnraise.v1.BarnraiseService.Resume:output_type -> barnraise.v1.Empty
-	64,  // 311: barnraise.v1.BarnraiseService.Status:output_type -> barnraise.v1.StatusResponse
-	171, // 312: barnraise.v1.BarnraiseService.Overview:output_type -> barnraise.v1.OverviewResponse
-	66,  // 313: barnraise.v1.BarnraiseService.Metrics:output_type -> barnraise.v1.MetricsResponse
-	70,  // 314: barnraise.v1.BarnraiseService.Digest:output_type -> barnraise.v1.DigestResponse
-	86,  // 315: barnraise.v1.BarnraiseService.Queue:output_type -> barnraise.v1.QueueResponse
-	86,  // 316: barnraise.v1.BarnraiseService.ProcessQueue:output_type -> barnraise.v1.QueueResponse
-	151, // 317: barnraise.v1.BarnraiseService.ListEvents:output_type -> barnraise.v1.EventsResponse
-	72,  // 318: barnraise.v1.BarnraiseService.SendMessage:output_type -> barnraise.v1.MessageResponse
-	74,  // 319: barnraise.v1.BarnraiseService.Inbox:output_type -> barnraise.v1.InboxResponse
-	58,  // 320: barnraise.v1.BarnraiseService.Journal:output_type -> barnraise.v1.Empty
-	58,  // 321: barnraise.v1.BarnraiseService.ReportViolation:output_type -> barnraise.v1.Empty
-	78,  // 322: barnraise.v1.BarnraiseService.Context:output_type -> barnraise.v1.ContextResponse
-	81,  // 323: barnraise.v1.BarnraiseService.Find:output_type -> barnraise.v1.FindResponse
-	83,  // 324: barnraise.v1.BarnraiseService.Get:output_type -> barnraise.v1.KnowledgeResponse
-	83,  // 325: barnraise.v1.BarnraiseService.Related:output_type -> barnraise.v1.KnowledgeResponse
-	83,  // 326: barnraise.v1.BarnraiseService.Why:output_type -> barnraise.v1.KnowledgeResponse
-	83,  // 327: barnraise.v1.BarnraiseService.History:output_type -> barnraise.v1.KnowledgeResponse
-	83,  // 328: barnraise.v1.BarnraiseService.Rules:output_type -> barnraise.v1.KnowledgeResponse
-	85,  // 329: barnraise.v1.BarnraiseService.Revalidate:output_type -> barnraise.v1.RevalidateResponse
-	85,  // 330: barnraise.v1.BarnraiseService.Sweep:output_type -> barnraise.v1.RevalidateResponse
-	91,  // 331: barnraise.v1.BarnraiseService.UpsertAccount:output_type -> barnraise.v1.AccountResponse
-	92,  // 332: barnraise.v1.BarnraiseService.ListAccounts:output_type -> barnraise.v1.AccountsResponse
-	95,  // 333: barnraise.v1.BarnraiseService.StartAccountLogin:output_type -> barnraise.v1.AccountLoginResponse
-	95,  // 334: barnraise.v1.BarnraiseService.GetAccountLogin:output_type -> barnraise.v1.AccountLoginResponse
-	95,  // 335: barnraise.v1.BarnraiseService.AnswerAccountLogin:output_type -> barnraise.v1.AccountLoginResponse
-	95,  // 336: barnraise.v1.BarnraiseService.CancelAccountLogin:output_type -> barnraise.v1.AccountLoginResponse
-	58,  // 337: barnraise.v1.BarnraiseService.ReportUsage:output_type -> barnraise.v1.Empty
-	97,  // 338: barnraise.v1.BarnraiseService.ListMachines:output_type -> barnraise.v1.MachinesResponse
-	101, // 339: barnraise.v1.BarnraiseService.MachineHistory:output_type -> barnraise.v1.MachineHistoryResponse
-	102, // 340: barnraise.v1.BarnraiseService.LeaveMachine:output_type -> barnraise.v1.LeaveResponse
-	104, // 341: barnraise.v1.BarnraiseService.ListPeers:output_type -> barnraise.v1.PeersResponse
-	107, // 342: barnraise.v1.BarnraiseService.StopPeers:output_type -> barnraise.v1.StopPeersResponse
-	136, // 343: barnraise.v1.BarnraiseService.SetStandby:output_type -> barnraise.v1.StandbyResponse
-	135, // 344: barnraise.v1.BarnraiseService.SetMaxAgents:output_type -> barnraise.v1.MaxAgentsResponse
-	121, // 345: barnraise.v1.BarnraiseService.ShareProject:output_type -> barnraise.v1.ShareProjectResponse
-	122, // 346: barnraise.v1.BarnraiseService.GetGitHubTokenSetup:output_type -> barnraise.v1.GitHubTokenSetup
-	127, // 347: barnraise.v1.BarnraiseService.InstallGitHubToken:output_type -> barnraise.v1.GitHubTokenResponse
-	130, // 348: barnraise.v1.BarnraiseService.ListAgentMCP:output_type -> barnraise.v1.AgentMCPResponse
-	130, // 349: barnraise.v1.BarnraiseService.SetAgentMCP:output_type -> barnraise.v1.AgentMCPResponse
-	133, // 350: barnraise.v1.BarnraiseService.TestAgentMCP:output_type -> barnraise.v1.AgentMCPTestResponse
-	176, // 351: barnraise.v1.BarnraiseService.Capabilities:output_type -> barnraise.v1.CapabilitiesResponse
-	179, // 352: barnraise.v1.BarnraiseService.InstallTools:output_type -> barnraise.v1.InstallToolsResponse
-	139, // 353: barnraise.v1.BarnraiseService.CreateToken:output_type -> barnraise.v1.CreateTokenResponse
-	140, // 354: barnraise.v1.BarnraiseService.ListTokens:output_type -> barnraise.v1.TokensResponse
-	58,  // 355: barnraise.v1.BarnraiseService.RevokeToken:output_type -> barnraise.v1.Empty
-	144, // 356: barnraise.v1.BarnraiseService.ListAudit:output_type -> barnraise.v1.AuditResponse
-	270, // [270:357] is the sub-list for method output_type
-	183, // [183:270] is the sub-list for method input_type
-	183, // [183:183] is the sub-list for extension type_name
-	183, // [183:183] is the sub-list for extension extendee
-	0,   // [0:183] is the sub-list for field type_name
+	76,  // 69: barnraise.v1.RecordNoteRequest.note:type_name -> barnraise.v1.NoteProposal
+	79,  // 70: barnraise.v1.ContextResponse.parts:type_name -> barnraise.v1.ContextPart
+	82,  // 71: barnraise.v1.FindResponse.hits:type_name -> barnraise.v1.SearchHit
+	218, // 72: barnraise.v1.KnowledgeResponse.result:type_name -> google.protobuf.Struct
+	218, // 73: barnraise.v1.RevalidateRequest.change:type_name -> google.protobuf.Struct
+	218, // 74: barnraise.v1.RevalidateResponse.result:type_name -> google.protobuf.Struct
+	5,   // 75: barnraise.v1.QueueResponse.items:type_name -> barnraise.v1.Item
+	5,   // 76: barnraise.v1.TakeoverResponse.item:type_name -> barnraise.v1.Item
+	25,  // 77: barnraise.v1.AccountRequest.account:type_name -> barnraise.v1.Account
+	25,  // 78: barnraise.v1.AccountResponse.account:type_name -> barnraise.v1.Account
+	25,  // 79: barnraise.v1.AccountsResponse.accounts:type_name -> barnraise.v1.Account
+	95,  // 80: barnraise.v1.AccountLoginResponse.logins:type_name -> barnraise.v1.AccountLogin
+	22,  // 81: barnraise.v1.ReportUsageRequest.usage:type_name -> barnraise.v1.Usage
+	26,  // 82: barnraise.v1.MachinesResponse.machines:type_name -> barnraise.v1.Machine
+	218, // 83: barnraise.v1.MachinesResponse.sessions:type_name -> google.protobuf.Struct
+	101, // 84: barnraise.v1.MachineSeries.samples:type_name -> barnraise.v1.MachineSample
+	102, // 85: barnraise.v1.MachineHistoryResponse.series:type_name -> barnraise.v1.MachineSeries
+	105, // 86: barnraise.v1.PeersResponse.peers:type_name -> barnraise.v1.Peer
+	108, // 87: barnraise.v1.StopPeersResponse.results:type_name -> barnraise.v1.PeerStop
+	193, // 88: barnraise.v1.Part.flows:type_name -> barnraise.v1.Part.FlowsEntry
+	194, // 89: barnraise.v1.Part.flow_steps:type_name -> barnraise.v1.Part.FlowStepsEntry
+	195, // 90: barnraise.v1.Part.columns:type_name -> barnraise.v1.Part.ColumnsEntry
+	157, // 91: barnraise.v1.Part.usage:type_name -> barnraise.v1.UsageTotals
+	110, // 92: barnraise.v1.PartsResponse.parts:type_name -> barnraise.v1.Part
+	114, // 93: barnraise.v1.ProposalTriageResponse.verdicts:type_name -> barnraise.v1.ProposalVerdict
+	6,   // 94: barnraise.v1.ChatDraft.goal:type_name -> barnraise.v1.Goal
+	8,   // 95: barnraise.v1.ChatDraft.focus:type_name -> barnraise.v1.Focus
+	113, // 96: barnraise.v1.DiscussionResponse.messages:type_name -> barnraise.v1.DiscussionMessage
+	121, // 97: barnraise.v1.ShareProjectResponse.machines:type_name -> barnraise.v1.PeerResult
+	125, // 98: barnraise.v1.GitHubTokenSetup.permissions:type_name -> barnraise.v1.GitHubPermission
+	127, // 99: barnraise.v1.GitHubTokenMachine.checks:type_name -> barnraise.v1.GitHubTokenCheck
+	128, // 100: barnraise.v1.GitHubTokenResponse.machines:type_name -> barnraise.v1.GitHubTokenMachine
+	130, // 101: barnraise.v1.AgentMCPServer.machines:type_name -> barnraise.v1.AgentMCPStatus
+	131, // 102: barnraise.v1.AgentMCPResponse.servers:type_name -> barnraise.v1.AgentMCPServer
+	130, // 103: barnraise.v1.AgentMCPTestResponse.machines:type_name -> barnraise.v1.AgentMCPStatus
+	121, // 104: barnraise.v1.MaxAgentsResponse.machines:type_name -> barnraise.v1.PeerResult
+	121, // 105: barnraise.v1.StandbyResponse.peers:type_name -> barnraise.v1.PeerResult
+	140, // 106: barnraise.v1.CreateTokenResponse.token:type_name -> barnraise.v1.Token
+	140, // 107: barnraise.v1.TokensResponse.tokens:type_name -> barnraise.v1.Token
+	145, // 108: barnraise.v1.AuditResponse.entries:type_name -> barnraise.v1.AuditEntry
+	196, // 109: barnraise.v1.ProjectsResponse.advisor_down:type_name -> barnraise.v1.ProjectsResponse.AdvisorDownEntry
+	149, // 110: barnraise.v1.AutopilotResponse.projects:type_name -> barnraise.v1.ProjectAutopilot
+	29,  // 111: barnraise.v1.EventsResponse.events:type_name -> barnraise.v1.Event
+	197, // 112: barnraise.v1.ProcSummary.by_kind:type_name -> barnraise.v1.ProcSummary.ByKindEntry
+	158, // 113: barnraise.v1.ProcSummary.top:type_name -> barnraise.v1.ProcInfo
+	159, // 114: barnraise.v1.WorktreeInfo.procs:type_name -> barnraise.v1.ProcSummary
+	3,   // 115: barnraise.v1.ItemOverview.claim:type_name -> barnraise.v1.Claim
+	165, // 116: barnraise.v1.ItemOverview.pr:type_name -> barnraise.v1.PullRequestView
+	28,  // 117: barnraise.v1.ItemOverview.sessions:type_name -> barnraise.v1.SessionInfo
+	160, // 118: barnraise.v1.ItemOverview.worktrees:type_name -> barnraise.v1.WorktreeInfo
+	159, // 119: barnraise.v1.ItemOverview.procs:type_name -> barnraise.v1.ProcSummary
+	157, // 120: barnraise.v1.ItemOverview.usage:type_name -> barnraise.v1.UsageTotals
+	198, // 121: barnraise.v1.ItemOverview.usage_by_step:type_name -> barnraise.v1.ItemOverview.UsageByStepEntry
+	199, // 122: barnraise.v1.ItemOverview.usage_by_model:type_name -> barnraise.v1.ItemOverview.UsageByModelEntry
+	200, // 123: barnraise.v1.ItemOverview.usage_by_machine:type_name -> barnraise.v1.ItemOverview.UsageByMachineEntry
+	201, // 124: barnraise.v1.ItemOverview.usage_by_role:type_name -> barnraise.v1.ItemOverview.UsageByRoleEntry
+	202, // 125: barnraise.v1.ItemOverview.runs:type_name -> barnraise.v1.ItemOverview.RunsEntry
+	161, // 126: barnraise.v1.ItemOverview.checks:type_name -> barnraise.v1.CheckMark
+	162, // 127: barnraise.v1.ItemOverview.last_review:type_name -> barnraise.v1.ReviewMark
+	163, // 128: barnraise.v1.ItemOverview.last_delivery:type_name -> barnraise.v1.DeliveryMark
+	164, // 129: barnraise.v1.ItemOverview.last_activity:type_name -> barnraise.v1.Activity
+	166, // 130: barnraise.v1.ItemOverview.flow:type_name -> barnraise.v1.FlowStep
+	167, // 131: barnraise.v1.ItemOverview.signal:type_name -> barnraise.v1.Signal
+	169, // 132: barnraise.v1.ItemOverview.links:type_name -> barnraise.v1.ItemLinks
+	6,   // 133: barnraise.v1.ProjectOverview.goal:type_name -> barnraise.v1.Goal
+	7,   // 134: barnraise.v1.ProjectOverview.progress:type_name -> barnraise.v1.GoalProgress
+	8,   // 135: barnraise.v1.ProjectOverview.focus:type_name -> barnraise.v1.Focus
+	203, // 136: barnraise.v1.ProjectOverview.status:type_name -> barnraise.v1.ProjectOverview.StatusEntry
+	204, // 137: barnraise.v1.ProjectOverview.activity:type_name -> barnraise.v1.ProjectOverview.ActivityEntry
+	168, // 138: barnraise.v1.ProjectOverview.items:type_name -> barnraise.v1.ItemOverview
+	157, // 139: barnraise.v1.ProjectOverview.usage:type_name -> barnraise.v1.UsageTotals
+	205, // 140: barnraise.v1.ProjectOverview.usage_by_model:type_name -> barnraise.v1.ProjectOverview.UsageByModelEntry
+	206, // 141: barnraise.v1.ProjectOverview.usage_by_role:type_name -> barnraise.v1.ProjectOverview.UsageByRoleEntry
+	207, // 142: barnraise.v1.ProjectOverview.usage_by_account:type_name -> barnraise.v1.ProjectOverview.UsageByAccountEntry
+	208, // 143: barnraise.v1.ProjectOverview.usage_by_machine:type_name -> barnraise.v1.ProjectOverview.UsageByMachineEntry
+	209, // 144: barnraise.v1.ProjectOverview.usage_by_agent:type_name -> barnraise.v1.ProjectOverview.UsageByAgentEntry
+	210, // 145: barnraise.v1.ProjectOverview.usage_by_day:type_name -> barnraise.v1.ProjectOverview.UsageByDayEntry
+	25,  // 146: barnraise.v1.ProjectOverview.accounts:type_name -> barnraise.v1.Account
+	26,  // 147: barnraise.v1.MachineOverview.machine:type_name -> barnraise.v1.Machine
+	28,  // 148: barnraise.v1.MachineOverview.sessions:type_name -> barnraise.v1.SessionInfo
+	160, // 149: barnraise.v1.MachineOverview.worktrees:type_name -> barnraise.v1.WorktreeInfo
+	159, // 150: barnraise.v1.MachineOverview.procs:type_name -> barnraise.v1.ProcSummary
+	157, // 151: barnraise.v1.MachineOverview.usage:type_name -> barnraise.v1.UsageTotals
+	170, // 152: barnraise.v1.OverviewResponse.projects:type_name -> barnraise.v1.ProjectOverview
+	171, // 153: barnraise.v1.OverviewResponse.machines:type_name -> barnraise.v1.MachineOverview
+	211, // 154: barnraise.v1.OverviewResponse.activity:type_name -> barnraise.v1.OverviewResponse.ActivityEntry
+	157, // 155: barnraise.v1.OverviewResponse.usage:type_name -> barnraise.v1.UsageTotals
+	212, // 156: barnraise.v1.OverviewResponse.usage_by_model:type_name -> barnraise.v1.OverviewResponse.UsageByModelEntry
+	213, // 157: barnraise.v1.OverviewResponse.usage_by_role:type_name -> barnraise.v1.OverviewResponse.UsageByRoleEntry
+	214, // 158: barnraise.v1.OverviewResponse.usage_by_account:type_name -> barnraise.v1.OverviewResponse.UsageByAccountEntry
+	215, // 159: barnraise.v1.OverviewResponse.usage_by_machine:type_name -> barnraise.v1.OverviewResponse.UsageByMachineEntry
+	216, // 160: barnraise.v1.OverviewResponse.usage_by_day:type_name -> barnraise.v1.OverviewResponse.UsageByDayEntry
+	175, // 161: barnraise.v1.MachineCapabilities.items:type_name -> barnraise.v1.CapabilityItem
+	176, // 162: barnraise.v1.MachineCapabilities.tools:type_name -> barnraise.v1.CapabilityTool
+	217, // 163: barnraise.v1.MachineCapabilities.counts:type_name -> barnraise.v1.MachineCapabilities.CountsEntry
+	177, // 164: barnraise.v1.CapabilitiesResponse.machines:type_name -> barnraise.v1.MachineCapabilities
+	180, // 165: barnraise.v1.InstallToolsResponse.results:type_name -> barnraise.v1.ToolInstallResult
+	4,   // 166: barnraise.v1.Item.RunsEntry.value:type_name -> barnraise.v1.StepRun
+	111, // 167: barnraise.v1.Part.FlowStepsEntry.value:type_name -> barnraise.v1.FlowSteps
+	157, // 168: barnraise.v1.ItemOverview.UsageByStepEntry.value:type_name -> barnraise.v1.UsageTotals
+	157, // 169: barnraise.v1.ItemOverview.UsageByModelEntry.value:type_name -> barnraise.v1.UsageTotals
+	157, // 170: barnraise.v1.ItemOverview.UsageByMachineEntry.value:type_name -> barnraise.v1.UsageTotals
+	157, // 171: barnraise.v1.ItemOverview.UsageByRoleEntry.value:type_name -> barnraise.v1.UsageTotals
+	4,   // 172: barnraise.v1.ItemOverview.RunsEntry.value:type_name -> barnraise.v1.StepRun
+	157, // 173: barnraise.v1.ProjectOverview.UsageByModelEntry.value:type_name -> barnraise.v1.UsageTotals
+	157, // 174: barnraise.v1.ProjectOverview.UsageByRoleEntry.value:type_name -> barnraise.v1.UsageTotals
+	157, // 175: barnraise.v1.ProjectOverview.UsageByAccountEntry.value:type_name -> barnraise.v1.UsageTotals
+	157, // 176: barnraise.v1.ProjectOverview.UsageByMachineEntry.value:type_name -> barnraise.v1.UsageTotals
+	157, // 177: barnraise.v1.ProjectOverview.UsageByAgentEntry.value:type_name -> barnraise.v1.UsageTotals
+	157, // 178: barnraise.v1.ProjectOverview.UsageByDayEntry.value:type_name -> barnraise.v1.UsageTotals
+	157, // 179: barnraise.v1.OverviewResponse.UsageByModelEntry.value:type_name -> barnraise.v1.UsageTotals
+	157, // 180: barnraise.v1.OverviewResponse.UsageByRoleEntry.value:type_name -> barnraise.v1.UsageTotals
+	157, // 181: barnraise.v1.OverviewResponse.UsageByAccountEntry.value:type_name -> barnraise.v1.UsageTotals
+	157, // 182: barnraise.v1.OverviewResponse.UsageByMachineEntry.value:type_name -> barnraise.v1.UsageTotals
+	157, // 183: barnraise.v1.OverviewResponse.UsageByDayEntry.value:type_name -> barnraise.v1.UsageTotals
+	58,  // 184: barnraise.v1.BarnraiseService.ListProjects:input_type -> barnraise.v1.Empty
+	156, // 185: barnraise.v1.BarnraiseService.RegisterProject:input_type -> barnraise.v1.RegisterProjectRequest
+	154, // 186: barnraise.v1.BarnraiseService.AddProject:input_type -> barnraise.v1.AddProjectRequest
+	30,  // 187: barnraise.v1.BarnraiseService.ReloadProject:input_type -> barnraise.v1.ProjectRef
+	35,  // 188: barnraise.v1.BarnraiseService.CreateItem:input_type -> barnraise.v1.CreateItemRequest
+	117, // 189: barnraise.v1.BarnraiseService.CreateItemFromChat:input_type -> barnraise.v1.DiscussionRef
+	31,  // 190: barnraise.v1.BarnraiseService.GetItem:input_type -> barnraise.v1.ItemRef
+	37,  // 191: barnraise.v1.BarnraiseService.ListItems:input_type -> barnraise.v1.ListItemsRequest
+	38,  // 192: barnraise.v1.BarnraiseService.UpdateItem:input_type -> barnraise.v1.UpdateItemRequest
+	32,  // 193: barnraise.v1.BarnraiseService.UnlockFiles:input_type -> barnraise.v1.UnlockFilesRequest
+	39,  // 194: barnraise.v1.BarnraiseService.CloseItem:input_type -> barnraise.v1.CloseItemRequest
+	40,  // 195: barnraise.v1.BarnraiseService.NextItem:input_type -> barnraise.v1.NextItemRequest
+	42,  // 196: barnraise.v1.BarnraiseService.Deliver:input_type -> barnraise.v1.DeliverRequest
+	43,  // 197: barnraise.v1.BarnraiseService.SubmitReview:input_type -> barnraise.v1.ReviewRequest
+	44,  // 198: barnraise.v1.BarnraiseService.ReportCheck:input_type -> barnraise.v1.ReportCheckRequest
+	31,  // 199: barnraise.v1.BarnraiseService.Timeline:input_type -> barnraise.v1.ItemRef
+	31,  // 200: barnraise.v1.BarnraiseService.Estimate:input_type -> barnraise.v1.ItemRef
+	31,  // 201: barnraise.v1.BarnraiseService.Takeover:input_type -> barnraise.v1.ItemRef
+	90,  // 202: barnraise.v1.BarnraiseService.Handback:input_type -> barnraise.v1.HandbackRequest
+	91,  // 203: barnraise.v1.BarnraiseService.Redo:input_type -> barnraise.v1.RedoRequest
+	45,  // 204: barnraise.v1.BarnraiseService.Propose:input_type -> barnraise.v1.ProposeRequest
+	47,  // 205: barnraise.v1.BarnraiseService.ListProposals:input_type -> barnraise.v1.ListProposalsRequest
+	49,  // 206: barnraise.v1.BarnraiseService.DecideProposal:input_type -> barnraise.v1.DecideProposalRequest
+	51,  // 207: barnraise.v1.BarnraiseService.AddTweak:input_type -> barnraise.v1.AddTweakRequest
+	53,  // 208: barnraise.v1.BarnraiseService.AskOwner:input_type -> barnraise.v1.AskOwnerRequest
+	30,  // 209: barnraise.v1.BarnraiseService.ListQuestions:input_type -> barnraise.v1.ProjectRef
+	56,  // 210: barnraise.v1.BarnraiseService.Answer:input_type -> barnraise.v1.AnswerRequest
+	57,  // 211: barnraise.v1.BarnraiseService.Approve:input_type -> barnraise.v1.ApproveRequest
+	116, // 212: barnraise.v1.BarnraiseService.Discuss:input_type -> barnraise.v1.DiscussRequest
+	30,  // 213: barnraise.v1.BarnraiseService.ListParts:input_type -> barnraise.v1.ProjectRef
+	117, // 214: barnraise.v1.BarnraiseService.GetDiscussion:input_type -> barnraise.v1.DiscussionRef
+	117, // 215: barnraise.v1.BarnraiseService.Delegate:input_type -> barnraise.v1.DiscussionRef
+	148, // 216: barnraise.v1.BarnraiseService.SetAutopilot:input_type -> barnraise.v1.AutopilotRequest
+	30,  // 217: barnraise.v1.BarnraiseService.TriageProposals:input_type -> barnraise.v1.ProjectRef
+	59,  // 218: barnraise.v1.BarnraiseService.SetGoal:input_type -> barnraise.v1.SetGoalRequest
+	117, // 219: barnraise.v1.BarnraiseService.DraftFromChat:input_type -> barnraise.v1.DiscussionRef
+	117, // 220: barnraise.v1.BarnraiseService.RunChecksInChat:input_type -> barnraise.v1.DiscussionRef
+	61,  // 221: barnraise.v1.BarnraiseService.SetFocus:input_type -> barnraise.v1.FocusRequest
+	30,  // 222: barnraise.v1.BarnraiseService.ClearFocus:input_type -> barnraise.v1.ProjectRef
+	63,  // 223: barnraise.v1.BarnraiseService.Pause:input_type -> barnraise.v1.PauseRequest
+	30,  // 224: barnraise.v1.BarnraiseService.Resume:input_type -> barnraise.v1.ProjectRef
+	30,  // 225: barnraise.v1.BarnraiseService.Status:input_type -> barnraise.v1.ProjectRef
+	172, // 226: barnraise.v1.BarnraiseService.Overview:input_type -> barnraise.v1.OverviewRequest
+	65,  // 227: barnraise.v1.BarnraiseService.Metrics:input_type -> barnraise.v1.MetricsRequest
+	30,  // 228: barnraise.v1.BarnraiseService.Digest:input_type -> barnraise.v1.ProjectRef
+	30,  // 229: barnraise.v1.BarnraiseService.Queue:input_type -> barnraise.v1.ProjectRef
+	30,  // 230: barnraise.v1.BarnraiseService.ProcessQueue:input_type -> barnraise.v1.ProjectRef
+	152, // 231: barnraise.v1.BarnraiseService.ListEvents:input_type -> barnraise.v1.EventsRequest
+	71,  // 232: barnraise.v1.BarnraiseService.SendMessage:input_type -> barnraise.v1.SendMessageRequest
+	73,  // 233: barnraise.v1.BarnraiseService.Inbox:input_type -> barnraise.v1.InboxRequest
+	75,  // 234: barnraise.v1.BarnraiseService.Journal:input_type -> barnraise.v1.JournalRequest
+	77,  // 235: barnraise.v1.BarnraiseService.RecordNote:input_type -> barnraise.v1.RecordNoteRequest
+	151, // 236: barnraise.v1.BarnraiseService.ReportViolation:input_type -> barnraise.v1.PolicyViolationRequest
+	78,  // 237: barnraise.v1.BarnraiseService.Context:input_type -> barnraise.v1.ContextRequest
+	81,  // 238: barnraise.v1.BarnraiseService.Find:input_type -> barnraise.v1.FindRequest
+	84,  // 239: barnraise.v1.BarnraiseService.Get:input_type -> barnraise.v1.KnowledgeRequest
+	84,  // 240: barnraise.v1.BarnraiseService.Related:input_type -> barnraise.v1.KnowledgeRequest
+	84,  // 241: barnraise.v1.BarnraiseService.Why:input_type -> barnraise.v1.KnowledgeRequest
+	84,  // 242: barnraise.v1.BarnraiseService.History:input_type -> barnraise.v1.KnowledgeRequest
+	84,  // 243: barnraise.v1.BarnraiseService.Rules:input_type -> barnraise.v1.KnowledgeRequest
+	86,  // 244: barnraise.v1.BarnraiseService.Revalidate:input_type -> barnraise.v1.RevalidateRequest
+	30,  // 245: barnraise.v1.BarnraiseService.Sweep:input_type -> barnraise.v1.ProjectRef
+	92,  // 246: barnraise.v1.BarnraiseService.UpsertAccount:input_type -> barnraise.v1.AccountRequest
+	30,  // 247: barnraise.v1.BarnraiseService.ListAccounts:input_type -> barnraise.v1.ProjectRef
+	96,  // 248: barnraise.v1.BarnraiseService.StartAccountLogin:input_type -> barnraise.v1.AccountLoginRequest
+	96,  // 249: barnraise.v1.BarnraiseService.GetAccountLogin:input_type -> barnraise.v1.AccountLoginRequest
+	96,  // 250: barnraise.v1.BarnraiseService.AnswerAccountLogin:input_type -> barnraise.v1.AccountLoginRequest
+	96,  // 251: barnraise.v1.BarnraiseService.CancelAccountLogin:input_type -> barnraise.v1.AccountLoginRequest
+	98,  // 252: barnraise.v1.BarnraiseService.ReportUsage:input_type -> barnraise.v1.ReportUsageRequest
+	30,  // 253: barnraise.v1.BarnraiseService.ListMachines:input_type -> barnraise.v1.ProjectRef
+	100, // 254: barnraise.v1.BarnraiseService.MachineHistory:input_type -> barnraise.v1.MachineHistoryRequest
+	30,  // 255: barnraise.v1.BarnraiseService.LeaveMachine:input_type -> barnraise.v1.ProjectRef
+	58,  // 256: barnraise.v1.BarnraiseService.ListPeers:input_type -> barnraise.v1.Empty
+	107, // 257: barnraise.v1.BarnraiseService.StopPeers:input_type -> barnraise.v1.StopPeersRequest
+	120, // 258: barnraise.v1.BarnraiseService.SetStandby:input_type -> barnraise.v1.StandbyRequest
+	136, // 259: barnraise.v1.BarnraiseService.SetMaxAgents:input_type -> barnraise.v1.MaxAgentsRequest
+	122, // 260: barnraise.v1.BarnraiseService.ShareProject:input_type -> barnraise.v1.ShareProjectRequest
+	30,  // 261: barnraise.v1.BarnraiseService.GetGitHubTokenSetup:input_type -> barnraise.v1.ProjectRef
+	126, // 262: barnraise.v1.BarnraiseService.InstallGitHubToken:input_type -> barnraise.v1.GitHubTokenRequest
+	30,  // 263: barnraise.v1.BarnraiseService.ListAgentMCP:input_type -> barnraise.v1.ProjectRef
+	133, // 264: barnraise.v1.BarnraiseService.SetAgentMCP:input_type -> barnraise.v1.AgentMCPGrantRequest
+	134, // 265: barnraise.v1.BarnraiseService.TestAgentMCP:input_type -> barnraise.v1.AgentMCPTestRequest
+	174, // 266: barnraise.v1.BarnraiseService.Capabilities:input_type -> barnraise.v1.CapabilitiesRequest
+	179, // 267: barnraise.v1.BarnraiseService.InstallTools:input_type -> barnraise.v1.InstallToolsRequest
+	139, // 268: barnraise.v1.BarnraiseService.CreateToken:input_type -> barnraise.v1.CreateTokenRequest
+	58,  // 269: barnraise.v1.BarnraiseService.ListTokens:input_type -> barnraise.v1.Empty
+	143, // 270: barnraise.v1.BarnraiseService.RevokeToken:input_type -> barnraise.v1.RevokeTokenRequest
+	144, // 271: barnraise.v1.BarnraiseService.ListAudit:input_type -> barnraise.v1.AuditRequest
+	147, // 272: barnraise.v1.BarnraiseService.ListProjects:output_type -> barnraise.v1.ProjectsResponse
+	147, // 273: barnraise.v1.BarnraiseService.RegisterProject:output_type -> barnraise.v1.ProjectsResponse
+	155, // 274: barnraise.v1.BarnraiseService.AddProject:output_type -> barnraise.v1.AddProjectResponse
+	147, // 275: barnraise.v1.BarnraiseService.ReloadProject:output_type -> barnraise.v1.ProjectsResponse
+	36,  // 276: barnraise.v1.BarnraiseService.CreateItem:output_type -> barnraise.v1.CreateItemResponse
+	36,  // 277: barnraise.v1.BarnraiseService.CreateItemFromChat:output_type -> barnraise.v1.CreateItemResponse
+	33,  // 278: barnraise.v1.BarnraiseService.GetItem:output_type -> barnraise.v1.ItemResponse
+	34,  // 279: barnraise.v1.BarnraiseService.ListItems:output_type -> barnraise.v1.ItemsResponse
+	33,  // 280: barnraise.v1.BarnraiseService.UpdateItem:output_type -> barnraise.v1.ItemResponse
+	33,  // 281: barnraise.v1.BarnraiseService.UnlockFiles:output_type -> barnraise.v1.ItemResponse
+	33,  // 282: barnraise.v1.BarnraiseService.CloseItem:output_type -> barnraise.v1.ItemResponse
+	41,  // 283: barnraise.v1.BarnraiseService.NextItem:output_type -> barnraise.v1.Assignment
+	33,  // 284: barnraise.v1.BarnraiseService.Deliver:output_type -> barnraise.v1.ItemResponse
+	33,  // 285: barnraise.v1.BarnraiseService.SubmitReview:output_type -> barnraise.v1.ItemResponse
+	33,  // 286: barnraise.v1.BarnraiseService.ReportCheck:output_type -> barnraise.v1.ItemResponse
+	68,  // 287: barnraise.v1.BarnraiseService.Timeline:output_type -> barnraise.v1.TimelineResponse
+	69,  // 288: barnraise.v1.BarnraiseService.Estimate:output_type -> barnraise.v1.EstimateResponse
+	89,  // 289: barnraise.v1.BarnraiseService.Takeover:output_type -> barnraise.v1.TakeoverResponse
+	33,  // 290: barnraise.v1.BarnraiseService.Handback:output_type -> barnraise.v1.ItemResponse
+	33,  // 291: barnraise.v1.BarnraiseService.Redo:output_type -> barnraise.v1.ItemResponse
+	46,  // 292: barnraise.v1.BarnraiseService.Propose:output_type -> barnraise.v1.ProposeResponse
+	48,  // 293: barnraise.v1.BarnraiseService.ListProposals:output_type -> barnraise.v1.ListProposalsResponse
+	50,  // 294: barnraise.v1.BarnraiseService.DecideProposal:output_type -> barnraise.v1.ProposalResponse
+	52,  // 295: barnraise.v1.BarnraiseService.AddTweak:output_type -> barnraise.v1.AddTweakResponse
+	54,  // 296: barnraise.v1.BarnraiseService.AskOwner:output_type -> barnraise.v1.QuestionResponse
+	55,  // 297: barnraise.v1.BarnraiseService.ListQuestions:output_type -> barnraise.v1.QuestionsResponse
+	54,  // 298: barnraise.v1.BarnraiseService.Answer:output_type -> barnraise.v1.QuestionResponse
+	58,  // 299: barnraise.v1.BarnraiseService.Approve:output_type -> barnraise.v1.Empty
+	119, // 300: barnraise.v1.BarnraiseService.Discuss:output_type -> barnraise.v1.DiscussionResponse
+	112, // 301: barnraise.v1.BarnraiseService.ListParts:output_type -> barnraise.v1.PartsResponse
+	119, // 302: barnraise.v1.BarnraiseService.GetDiscussion:output_type -> barnraise.v1.DiscussionResponse
+	119, // 303: barnraise.v1.BarnraiseService.Delegate:output_type -> barnraise.v1.DiscussionResponse
+	150, // 304: barnraise.v1.BarnraiseService.SetAutopilot:output_type -> barnraise.v1.AutopilotResponse
+	115, // 305: barnraise.v1.BarnraiseService.TriageProposals:output_type -> barnraise.v1.ProposalTriageResponse
+	60,  // 306: barnraise.v1.BarnraiseService.SetGoal:output_type -> barnraise.v1.SetGoalResponse
+	118, // 307: barnraise.v1.BarnraiseService.DraftFromChat:output_type -> barnraise.v1.ChatDraft
+	58,  // 308: barnraise.v1.BarnraiseService.RunChecksInChat:output_type -> barnraise.v1.Empty
+	62,  // 309: barnraise.v1.BarnraiseService.SetFocus:output_type -> barnraise.v1.FocusResponse
+	58,  // 310: barnraise.v1.BarnraiseService.ClearFocus:output_type -> barnraise.v1.Empty
+	58,  // 311: barnraise.v1.BarnraiseService.Pause:output_type -> barnraise.v1.Empty
+	58,  // 312: barnraise.v1.BarnraiseService.Resume:output_type -> barnraise.v1.Empty
+	64,  // 313: barnraise.v1.BarnraiseService.Status:output_type -> barnraise.v1.StatusResponse
+	173, // 314: barnraise.v1.BarnraiseService.Overview:output_type -> barnraise.v1.OverviewResponse
+	66,  // 315: barnraise.v1.BarnraiseService.Metrics:output_type -> barnraise.v1.MetricsResponse
+	70,  // 316: barnraise.v1.BarnraiseService.Digest:output_type -> barnraise.v1.DigestResponse
+	88,  // 317: barnraise.v1.BarnraiseService.Queue:output_type -> barnraise.v1.QueueResponse
+	88,  // 318: barnraise.v1.BarnraiseService.ProcessQueue:output_type -> barnraise.v1.QueueResponse
+	153, // 319: barnraise.v1.BarnraiseService.ListEvents:output_type -> barnraise.v1.EventsResponse
+	72,  // 320: barnraise.v1.BarnraiseService.SendMessage:output_type -> barnraise.v1.MessageResponse
+	74,  // 321: barnraise.v1.BarnraiseService.Inbox:output_type -> barnraise.v1.InboxResponse
+	58,  // 322: barnraise.v1.BarnraiseService.Journal:output_type -> barnraise.v1.Empty
+	33,  // 323: barnraise.v1.BarnraiseService.RecordNote:output_type -> barnraise.v1.ItemResponse
+	58,  // 324: barnraise.v1.BarnraiseService.ReportViolation:output_type -> barnraise.v1.Empty
+	80,  // 325: barnraise.v1.BarnraiseService.Context:output_type -> barnraise.v1.ContextResponse
+	83,  // 326: barnraise.v1.BarnraiseService.Find:output_type -> barnraise.v1.FindResponse
+	85,  // 327: barnraise.v1.BarnraiseService.Get:output_type -> barnraise.v1.KnowledgeResponse
+	85,  // 328: barnraise.v1.BarnraiseService.Related:output_type -> barnraise.v1.KnowledgeResponse
+	85,  // 329: barnraise.v1.BarnraiseService.Why:output_type -> barnraise.v1.KnowledgeResponse
+	85,  // 330: barnraise.v1.BarnraiseService.History:output_type -> barnraise.v1.KnowledgeResponse
+	85,  // 331: barnraise.v1.BarnraiseService.Rules:output_type -> barnraise.v1.KnowledgeResponse
+	87,  // 332: barnraise.v1.BarnraiseService.Revalidate:output_type -> barnraise.v1.RevalidateResponse
+	87,  // 333: barnraise.v1.BarnraiseService.Sweep:output_type -> barnraise.v1.RevalidateResponse
+	93,  // 334: barnraise.v1.BarnraiseService.UpsertAccount:output_type -> barnraise.v1.AccountResponse
+	94,  // 335: barnraise.v1.BarnraiseService.ListAccounts:output_type -> barnraise.v1.AccountsResponse
+	97,  // 336: barnraise.v1.BarnraiseService.StartAccountLogin:output_type -> barnraise.v1.AccountLoginResponse
+	97,  // 337: barnraise.v1.BarnraiseService.GetAccountLogin:output_type -> barnraise.v1.AccountLoginResponse
+	97,  // 338: barnraise.v1.BarnraiseService.AnswerAccountLogin:output_type -> barnraise.v1.AccountLoginResponse
+	97,  // 339: barnraise.v1.BarnraiseService.CancelAccountLogin:output_type -> barnraise.v1.AccountLoginResponse
+	58,  // 340: barnraise.v1.BarnraiseService.ReportUsage:output_type -> barnraise.v1.Empty
+	99,  // 341: barnraise.v1.BarnraiseService.ListMachines:output_type -> barnraise.v1.MachinesResponse
+	103, // 342: barnraise.v1.BarnraiseService.MachineHistory:output_type -> barnraise.v1.MachineHistoryResponse
+	104, // 343: barnraise.v1.BarnraiseService.LeaveMachine:output_type -> barnraise.v1.LeaveResponse
+	106, // 344: barnraise.v1.BarnraiseService.ListPeers:output_type -> barnraise.v1.PeersResponse
+	109, // 345: barnraise.v1.BarnraiseService.StopPeers:output_type -> barnraise.v1.StopPeersResponse
+	138, // 346: barnraise.v1.BarnraiseService.SetStandby:output_type -> barnraise.v1.StandbyResponse
+	137, // 347: barnraise.v1.BarnraiseService.SetMaxAgents:output_type -> barnraise.v1.MaxAgentsResponse
+	123, // 348: barnraise.v1.BarnraiseService.ShareProject:output_type -> barnraise.v1.ShareProjectResponse
+	124, // 349: barnraise.v1.BarnraiseService.GetGitHubTokenSetup:output_type -> barnraise.v1.GitHubTokenSetup
+	129, // 350: barnraise.v1.BarnraiseService.InstallGitHubToken:output_type -> barnraise.v1.GitHubTokenResponse
+	132, // 351: barnraise.v1.BarnraiseService.ListAgentMCP:output_type -> barnraise.v1.AgentMCPResponse
+	132, // 352: barnraise.v1.BarnraiseService.SetAgentMCP:output_type -> barnraise.v1.AgentMCPResponse
+	135, // 353: barnraise.v1.BarnraiseService.TestAgentMCP:output_type -> barnraise.v1.AgentMCPTestResponse
+	178, // 354: barnraise.v1.BarnraiseService.Capabilities:output_type -> barnraise.v1.CapabilitiesResponse
+	181, // 355: barnraise.v1.BarnraiseService.InstallTools:output_type -> barnraise.v1.InstallToolsResponse
+	141, // 356: barnraise.v1.BarnraiseService.CreateToken:output_type -> barnraise.v1.CreateTokenResponse
+	142, // 357: barnraise.v1.BarnraiseService.ListTokens:output_type -> barnraise.v1.TokensResponse
+	58,  // 358: barnraise.v1.BarnraiseService.RevokeToken:output_type -> barnraise.v1.Empty
+	146, // 359: barnraise.v1.BarnraiseService.ListAudit:output_type -> barnraise.v1.AuditResponse
+	272, // [272:360] is the sub-list for method output_type
+	184, // [184:272] is the sub-list for method input_type
+	184, // [184:184] is the sub-list for extension type_name
+	184, // [184:184] is the sub-list for extension extendee
+	0,   // [0:184] is the sub-list for field type_name
 }
 
 func init() { file_barnraise_v1_barnraise_proto_init() }
@@ -16709,7 +16858,7 @@ func file_barnraise_v1_barnraise_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_barnraise_v1_barnraise_proto_rawDesc), len(file_barnraise_v1_barnraise_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   216,
+			NumMessages:   218,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

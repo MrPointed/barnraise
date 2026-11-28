@@ -573,6 +573,15 @@ func (h *Handler) Journal(ctx context.Context, r *connect.Request[pb.JournalRequ
 	return empty(h.svc().Journal(ctx, r.Msg.Project, actorFrom(ctx), r.Msg.Text))
 }
 
+func (h *Handler) RecordNote(ctx context.Context, r *connect.Request[pb.RecordNoteRequest]) (*connect.Response[pb.ItemResponse], error) {
+	var np domain.NoteProposal
+	if n := r.Msg.Note; n != nil {
+		np = domain.NoteProposal{Title: n.Title, Body: n.Body, Files: n.Files, Areas: n.Areas}
+	}
+	it, err := h.svc().RecordNote(ctx, r.Msg.Project, actorFrom(ctx), r.Msg.ItemId, np)
+	return respond[pb.ItemResponse](map[string]any{"item": it}, err)
+}
+
 func (h *Handler) ReportViolation(ctx context.Context, r *connect.Request[pb.PolicyViolationRequest]) (*connect.Response[pb.Empty], error) {
 	a := actorFrom(ctx)
 	p, err := h.svc().Project(r.Msg.Project)

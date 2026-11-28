@@ -265,6 +265,7 @@ func TestContextPackOrderAndBudget(t *testing.T) {
 	e.know.Docs = []ports.Doc{
 		{ID: "D-1", Kind: "decision", Title: "Money as cents", Body: "wallet amounts are integer cents", Areas: []string{"wallet"}},
 		{ID: "S-1", Kind: "standard", Title: "Wallet errors", Body: "wallet errors are typed", Areas: []string{"wallet"}},
+		// Memories reach prompts through the notes (notes.go), by files and subject, not the pack.
 		{ID: "M-1", Kind: "memory", Title: "Flaky bank sandbox", Body: "the wallet bank sandbox times out on mondays", Areas: []string{"wallet"}},
 		{ID: "S-9", Kind: "standard", Title: "Go style", Body: "gofmt always"},
 	}
@@ -292,14 +293,14 @@ func TestContextPackOrderAndBudget(t *testing.T) {
 		}
 		lastOrder = p.Order
 	}
-	for _, want := range []string{it.ID, "S-9", "D-1", "S-1", "memories:wallet", "codemap:" + it.ID, "related:" + it.ID} {
+	for _, want := range []string{it.ID, "S-9", "D-1", "S-1", "codemap:" + it.ID, "related:" + it.ID} {
 		if !domain.Contains(ids, want) {
 			t.Fatalf("part %s missing from %v", want, ids)
 		}
 	}
 	text := pack.Render()
 	for _, want := range []string{"Export the statement.", "What must not change:\n- the old endpoint", "Checklist:\n- update the docs", "Anchors: files [app/wallet/export.go]",
-		"wallet amounts are integer cents", "- [M-1] Flaky bank sandbox", "app/wallet/export.go:10 func Export(w io.Writer) error ← a, b, c, d, e",
+		"wallet amounts are integer cents", "app/wallet/export.go:10 func Export(w io.Writer) error ← a, b, c, d, e",
 		"app/wallet/export.go:40 rows", "[" + sibling.ID + "] Wallet import"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("pack lacks %q:\n%s", want, text)

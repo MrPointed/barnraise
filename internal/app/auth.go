@@ -152,6 +152,9 @@ func MCPTools(scopes []string) []string {
 	if has(ScopeMessage) {
 		out = append(out, "message")
 	}
+	if has(ScopeJournal) {
+		out = append(out, "note")
+	}
 	if has(ScopeItemsRead) {
 		out = append(out, "status", "context", "find")
 	}

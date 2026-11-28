@@ -90,6 +90,9 @@ func (s *Service) learn(ctx context.Context, p *Project, it *domain.Item, rounds
 	checks := sortedKeys(p.Cfg().Checks)
 	var out []*domain.Lesson
 	for _, rr := range rounds {
+		if !domain.LessonWorthy(rr.From, rr.Reason) {
+			continue // a rebase conflict or the machine's trouble: nothing to teach
+		}
 		fix := scope
 		if g := p.Ports().Git; g != nil && rr.Commit != "" && head != "" && rr.Commit != head {
 			if changed, err := g.ChangedFiles(ctx, rr.Commit, head); err == nil {
@@ -188,7 +191,7 @@ func (s *Service) lessonsPrompt(ctx context.Context, p *Project, it *domain.Item
 		}
 	}
 	areas := append([]string{it.Area}, it.Anchors.Areas...)
-	picked := domain.RelevantLessons(snap.LessonList(), domain.Dedupe(files), areas, cfg.Max)
+	picked := domain.RelevantLessons(snap.LessonList(), domain.Dedupe(files), areas, cfg.Max, s.d.Clock.Now())
 	if len(picked) == 0 {
 		return ""
 	}
@@ -226,7 +229,7 @@ func (s *Service) ListLessons(project string, a Actor, f LessonFilter) ([]*domai
 	if f.Area != "" {
 		areas = []string{f.Area}
 	}
-	return domain.RelevantLessons(all, files, areas, len(all)), nil
+	return domain.RelevantLessons(all, files, areas, len(all), time.Time{}), nil
 }
 
 // DeleteLesson removes a lesson: later prompts no longer get it.
@@ -253,4 +256,38 @@ func (s *Service) DeleteLesson(ctx context.Context, project string, a Actor, id 
 		return nil, err
 	}
 	return gone, nil
+}
+
+// lessonsPruneEvery is how often the housekeeping drops the lessons that
+// cannot teach anything (domain.LessonWorthy), learned before that rule.
+const lessonsPruneEvery = time.Hour
+
+// pruneLessons deletes the lessons that cannot teach anything about the
+// work. The machine holding the housekeeping does it.
+func (s *Service) pruneLessons(ctx context.Context, p *Project, now time.Time) {
+	p.mu.Lock()
+	_, duty := p.leases[HousekeepingKey]
+	due := now.Sub(p.lessonsPrunedAt) >= lessonsPruneEvery
+	if duty && due {
+		p.lessonsPrunedAt = now
+	}
+	p.mu.Unlock()
+	if !duty || !due {
+		return
+	}
+	var gone []string
+	for _, l := range p.Snapshot().LessonList() {
+		if l.Worthy() {
+			continue
+		}
+		p.mu.Lock()
+		_, err := s.emitLocked(ctx, p, domain.EvLessonDeleted, l.ID, "barnraise", domain.Payload{Lesson: l.Clone(), Note: "it cannot teach anything about the work (a rebase conflict or the machine's trouble)"})
+		p.mu.Unlock()
+		if err == nil {
+			gone = append(gone, l.ID)
+		}
+	}
+	if len(gone) > 0 {
+		s.d.Log.Info("lessons that teach nothing were dropped", "project", p.Name, "lessons", strings.Join(gone, ","))
+	}
 }

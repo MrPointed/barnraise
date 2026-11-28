@@ -55,6 +55,7 @@ func (r *Runtime) housekeeping(ctx context.Context, p *Project, m domain.Machine
 		}
 	}
 	s.releaseMisplaced(ctx, p, m, alive)
+	s.pruneLessons(ctx, p, s.d.Clock.Now())
 	s.emitEphemeral(p, domain.EvMachineUpdated, m.Name, "barnraise", domain.Payload{MachineI: &m, Note: "heartbeat"})
 	// Worktrees are local: every machine trims its own, lease or not.
 	if now.Sub(r.lastTrim[p.Name]) > time.Hour {

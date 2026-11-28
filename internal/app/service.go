@@ -129,6 +129,8 @@ type Project struct {
 	// handoverAt is when this machine last looked for items of this
 	// cluster that another cluster adopted (adopt.go).
 	handoverAt time.Time
+	// lessonsPrunedAt is when the housekeeping last dropped useless lessons.
+	lessonsPrunedAt time.Time
 	// items with a step running on this machine (agent session or check)
 	running map[string]string // item -> runner (agent name or "driver")
 	refined map[string]int    // draft item -> version the analyst last refined

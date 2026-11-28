@@ -149,7 +149,7 @@ func TestLessonDistillRender(t *testing.T) {
 	if !reflect.DeepEqual(l.Areas, []string{"wallet", "ledger"}) || !reflect.DeepEqual(l.Checks, []string{"unit"}) || l.Files[0] != "wallet/a.go" || len(l.Files) != 5 {
 		t.Fatalf("tags %+v", l)
 	}
-	want := "In area wallet, ledger, check unit sent the work back: check unit failed: TestBalance rounding error. The fix changed wallet/a.go, wallet/b.go, wallet/c.go, wallet/d.go and 1 more."
+	want := "In area wallet, ledger, check unit sent the work back: check unit failed: TestBalance rounding error. The fix changed wallet/a.go, wallet/b.go, wallet/c.go and 2 more."
 	if l.Text != want {
 		t.Fatalf("text\n%q\nwant\n%q", l.Text, want)
 	}
@@ -236,7 +236,7 @@ func TestRelevantLessonsAndState(t *testing.T) {
 		{ID: "L-d", Files: []string{"web/x.go"}, Areas: []string{"web"}, Count: 9},
 		{ID: "L-e", Areas: []string{"api"}, Count: 3, UpdatedAt: t0},
 	}
-	got := RelevantLessons(ls, []string{"api/a.go"}, []string{"A-api", ""}, 10)
+	got := RelevantLessons(ls, []string{"api/a.go"}, []string{"A-api", ""}, 10, time.Time{})
 	var ids []string
 	for _, l := range got {
 		ids = append(ids, l.ID)
@@ -244,10 +244,10 @@ func TestRelevantLessonsAndState(t *testing.T) {
 	if strings.Join(ids, ",") != "L-a,L-b,L-e,L-c" {
 		t.Fatalf("order %v", ids)
 	}
-	if len(RelevantLessons(ls, []string{"api/a.go"}, nil, 1)) != 1 || RelevantLessons(ls, nil, nil, 0) != nil {
+	if len(RelevantLessons(ls, []string{"api/a.go"}, nil, 1, time.Time{})) != 1 || RelevantLessons(ls, nil, nil, 0, time.Time{}) != nil {
 		t.Fatal("limits")
 	}
-	tie := RelevantLessons([]*Lesson{{ID: "L-y", Areas: []string{"x"}, UpdatedAt: t0}, {ID: "L-x", Areas: []string{"x"}, UpdatedAt: t0}}, nil, []string{"x"}, 5)
+	tie := RelevantLessons([]*Lesson{{ID: "L-y", Areas: []string{"x"}, UpdatedAt: t0}, {ID: "L-x", Areas: []string{"x"}, UpdatedAt: t0}}, nil, []string{"x"}, 5, time.Time{})
 	if tie[0].ID != "L-x" {
 		t.Fatal("tie by id")
 	}

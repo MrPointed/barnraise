@@ -186,6 +186,9 @@ const (
 	// BarnraiseServiceJournalProcedure is the fully-qualified name of the BarnraiseService's Journal
 	// RPC.
 	BarnraiseServiceJournalProcedure = "/barnraise.v1.BarnraiseService/Journal"
+	// BarnraiseServiceRecordNoteProcedure is the fully-qualified name of the BarnraiseService's
+	// RecordNote RPC.
+	BarnraiseServiceRecordNoteProcedure = "/barnraise.v1.BarnraiseService/RecordNote"
 	// BarnraiseServiceReportViolationProcedure is the fully-qualified name of the BarnraiseService's
 	// ReportViolation RPC.
 	BarnraiseServiceReportViolationProcedure = "/barnraise.v1.BarnraiseService/ReportViolation"
@@ -376,6 +379,9 @@ type BarnraiseServiceClient interface {
 	SendMessage(context.Context, *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.MessageResponse], error)
 	Inbox(context.Context, *connect.Request[v1.InboxRequest]) (*connect.Response[v1.InboxResponse], error)
 	Journal(context.Context, *connect.Request[v1.JournalRequest]) (*connect.Response[v1.Empty], error)
+	// RecordNote keeps a note an agent proposes for the project's memory; it
+	// is written to .barnraise/memories when the item lands.
+	RecordNote(context.Context, *connect.Request[v1.RecordNoteRequest]) (*connect.Response[v1.ItemResponse], error)
 	ReportViolation(context.Context, *connect.Request[v1.PolicyViolationRequest]) (*connect.Response[v1.Empty], error)
 	// Knowledge
 	Context(context.Context, *connect.Request[v1.ContextRequest]) (*connect.Response[v1.ContextResponse], error)
@@ -765,6 +771,12 @@ func NewBarnraiseServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(barnraiseServiceMethods.ByName("Journal")),
 			connect.WithClientOptions(opts...),
 		),
+		recordNote: connect.NewClient[v1.RecordNoteRequest, v1.ItemResponse](
+			httpClient,
+			baseURL+BarnraiseServiceRecordNoteProcedure,
+			connect.WithSchema(barnraiseServiceMethods.ByName("RecordNote")),
+			connect.WithClientOptions(opts...),
+		),
 		reportViolation: connect.NewClient[v1.PolicyViolationRequest, v1.Empty](
 			httpClient,
 			baseURL+BarnraiseServiceReportViolationProcedure,
@@ -1037,6 +1049,7 @@ type barnraiseServiceClient struct {
 	sendMessage         *connect.Client[v1.SendMessageRequest, v1.MessageResponse]
 	inbox               *connect.Client[v1.InboxRequest, v1.InboxResponse]
 	journal             *connect.Client[v1.JournalRequest, v1.Empty]
+	recordNote          *connect.Client[v1.RecordNoteRequest, v1.ItemResponse]
 	reportViolation     *connect.Client[v1.PolicyViolationRequest, v1.Empty]
 	context             *connect.Client[v1.ContextRequest, v1.ContextResponse]
 	find                *connect.Client[v1.FindRequest, v1.FindResponse]
@@ -1330,6 +1343,11 @@ func (c *barnraiseServiceClient) Journal(ctx context.Context, req *connect.Reque
 	return c.journal.CallUnary(ctx, req)
 }
 
+// RecordNote calls barnraise.v1.BarnraiseService.RecordNote.
+func (c *barnraiseServiceClient) RecordNote(ctx context.Context, req *connect.Request[v1.RecordNoteRequest]) (*connect.Response[v1.ItemResponse], error) {
+	return c.recordNote.CallUnary(ctx, req)
+}
+
 // ReportViolation calls barnraise.v1.BarnraiseService.ReportViolation.
 func (c *barnraiseServiceClient) ReportViolation(ctx context.Context, req *connect.Request[v1.PolicyViolationRequest]) (*connect.Response[v1.Empty], error) {
 	return c.reportViolation.CallUnary(ctx, req)
@@ -1595,6 +1613,9 @@ type BarnraiseServiceHandler interface {
 	SendMessage(context.Context, *connect.Request[v1.SendMessageRequest]) (*connect.Response[v1.MessageResponse], error)
 	Inbox(context.Context, *connect.Request[v1.InboxRequest]) (*connect.Response[v1.InboxResponse], error)
 	Journal(context.Context, *connect.Request[v1.JournalRequest]) (*connect.Response[v1.Empty], error)
+	// RecordNote keeps a note an agent proposes for the project's memory; it
+	// is written to .barnraise/memories when the item lands.
+	RecordNote(context.Context, *connect.Request[v1.RecordNoteRequest]) (*connect.Response[v1.ItemResponse], error)
 	ReportViolation(context.Context, *connect.Request[v1.PolicyViolationRequest]) (*connect.Response[v1.Empty], error)
 	// Knowledge
 	Context(context.Context, *connect.Request[v1.ContextRequest]) (*connect.Response[v1.ContextResponse], error)
@@ -1980,6 +2001,12 @@ func NewBarnraiseServiceHandler(svc BarnraiseServiceHandler, opts ...connect.Han
 		connect.WithSchema(barnraiseServiceMethods.ByName("Journal")),
 		connect.WithHandlerOptions(opts...),
 	)
+	barnraiseServiceRecordNoteHandler := connect.NewUnaryHandler(
+		BarnraiseServiceRecordNoteProcedure,
+		svc.RecordNote,
+		connect.WithSchema(barnraiseServiceMethods.ByName("RecordNote")),
+		connect.WithHandlerOptions(opts...),
+	)
 	barnraiseServiceReportViolationHandler := connect.NewUnaryHandler(
 		BarnraiseServiceReportViolationProcedure,
 		svc.ReportViolation,
@@ -2300,6 +2327,8 @@ func NewBarnraiseServiceHandler(svc BarnraiseServiceHandler, opts ...connect.Han
 			barnraiseServiceInboxHandler.ServeHTTP(w, r)
 		case BarnraiseServiceJournalProcedure:
 			barnraiseServiceJournalHandler.ServeHTTP(w, r)
+		case BarnraiseServiceRecordNoteProcedure:
+			barnraiseServiceRecordNoteHandler.ServeHTTP(w, r)
 		case BarnraiseServiceReportViolationProcedure:
 			barnraiseServiceReportViolationHandler.ServeHTTP(w, r)
 		case BarnraiseServiceContextProcedure:
@@ -2583,6 +2612,10 @@ func (UnimplementedBarnraiseServiceHandler) Inbox(context.Context, *connect.Requ
 
 func (UnimplementedBarnraiseServiceHandler) Journal(context.Context, *connect.Request[v1.JournalRequest]) (*connect.Response[v1.Empty], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("barnraise.v1.BarnraiseService.Journal is not implemented"))
+}
+
+func (UnimplementedBarnraiseServiceHandler) RecordNote(context.Context, *connect.Request[v1.RecordNoteRequest]) (*connect.Response[v1.ItemResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("barnraise.v1.BarnraiseService.RecordNote is not implemented"))
 }
 
 func (UnimplementedBarnraiseServiceHandler) ReportViolation(context.Context, *connect.Request[v1.PolicyViolationRequest]) (*connect.Response[v1.Empty], error) {

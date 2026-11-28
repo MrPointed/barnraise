@@ -54,6 +54,7 @@ var sessionProcedures = map[string]procRule{
 	"Propose":         {scope: ScopePropose},
 	"AddTweak":        {scope: ScopeTweak},
 	"Journal":         {scope: ScopeJournal},
+	"RecordNote":      {scope: ScopeJournal, bound: true},
 	"Inbox":           {bound: true},
 	"ReportViolation": {bound: true},
 	"ReportUsage":     {}, // the service accepts only the session's own account

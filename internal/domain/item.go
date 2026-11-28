@@ -136,7 +136,10 @@ type Item struct {
 	// Unlocked are existing files the policy locks (tests, references, check
 	// scripts) that the owner, or the autopilot for the owner, let this item
 	// change.
-	Unlocked   []string       `json:"unlocked,omitempty"`
+	Unlocked []string `json:"unlocked,omitempty"`
+	// Notes are the notes its agents proposed for the project's memory; they
+	// land in .barnraise/memories with its work (note.go).
+	Notes      []NoteProposal `json:"notes,omitempty"`
 	Deps       []string       `json:"deps,omitempty"`
 	Tweaks     []string       `json:"tweaks,omitempty"`
 	Checklist  []string       `json:"checklist,omitempty"`
@@ -334,6 +337,7 @@ func (it *Item) Clone() *Item {
 	c.Rework = append([]ReworkRecord(nil), it.Rework...)
 	c.PastRework = append([]ReworkRecord(nil), it.PastRework...)
 	c.FilesTouched = append([]string(nil), it.FilesTouched...)
+	c.Notes = append([]NoteProposal(nil), it.Notes...)
 	c.Anchors.Files = append([]string(nil), it.Anchors.Files...)
 	c.Anchors.Symbols = append([]string(nil), it.Anchors.Symbols...)
 	c.Anchors.Areas = append([]string(nil), it.Anchors.Areas...)

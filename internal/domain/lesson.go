@@ -104,6 +104,33 @@ func DistillLesson(it *Item, rr ReworkRecord, fixFiles, checks []string, now tim
 	return l
 }
 
+// environmentRe matches rework reasons that are about the machine, the
+// accounts or the network rather than the work: nothing the next agent
+// can do better in the code.
+var environmentRe = regexp.MustCompile(`(?i)permission denied|permiss[ãa]o negada|operation not permitted|mktemp|no space left|disk full|` +
+	`directory nonexistent|could not create directory|cannot create|read-only file system|context (canceled|deadline exceeded)|` +
+	`no display|xvfb|virtual display|out of limits|rate.?limit|usage limit|account|lease lost|connection (refused|reset)|` +
+	`network is unreachable|dial tcp|i/o timeout|no such host|temporary failure in name resolution|session (ended|was stopped)|killed|signal: `)
+
+// LessonWorthy reports whether a rework round can teach the next agent
+// something about the work: not a conflict the merge queue met while
+// rebasing (mechanical, it says nothing about how to work), and not a
+// failure of the machine, the accounts or the network.
+func LessonWorthy(step, reason string) bool {
+	st := strings.ToLower(step)
+	if st == "integrate" || strings.Contains(st, "merge") {
+		return false
+	}
+	return !environmentRe.MatchString(reason)
+}
+
+// Worthy is LessonWorthy for a lesson already learned.
+func (l *Lesson) Worthy() bool { return LessonWorthy(l.Step, l.Reason) }
+
+// lessonStaleAfter: a lesson taught once or twice and not seen again for
+// this long no longer goes to prompts; the code it was about has moved on.
+const lessonStaleAfter = 30 * 24 * time.Hour
+
 // Render is the lesson as one line for a prompt.
 func (l *Lesson) Render() string {
 	var b strings.Builder
@@ -121,8 +148,8 @@ func (l *Lesson) Render() string {
 	}
 	if len(l.Files) > 0 {
 		shown := l.Files
-		if len(shown) > 4 {
-			shown = shown[:4]
+		if len(shown) > 3 {
+			shown = shown[:3]
 		}
 		fmt.Fprintf(&b, " The fix changed %s", strings.Join(shown, ", "))
 		if n := len(l.Files) - len(shown); n > 0 {
@@ -266,15 +293,20 @@ func dirsOf(files []string) []string {
 // RelevantLessons picks the lessons that concern an item: the files it
 // touches or is anchored to, their folders and its areas. The most relevant
 // first, at most limit; lessons that concern none of it are left out.
-func RelevantLessons(lessons []*Lesson, files, areas []string, limit int) []*Lesson {
+//
+// A lesson that cannot teach anything about the work (LessonWorthy) is never
+// picked, and with a non-zero now neither is one taught fewer than three
+// times and not seen for lessonStaleAfter. The area "general" says nothing
+// about where an item works, so it matches nothing.
+func RelevantLessons(lessons []*Lesson, files, areas []string, limit int, now time.Time) []*Lesson {
 	if limit <= 0 {
 		return nil
 	}
 	dirs := dirsOf(files)
 	var areaNames []string
 	for _, a := range areas {
-		if a != "" {
-			areaNames = append(areaNames, AreaName(a))
+		if a = AreaName(a); a != "" && a != "general" {
+			areaNames = append(areaNames, a)
 		}
 	}
 	type scored struct {
@@ -283,6 +315,9 @@ func RelevantLessons(lessons []*Lesson, files, areas []string, limit int) []*Les
 	}
 	var out []scored
 	for _, l := range lessons {
+		if !l.Worthy() || (!now.IsZero() && l.Count < 3 && now.Sub(l.UpdatedAt) > lessonStaleAfter) {
+			continue
+		}
 		score := 0
 		for _, f := range l.Files {
 			if contains(files, f) {

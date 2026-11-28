@@ -275,6 +275,21 @@ func (r *Repo) RestorePaths(ctx context.Context, dir, rev string, paths ...strin
 	return nil
 }
 
+// ListFiles lists the files under dir at rev (recursively).
+func (r *Repo) ListFiles(ctx context.Context, rev, dir string) ([]string, error) {
+	out, err := r.git(ctx, "", "ls-tree", "-r", "--name-only", rev, "--", dir)
+	if err != nil {
+		return nil, err
+	}
+	var files []string
+	for line := range strings.SplitSeq(strings.TrimSpace(out), "\n") {
+		if line = strings.TrimSpace(line); line != "" {
+			files = append(files, line)
+		}
+	}
+	return files, nil
+}
+
 // CommitTime is when rev was committed.
 func (r *Repo) CommitTime(ctx context.Context, rev string) (time.Time, error) {
 	out, err := r.git(ctx, "", "log", "-1", "--format=%ct", rev)

@@ -36,11 +36,11 @@ type Runtime struct {
 	// standby: the owner's switch for this machine. While it is on, the
 	// runtime starts nothing here (no agent, no driver step, no merge), in
 	// any project; standbyWhy is the owner's note.
-	standby    bool
+	standby bool
 	// standbyProjects: the owner's switch for some projects on this
 	// machine only (project -> why); the machine works on the others.
 	standbyProjects map[string]string
-	standbyWhy string
+	standbyWhy      string
 	// SessionTimeout bounds one step session.
 	SessionTimeout time.Duration
 	// MaxSessions caps concurrent sessions on this machine (0 = machine slots).
