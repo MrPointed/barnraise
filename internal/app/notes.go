@@ -166,7 +166,7 @@ func (s *Service) notesPrompt(ctx context.Context, p *Project, it *domain.Item, 
 	}
 	snap := p.Snapshot()
 	now := s.d.Clock.Now()
-	q := domain.NoteQuery{Files: domain.Dedupe(files), Areas: areas, Text: text, Now: now, Limit: notesInPrompt, Stats: snap.NoteStats}
+	q := domain.NoteQuery{Files: domain.Dedupe(files), Areas: areas, Text: text, Now: now, Limit: notesInPrompt, Stats: snap.NoteStats, Step: step}
 	if fg := s.fileGraph(p); fg != nil {
 		q.Neighbors = func(f string) []string { return fg.FileNeighbors(f, 8) }
 	}
@@ -200,7 +200,7 @@ func (s *Service) notesPrompt(ctx context.Context, p *Project, it *domain.Item, 
 		}
 		b.WriteString(entry)
 	}
-	b.WriteString("Before you deliver, rate each of these notes once with rate_notes: useful if it changed what you did or saved you a step, not useful if it was irrelevant, wrong or already known. Unrated notes count as not needed.\n")
+	b.WriteString("Before you deliver, rate each of these notes once with rate_notes: useful if it changed what you did or saved you a step; not useful if this step did not need it; wrong only if it is wrong or outdated.\n")
 	b.WriteString("If one is wrong or outdated, say so in your delivery's concerns; if you learn something the next agent on these files would need, record it with the note tool.\n")
 	return b.String()
 }
@@ -359,6 +359,7 @@ func (s *Service) fileGraph(p *Project) domain.FileGraph {
 type NoteVerdict struct {
 	NoteID string `json:"note_id"`
 	Useful bool   `json:"useful"`
+	Wrong  bool   `json:"wrong,omitempty"`
 	Why    string `json:"why,omitempty"`
 }
 
@@ -389,7 +390,7 @@ func (s *Service) RateNotes(ctx context.Context, project string, a Actor, itemID
 	for _, v := range verdicts {
 		note := domain.NormalizeNoteID(v.NoteID)
 		snap := p.Snapshot()
-		_, hit, ok := snap.LastGiven(id, agent, note)
+		given, hit, ok := snap.LastGiven(id, agent, note)
 		if !ok {
 			unknown = append(unknown, note)
 			continue
@@ -397,8 +398,8 @@ func (s *Service) RateNotes(ctx context.Context, project string, a Actor, itemID
 		if hit.Rating != "" {
 			continue
 		}
-		r := &domain.NoteRating{NoteID: note, ItemID: id, Agent: def(agent, actorName(a)), Useful: v.Useful, Why: truncate(domain.SanitizeExternal(strings.TrimSpace(v.Why)), 300),
-			Via: hit.Via(), At: s.d.Clock.Now().UTC()}
+		r := &domain.NoteRating{NoteID: note, ItemID: id, Agent: def(agent, actorName(a)), Useful: v.Useful, Wrong: !v.Useful && v.Wrong, Why: truncate(domain.SanitizeExternal(strings.TrimSpace(v.Why)), 300),
+			Via: hit.Via(), Step: given.Step, At: s.d.Clock.Now().UTC()}
 		if _, err := s.emit(ctx, p, domain.EvKnowledgeRated, id, actorName(a), domain.Payload{Knowledge: &domain.KnowledgeEvent{Rating: r}}); err != nil {
 			return n, err
 		}
@@ -466,6 +467,17 @@ type KnowledgeNote struct {
 	RetiredWhy string    `json:"retired_why,omitempty"`
 	// Paths is the net usefulness through each path step.
 	Paths map[string]int `json:"paths,omitempty"`
+	// Wrong counts ratings that found it wrong; Steps is its use by step
+	// (Muted: that step no longer gets it); Reasons are the latest whys.
+	Wrong   int                    `json:"wrong"`
+	Steps   map[string]StepUseView `json:"steps,omitempty"`
+	Reasons []string               `json:"reasons,omitempty"`
+}
+
+// StepUseView is a note's use in one step, as the panel shows it.
+type StepUseView struct {
+	domain.StepUse
+	Muted bool `json:"muted"`
 }
 
 // KnowledgeView is the project's memory and how it is used.
@@ -502,6 +514,13 @@ func (s *Service) Knowledge(ctx context.Context, project string, a Actor, itemID
 				}
 				if st := snap.NoteStats[n.ID]; st != nil {
 					kn.Considered, kn.Picked, kn.Useful, kn.Unhelpful, kn.LastPicked, kn.Paths = st.Considered, st.Picked, st.Useful, st.Unhelpful, st.LastPicked, st.Paths
+					kn.Wrong, kn.Reasons = st.Wrong, st.Reasons
+					for step, u := range st.Steps {
+						if kn.Steps == nil {
+							kn.Steps = map[string]StepUseView{}
+						}
+						kn.Steps[step] = StepUseView{StepUse: *u, Muted: st.MutedFor(step)}
+					}
 					switch {
 					case st.Retired:
 						kn.Status, kn.RetiredWhy = "retired", st.RetiredWhy

@@ -41,7 +41,8 @@ type NoteHit struct {
 	// "note:M-3", "area:lodge", ending at the note.
 	Path   []string `json:"path"`
 	Picked bool     `json:"picked"`
-	// Rating is the agent's verdict once given: useful, unhelpful, or "".
+	// Rating is the agent's verdict once given: useful, unhelpful (not
+	// needed this time), wrong, or "".
 	Rating string `json:"rating,omitempty"`
 }
 
@@ -68,22 +69,29 @@ type Retrieval struct {
 
 // NoteRating is an agent's verdict on a note it was given.
 type NoteRating struct {
-	NoteID string    `json:"note_id"`
-	ItemID string    `json:"item_id"`
-	Agent  string    `json:"agent"`
-	Useful bool      `json:"useful"`
-	Why    string    `json:"why,omitempty"`
-	Via    string    `json:"via,omitempty"` // the path step that reached it
-	At     time.Time `json:"at"`
+	NoteID string `json:"note_id"`
+	ItemID string `json:"item_id"`
+	Agent  string `json:"agent"`
+	Useful bool   `json:"useful"`
+	// Wrong: not just unneeded this time, but wrong or outdated.
+	Wrong bool   `json:"wrong,omitempty"`
+	Why   string `json:"why,omitempty"`
+	Via   string `json:"via,omitempty"` // the path step that reached it
+	// Step is the item's step whose prompt gave it.
+	Step string    `json:"step,omitempty"`
+	At   time.Time `json:"at"`
 }
 
 // NoteStat is a note's standing from its use.
 type NoteStat struct {
-	ID         string    `json:"id"`
-	Considered int       `json:"considered"`
-	Picked     int       `json:"picked"`
-	Useful     int       `json:"useful"`
-	Unhelpful  int       `json:"unhelpful"`
+	ID         string `json:"id"`
+	Considered int    `json:"considered"`
+	Picked     int    `json:"picked"`
+	Useful     int    `json:"useful"`
+	Unhelpful  int    `json:"unhelpful"` // not needed by the step that got it
+	Wrong      int    `json:"wrong,omitempty"`
+	// WrongItems are the items whose agents found it wrong.
+	WrongItems []string  `json:"wrong_items,omitempty"`
 	LastPicked time.Time `json:"last_picked,omitzero"`
 	LastUseful time.Time `json:"last_useful,omitzero"`
 	Retired    bool      `json:"retired,omitempty"`
@@ -94,19 +102,37 @@ type NoteStat struct {
 	// Paths is the net usefulness of the note through each path step
 	// ("neighbor:b.gd" -> -2).
 	Paths map[string]int `json:"paths,omitempty"`
+	// Steps is how the note did by the item's step that got it: a note can
+	// serve whoever implements and not whoever reviews.
+	Steps map[string]*StepUse `json:"steps,omitempty"`
+	// Reasons are the latest whys agents gave when it did not help.
+	Reasons []string `json:"reasons,omitempty"`
 }
 
 // Net is useful minus unhelpful ratings.
+//
+// A step that did not need a note says little about it (the note may well
+// be right, only not for that step): three of those weigh one useful. A
+// note found wrong weighs twice.
 func (s *NoteStat) Net() int {
 	if s == nil {
 		return 0
 	}
-	return s.Useful - s.Unhelpful
+	return s.Useful - s.Unhelpful/3 - 2*s.Wrong
 }
 
 // Clone copies a stat.
 func (s *NoteStat) Clone() *NoteStat {
 	c := *s
+	c.WrongItems = append([]string(nil), s.WrongItems...)
+	c.Reasons = append([]string(nil), s.Reasons...)
+	if s.Steps != nil {
+		c.Steps = make(map[string]*StepUse, len(s.Steps))
+		for k, v := range s.Steps {
+			u := *v
+			c.Steps[k] = &u
+		}
+	}
 	if s.Paths != nil {
 		c.Paths = make(map[string]int, len(s.Paths))
 		for k, v := range s.Paths {
@@ -115,6 +141,29 @@ func (s *NoteStat) Clone() *NoteStat {
 	}
 	return &c
 }
+
+// StepUse is how a note did in one step.
+type StepUse struct {
+	Useful    int `json:"useful"`
+	NotNeeded int `json:"not_needed"`
+	Wrong     int `json:"wrong"`
+}
+
+// stepMuteAfter: a step that did not need a note this many times, and never
+// found it useful, no longer gets it; the other steps still do.
+const stepMuteAfter = 3
+
+// MutedFor reports whether a step no longer gets the note.
+func (s *NoteStat) MutedFor(step string) bool {
+	if s == nil || step == "" {
+		return false
+	}
+	u := s.Steps[step]
+	return u != nil && u.Useful == 0 && u.NotNeeded+u.Wrong >= stepMuteAfter
+}
+
+// reasonsKept bounds the whys kept per note.
+const reasonsKept = 6
 
 // KnowledgeEvent is the payload of the knowledge events.
 type KnowledgeEvent struct {
@@ -165,14 +214,45 @@ func (s *State) applyKnowledge(typ string, k *KnowledgeEvent) {
 		}
 		st := s.noteStat(r.NoteID)
 		delta := -1
-		if r.Useful {
+		switch {
+		case r.Useful:
 			st.Useful++
-			delta = 1
+			delta = 2
 			if r.At.After(st.LastUseful) {
 				st.LastUseful = r.At
 			}
-		} else {
+		case r.Wrong:
+			st.Wrong++
+			delta = -2
+			if r.ItemID != "" && !contains(st.WrongItems, r.ItemID) {
+				st.WrongItems = append(st.WrongItems, r.ItemID)
+			}
+		default:
 			st.Unhelpful++
+		}
+		if r.Step != "" {
+			if st.Steps == nil {
+				st.Steps = map[string]*StepUse{}
+			}
+			u := st.Steps[r.Step]
+			if u == nil {
+				u = &StepUse{}
+				st.Steps[r.Step] = u
+			}
+			switch {
+			case r.Useful:
+				u.Useful++
+			case r.Wrong:
+				u.Wrong++
+			default:
+				u.NotNeeded++
+			}
+		}
+		if !r.Useful && strings.TrimSpace(r.Why) != "" {
+			st.Reasons = append(st.Reasons, strings.TrimSpace(r.Why))
+			if len(st.Reasons) > reasonsKept {
+				st.Reasons = st.Reasons[len(st.Reasons)-reasonsKept:]
+			}
 		}
 		if r.Via != "" {
 			if st.Paths == nil {
@@ -188,7 +268,14 @@ func (s *State) applyKnowledge(typ string, k *KnowledgeEvent) {
 			}
 			for j := range ret.Hits {
 				if ret.Hits[j].ID == r.NoteID && ret.Hits[j].Picked {
-					ret.Hits[j].Rating = map[bool]string{true: "useful", false: "unhelpful"}[r.Useful]
+					switch {
+					case r.Useful:
+						ret.Hits[j].Rating = "useful"
+					case r.Wrong:
+						ret.Hits[j].Rating = "wrong"
+					default:
+						ret.Hits[j].Rating = "unhelpful"
+					}
 					return
 				}
 			}
@@ -224,8 +311,14 @@ func (s *State) LastGiven(itemID, agent, noteID string) (Retrieval, NoteHit, boo
 // given for long. How often a note was given proves nothing: a prompt is
 // built again for every session, and a session that never gets to rate
 // says nothing about the note.
+//
+// There is a margin: one or two steps that did not need a note do not take
+// it away. It retires when agents of two different items found it wrong
+// (and more found it wrong than useful), or when ten steps did not need it
+// and none found it useful.
 const (
-	retireUnhelpfulMin = 3
+	retireWrongItems   = 2
+	retireNotNeededMin = 10
 	retireUnusedAfter  = 45 * 24 * time.Hour
 )
 
@@ -234,8 +327,11 @@ func RetireReason(n *Note, st *NoteStat, now time.Time) string {
 	if st != nil && st.Retired {
 		return ""
 	}
-	if st != nil && st.Unhelpful >= retireUnhelpfulMin && st.Unhelpful > 2*st.Useful {
-		return "agents found it unhelpful"
+	if st != nil && len(st.WrongItems) >= retireWrongItems && st.Wrong > st.Useful {
+		return "agents found it wrong or outdated"
+	}
+	if st != nil && st.Unhelpful >= retireNotNeededMin && st.Useful == 0 {
+		return "ten steps did not need it, none found it useful"
 	}
 	last := n.Updated
 	if st != nil && st.LastPicked.After(last) {

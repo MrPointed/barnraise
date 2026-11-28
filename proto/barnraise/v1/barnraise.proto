@@ -778,6 +778,8 @@ message NoteVerdict {
   string note_id = 1;
   bool useful = 2;
   string why = 3;
+  // Not useful because it is wrong or outdated, not just unneeded this time.
+  bool wrong = 4;
 }
 
 message RateNotesRequest {

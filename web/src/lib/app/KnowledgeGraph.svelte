@@ -100,7 +100,7 @@
 		if (kind === 'neighbor' || kind === 'file') return 'file:' + name;
 		return kind + ':' + name;
 	};
-	const toneOf = (h: NoteHit): VLink['tone'] => (h.rating === 'useful' ? 'useful' : h.rating === 'unhelpful' ? 'unhelpful' : h.picked ? 'given' : 'considered');
+	const toneOf = (h: NoteHit): VLink['tone'] => (h.rating === 'useful' ? 'useful' : h.rating === 'wrong' ? 'unhelpful' : h.rating === 'unhelpful' ? 'considered' : h.picked ? 'given' : 'considered');
 
 	const graph = $derived.by(() => {
 		const nodes = new Map<string, VNode>();
@@ -303,6 +303,26 @@
 					{#if n.status !== 'active'}
 						<Button size="sm" variant="outline" class="mt-2" onclick={async () => { await restoreNote(project, n.id); load(); }}>{t('knRestore')}</Button>
 					{/if}
+					{#if n.picked >= 4 && n.useful * 3 < n.picked}
+						<p class="mt-3 rounded-md border border-st-needs/40 bg-st-needs/5 p-2 text-xs">{t('knDiagMuchLittle', n.picked, n.useful)}</p>
+					{/if}
+					{#if n.steps && Object.keys(n.steps).length}
+						<div class="mt-3 text-xs font-medium">{t('knBySteps')}</div>
+						<ul class="mt-1 space-y-0.5 text-xs">
+							{#each Object.entries(n.steps) as [step, u] (step)}
+								<li class="flex justify-between gap-2">
+									<span>{step}{#if u.muted} · <span class="text-st-needs">{t('knMuted')}</span>{/if}</span>
+									<span class="num"><span class="text-emerald-600">+{u.useful}</span> <span class="text-muted-foreground">·{u.not_needed}</span>{#if u.wrong} <span class="text-rose-600">✗{u.wrong}</span>{/if}</span>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+					{#if n.reasons?.length}
+						<div class="mt-3 text-xs font-medium">{t('knReasons')}</div>
+						<ul class="mt-1 list-disc space-y-0.5 pl-4 text-xs text-muted-foreground">
+							{#each n.reasons.slice().reverse() as r, i (i)}<li>{r}</li>{/each}
+						</ul>
+					{/if}
 					{#if n.paths && Object.keys(n.paths).length}
 						<div class="mt-3 text-xs font-medium">{t('knPaths')}</div>
 						<ul class="mt-1 space-y-0.5 text-xs">
@@ -346,7 +366,7 @@
 								<Badge variant="outline">{t('knGivenN', given.length)}</Badge>
 								<span class="text-muted-foreground">{t('knConsideredN', r.hits.length)}</span>
 								{#each given as h (h.id)}
-									{#if h.rating === 'useful'}<CheckIcon class="size-3.5 text-emerald-500" />{:else if h.rating === 'unhelpful'}<XIcon class="size-3.5 text-rose-500" />{:else}<MinusIcon class="size-3.5 text-muted-foreground" />{/if}
+									{#if h.rating === 'useful'}<CheckIcon class="size-3.5 text-emerald-500" />{:else if h.rating === 'wrong'}<XIcon class="size-3.5 text-rose-500" />{:else if h.rating === 'unhelpful'}<XIcon class="size-3.5 text-muted-foreground" />{:else}<MinusIcon class="size-3.5 text-muted-foreground" />{/if}
 								{/each}
 							</span>
 						</button>
@@ -400,7 +420,7 @@
 					<span class="ml-auto flex shrink-0 items-center gap-2">
 						<span class="text-muted-foreground" title="graph · lexical · linked">{n.hit.score.toFixed(2)}</span>
 						{#if n.hit.picked}<Badge variant="outline">{t('knGivenBadge')}</Badge>{:else}<span class="text-muted-foreground">{t('knCut')}</span>{/if}
-						{#if n.hit.rating === 'useful'}<CheckIcon class="size-3.5 text-emerald-500" />{:else if n.hit.rating === 'unhelpful'}<XIcon class="size-3.5 text-rose-500" />{:else if n.hit.picked}<MinusIcon class="size-3.5 text-muted-foreground" />{/if}
+						{#if n.hit.rating === 'useful'}<CheckIcon class="size-3.5 text-emerald-500" />{:else if n.hit.rating === 'wrong'}<XIcon class="size-3.5 text-rose-500" />{:else if n.hit.rating === 'unhelpful'}<XIcon class="size-3.5 text-muted-foreground" />{:else if n.hit.picked}<MinusIcon class="size-3.5 text-muted-foreground" />{/if}
 					</span>
 				{/if}
 			{:else}

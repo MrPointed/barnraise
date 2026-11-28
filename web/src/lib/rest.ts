@@ -175,6 +175,9 @@ export type KnowledgeNote = {
 	last_picked?: string;
 	retired_why?: string;
 	paths?: Record<string, number>;
+	wrong?: number;
+	steps?: Record<string, { useful: number; not_needed: number; wrong: number; muted: boolean }>;
+	reasons?: string[];
 };
 export type NoteHit = {
 	id: string;
@@ -186,7 +189,7 @@ export type NoteHit = {
 	area?: boolean;
 	path: string[];
 	picked: boolean;
-	rating?: 'useful' | 'unhelpful';
+	rating?: 'useful' | 'unhelpful' | 'wrong';
 };
 export type Retrieval = {
 	id: string;

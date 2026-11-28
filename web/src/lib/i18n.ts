@@ -4,6 +4,10 @@
 type Dict = Record<string, any>;
 
 const en: Dict = {
+  knDiagMuchLittle: 'Given {0} times, useful {1}: it is likely reaching the wrong steps or files. The steps that never need it stop getting it, and the paths that lead to it in vain weigh less.',
+  knBySteps: 'By step',
+  knMuted: 'no longer given here',
+  knReasons: 'What agents said',
   knRestore: 'Bring it back',
   tabKnowledge: 'Knowledge',
   knItemEmpty: 'No step of this item consulted the memory yet: it happens when its files have notes.',
@@ -298,6 +302,10 @@ const en: Dict = {
 };
 
 const pt: Dict = {
+  knDiagMuchLittle: 'Entregue {0} vezes, útil {1}: provavelmente chega às etapas ou arquivos errados. As etapas que nunca precisam dela deixam de recebê-la, e os caminhos que levam a ela à toa perdem peso.',
+  knBySteps: 'Por etapa',
+  knMuted: 'não recebe mais aqui',
+  knReasons: 'O que os agentes disseram',
   knRestore: 'Reativar',
   tabKnowledge: 'Conhecimento',
   knItemEmpty: 'Nenhum passo deste item consultou a memória ainda: isso acontece quando os arquivos dele têm notas.',

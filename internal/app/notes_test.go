@@ -143,7 +143,7 @@ func TestNotesLandWithTheWorkAndReachTheNextAgent(t *testing.T) {
 		t.Fatalf("rated, the delivery goes: %v", err)
 	}
 	st := e.p.Snapshot().NoteStats[newID]
-	if st == nil || st.Useful != 1 || st.Picked != 1 || st.Paths["file:a.go"] != 1 {
+	if st == nil || st.Useful != 1 || st.Picked != 1 || st.Paths["file:a.go"] != 2 {
 		t.Fatalf("stat %+v", st)
 	}
 	if got := e.p.Snapshot().RetrievalsOf(next.ID)[0].Hits[0].Rating; got != "useful" {
@@ -153,17 +153,30 @@ func TestNotesLandWithTheWorkAndReachTheNextAgent(t *testing.T) {
 	if err != nil || len(v.Notes) != 2 || len(v.Retrievals) != 1 {
 		t.Fatalf("knowledge view %+v %v", v, err)
 	}
-	// Found unhelpful again and again, it retires and stops being given.
-	for i := range 3 {
-		other := e.create(NewItem{Title: "Again a.go " + string(rune('a'+i)), Kind: "simple", Criteria: crit(ears), Priority: "P1", Anchors: domain.Anchors{Files: []string{"a.go"}}})
+	// Not needed by a few steps, it stays: that weighs little.
+	rate := func(title string, v NoteVerdict) {
+		t.Helper()
+		other := e.create(NewItem{Title: title, Kind: "simple", Criteria: crit(ears), Priority: "P1", Anchors: domain.Anchors{Files: []string{"a.go"}}})
 		e.svc.notesPrompt(e.ctx, e.p, e.item(other.ID), "implementer-m1-1", "implement")
-		if _, err := e.svc.RateNotes(e.ctx, "demo", agent("implementer", other.ID, "implement"), other.ID, []NoteVerdict{{NoteID: newID, Useful: false}}); err != nil {
+		v.NoteID = newID
+		if _, err := e.svc.RateNotes(e.ctx, "demo", agent("implementer", other.ID, "implement"), other.ID, []NoteVerdict{v}); err != nil {
 			t.Fatal(err)
 		}
 	}
+	for i := range 3 {
+		rate("Not needed "+string(rune('a'+i)), NoteVerdict{Useful: false})
+	}
 	e.svc.holdHousekeeping(e.ctx, e.p)
 	e.svc.sweepNotes(e.ctx, e.p, e.clock.Now())
-	if st := e.p.Snapshot().NoteStats[newID]; !st.Retired || st.RetiredWhy != "agents found it unhelpful" {
+	if st := e.p.Snapshot().NoteStats[newID]; st.Retired {
+		t.Fatalf("three steps that did not need it retired it: %+v", st)
+	}
+	// Found wrong by agents of two items, it retires and stops being given.
+	rate("Wrong a", NoteVerdict{Useful: false, Wrong: true})
+	rate("Wrong b", NoteVerdict{Useful: false, Wrong: true})
+	e.clock.Advance(notesSweepEvery + time.Minute)
+	e.svc.sweepNotes(e.ctx, e.p, e.clock.Now())
+	if st := e.p.Snapshot().NoteStats[newID]; !st.Retired || st.RetiredWhy != "agents found it wrong or outdated" {
 		t.Fatalf("stat after the sweep %+v", st)
 	}
 	if prompt := e.svc.notesPrompt(e.ctx, e.p, e.item(next.ID), "", ""); strings.Contains(prompt, newID) {

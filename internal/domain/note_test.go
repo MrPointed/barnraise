@@ -117,3 +117,31 @@ func TestRankNotesFollowsTheCodeGraph(t *testing.T) {
 		t.Fatalf("without the code graph nothing reaches these notes: %v", got)
 	}
 }
+
+// A step that kept not needing a note no longer gets it; the other steps
+// still do.
+func TestANoteStopsGoingToAStepThatNeverNeedsIt(t *testing.T) {
+	now := time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
+	n := &Note{ID: "M-1", Title: "Pixel fonts need two imports", Body: "Import twice.", Files: []string{"a.gd"}, Confirmed: 1, Updated: now}
+	s := &State{}
+	for i := range 3 {
+		s.applyKnowledge(EvKnowledgeRated, &KnowledgeEvent{Rating: &NoteRating{NoteID: "M-1", ItemID: "I-" + string(rune('1'+i)), Step: "review", Why: "the review did not touch fonts", At: now}})
+	}
+	s.applyKnowledge(EvKnowledgeRated, &KnowledgeEvent{Rating: &NoteRating{NoteID: "M-1", ItemID: "I-9", Step: "implement", Useful: true, At: now}})
+	st := s.NoteStats["M-1"]
+	if !st.MutedFor("review") || st.MutedFor("implement") || len(st.Reasons) != 3 {
+		t.Fatalf("stat %+v", st)
+	}
+	q := NoteQuery{Files: []string{"a.gd"}, Now: now, Limit: 4, Stats: s.NoteStats}
+	q.Step = "review"
+	if got := RankNotes([]*Note{n}, q); len(got) != 0 {
+		t.Fatal("the review no longer gets it")
+	}
+	q.Step = "implement"
+	if got := RankNotes([]*Note{n}, q); len(got) != 1 {
+		t.Fatal("the implementer still does")
+	}
+	if RetireReason(n, st, now) != "" {
+		t.Fatal("three steps that did not need it do not retire it")
+	}
+}

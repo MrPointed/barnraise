@@ -37,6 +37,9 @@ type NoteQuery struct {
 	// useful ones weigh more, and a path step that led to unhelpful notes
 	// weighs less.
 	Stats map[string]*NoteStat
+	// Step is the item's step the notes are for: a step that keeps not
+	// needing a note no longer gets it (NoteStat.MutedFor).
+	Step string
 }
 
 const (
@@ -133,7 +136,7 @@ func RankNotesTrace(notes []*Note, q NoteQuery) ([]*Note, []NoteHit, map[string]
 	for _, n := range notes {
 		st := q.Stats[n.ID]
 		restored := st != nil && st.Restored && !st.Retired && strings.EqualFold(n.Status, "retired")
-		if (n.Active(q.Now) || restored) && (st == nil || !st.Retired) {
+		if (n.Active(q.Now) || restored) && (st == nil || !st.Retired) && !st.MutedFor(q.Step) {
 			active = append(active, n)
 		}
 	}

@@ -6571,10 +6571,12 @@ func (x *NoteProposal) GetAreas() []string {
 
 // NoteVerdict is an agent's rating of a note its prompt gave it.
 type NoteVerdict struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	NoteId        string                 `protobuf:"bytes,1,opt,name=note_id,json=noteId,proto3" json:"note_id,omitempty"`
-	Useful        bool                   `protobuf:"varint,2,opt,name=useful,proto3" json:"useful,omitempty"`
-	Why           string                 `protobuf:"bytes,3,opt,name=why,proto3" json:"why,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	NoteId string                 `protobuf:"bytes,1,opt,name=note_id,json=noteId,proto3" json:"note_id,omitempty"`
+	Useful bool                   `protobuf:"varint,2,opt,name=useful,proto3" json:"useful,omitempty"`
+	Why    string                 `protobuf:"bytes,3,opt,name=why,proto3" json:"why,omitempty"`
+	// Not useful because it is wrong or outdated, not just unneeded this time.
+	Wrong         bool `protobuf:"varint,4,opt,name=wrong,proto3" json:"wrong,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6628,6 +6630,13 @@ func (x *NoteVerdict) GetWhy() string {
 		return x.Why
 	}
 	return ""
+}
+
+func (x *NoteVerdict) GetWrong() bool {
+	if x != nil {
+		return x.Wrong
+	}
+	return false
 }
 
 type RateNotesRequest struct {
@@ -15545,11 +15554,12 @@ const file_barnraise_v1_barnraise_proto_rawDesc = "" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x12\n" +
 	"\x04body\x18\x02 \x01(\tR\x04body\x12\x14\n" +
 	"\x05files\x18\x03 \x03(\tR\x05files\x12\x14\n" +
-	"\x05areas\x18\x04 \x03(\tR\x05areas\"P\n" +
+	"\x05areas\x18\x04 \x03(\tR\x05areas\"f\n" +
 	"\vNoteVerdict\x12\x17\n" +
 	"\anote_id\x18\x01 \x01(\tR\x06noteId\x12\x16\n" +
 	"\x06useful\x18\x02 \x01(\bR\x06useful\x12\x10\n" +
-	"\x03why\x18\x03 \x01(\tR\x03why\"|\n" +
+	"\x03why\x18\x03 \x01(\tR\x03why\x12\x14\n" +
+	"\x05wrong\x18\x04 \x01(\bR\x05wrong\"|\n" +
 	"\x10RateNotesRequest\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x17\n" +
 	"\aitem_id\x18\x02 \x01(\tR\x06itemId\x125\n" +

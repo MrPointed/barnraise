@@ -6630,6 +6630,10 @@ components:
         why:
           type: string
           title: why
+        wrong:
+          type: boolean
+          title: wrong
+          description: Not useful because it is wrong or outdated, not just unneeded this time.
       title: NoteVerdict
       additionalProperties: false
       description: NoteVerdict is an agent's rating of a note its prompt gave it.

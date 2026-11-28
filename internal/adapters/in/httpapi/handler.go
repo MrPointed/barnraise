@@ -585,7 +585,7 @@ func (h *Handler) RecordNote(ctx context.Context, r *connect.Request[pb.RecordNo
 func (h *Handler) RateNotes(ctx context.Context, r *connect.Request[pb.RateNotesRequest]) (*connect.Response[pb.RateNotesResponse], error) {
 	var vs []app.NoteVerdict
 	for _, v := range r.Msg.Verdicts {
-		vs = append(vs, app.NoteVerdict{NoteID: v.NoteId, Useful: v.Useful, Why: v.Why})
+		vs = append(vs, app.NoteVerdict{NoteID: v.NoteId, Useful: v.Useful, Wrong: v.Wrong, Why: v.Why})
 	}
 	n, err := h.svc().RateNotes(ctx, r.Msg.Project, actorFrom(ctx), r.Msg.ItemId, vs)
 	if err != nil {

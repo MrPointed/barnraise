@@ -1398,13 +1398,14 @@ func rateNotesTool() *tool {
 	t := &tool{
 		Name: "rate_notes",
 		Description: "Rate the notes from the project's memory that your prompt listed (ids like M-3), once each, before you deliver. useful: it " +
-			"changed what you did or saved you a step. not useful: irrelevant to this step, wrong, outdated or already known. Ratings keep the " +
-			"useful notes coming and retire the rest, so be honest; a short why helps whoever reads the memory.",
+			"changed what you did or saved you a step. not useful: this step did not need it (that weighs little: the note may be right for " +
+			"other steps). wrong: it is wrong or outdated (that takes it out once agents of two items say so). Be honest; a short why helps.",
 		Schema: object(map[string]any{
 			"item_id": str("Item id such as I-42. Defaults to the item of this session."),
 			"ratings": array("One per note given.", object(map[string]any{
 				"note_id": str("The note's id, e.g. M-3."),
 				"useful":  boolean("Whether it helped this step."),
+				"wrong":   boolean("Only with useful false: true when the note is wrong or outdated, not merely unneeded by this step."),
 				"why":     str("Optional, one short sentence."),
 			}, "note_id", "useful")),
 		}, "ratings"),
@@ -1415,6 +1416,7 @@ func rateNotesTool() *tool {
 			Ratings []struct {
 				NoteID string `json:"note_id"`
 				Useful *bool  `json:"useful"`
+				Wrong  bool   `json:"wrong"`
 				Why    string `json:"why"`
 			} `json:"ratings"`
 		}
@@ -1430,7 +1432,7 @@ func rateNotesTool() *tool {
 			if blank(r.NoteID) || r.Useful == nil {
 				return errorResult("every rating needs note_id and useful: true or false")
 			}
-			req.Verdicts = append(req.Verdicts, &pb.NoteVerdict{NoteId: strings.TrimSpace(r.NoteID), Useful: *r.Useful, Why: strings.TrimSpace(r.Why)})
+			req.Verdicts = append(req.Verdicts, &pb.NoteVerdict{NoteId: strings.TrimSpace(r.NoteID), Useful: *r.Useful, Wrong: r.Wrong, Why: strings.TrimSpace(r.Why)})
 		}
 		resp, err := s.api.RateNotes(ctx, connect.NewRequest(req))
 		if err != nil {
