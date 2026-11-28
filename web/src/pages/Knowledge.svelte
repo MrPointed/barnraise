@@ -28,7 +28,8 @@
 	import MinusIcon from '@lucide/svelte/icons/circle-dashed';
 	import BrainIcon from '@lucide/svelte/icons/brain-circuit';
 
-	const project = $derived(session.scope || session.project || session.projects[0] || '');
+	let picked = $state('');
+	const project = $derived(session.scope || picked || session.project || session.projects[0] || '');
 	let view = $state<KnowledgeView | null>(null);
 	let error = $state('');
 	let fresh = $state(''); // the retrieval that just arrived, highlighted for a while
@@ -216,7 +217,15 @@
 </script>
 
 <div class="flex flex-col gap-4">
-	<PageHeader title={t('navKnowledge')} icon={BrainIcon} meta={[project]} subtitle={t('knHelp')} />
+	<PageHeader title={t('navKnowledge')} icon={BrainIcon} meta={[project]} subtitle={t('knHelp')}>
+		{#snippet actions()}
+			{#if !session.scope && session.projects.length > 1}
+				<select class="rounded-md border bg-background px-2 py-1 text-sm" value={project} onchange={(e) => (picked = (e.currentTarget as HTMLSelectElement).value)}>
+					{#each session.projects as p (p)}<option value={p}>{p}</option>{/each}
+				</select>
+			{/if}
+		{/snippet}
+	</PageHeader>
 
 	<div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
 		{#each [[t('knActive'), active], [t('knRetired'), notes.length - active], [t('knRetrievals'), retrievals.length], [t('knUseful'), rated ? usefulRate + '%' : '–']] as [label, value] (label)}
