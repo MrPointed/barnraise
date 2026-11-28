@@ -293,6 +293,38 @@ func TestTrackerImportAndSync(t *testing.T) {
 	}
 }
 
+// The parts of a split issue never carry its title: that is not an edit.
+// Each distinct title of the issue is read once, not on every import.
+func TestSplitIssueTitleIsReadOnce(t *testing.T) {
+	e := newEnv(t, withTracker())
+	a := e.ready("feature", "Spinner (part 1 of #1606)", "")
+	b := e.ready("feature", "Small effects (part 2 of #1606)", "")
+	for _, id := range []string{a.ID, b.ID} {
+		e.mutate(id, func(x *domain.Item) { x.TrackerRef = "gh#1606" })
+	}
+	e.tracker.Items = []ports.TrackerItem{{Ref: "gh#1606", Title: "The spinner and the small effects", URL: "https://x/1606"}}
+	count := func(id string) int { return strings.Count(e.types(id), domain.EvItemUpdated) }
+	before := count(a.ID)
+	for range 3 {
+		if _, err := e.svc.ImportFromTracker(e.ctx, "demo", time.Time{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := count(a.ID) - before; got != 1 {
+		t.Fatalf("three reads of one title record it once, got %d updates", got)
+	}
+	if e.item(a.ID).TrackerTitle != "The spinner and the small effects" || e.item(b.ID).TrackerTitle == "" {
+		t.Fatalf("both parts know the issue's title: %q %q", e.item(a.ID).TrackerTitle, e.item(b.ID).TrackerTitle)
+	}
+	e.tracker.Items[0].Title = "The spinner, the small effects and the haptics"
+	if _, err := e.svc.ImportFromTracker(e.ctx, "demo", time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := count(a.ID) - before; got != 2 {
+		t.Fatalf("an edit is read once more, got %d updates", got)
+	}
+}
+
 // A failed tracker import keeps its window: the issues it could not take
 // come in with the next one, even if nobody touches them in between. Before,
 // the window moved on and they were never imported.

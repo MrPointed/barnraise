@@ -150,6 +150,10 @@ type Item struct {
 	Branch     string         `json:"branch,omitempty"`
 	PR         string         `json:"pr,omitempty"`
 	TrackerRef string         `json:"tracker_ref,omitempty"`
+	// TrackerTitle is the issue's title when Barnraise last read it: an
+	// edit is a title different from this one, not from the item's (the
+	// parts of a split issue never carry its title).
+	TrackerTitle string `json:"tracker_title,omitempty"`
 	// TrackerURL is the entry's web page, when the tracker said it.
 	TrackerURL string `json:"tracker_url,omitempty"`
 	// HeldBy are the people the tracker entry is assigned to: a person took

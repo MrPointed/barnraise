@@ -430,20 +430,19 @@ func (s *Service) ImportFromTracker(ctx context.Context, project string, since t
 		return 0, err
 	}
 	snap := p.Snapshot()
-	byRef := map[string]*domain.Item{}
-	for _, it := range snap.Items {
+	byRef := map[string][]*domain.Item{}
+	for _, it := range snap.ItemList() {
 		if it.TrackerRef != "" {
-			byRef[it.TrackerRef] = it
+			byRef[it.TrackerRef] = append(byRef[it.TrackerRef], it)
 		}
 	}
 	n := 0
 	var failed []error
 	for _, ti := range list {
-		if it, ok := byRef[ti.Ref]; ok {
-			s.noteHolders(ctx, p, it, ti.Assignees)
-			title := domain.SanitizeExternal(ti.Title)
-			if strings.TrimSpace(strings.TrimPrefix(title, "["+it.ID+"]")) != it.Title && !it.Status.Terminal() {
-				s.revalidateAsync(p, domain.Change{Kind: "tracker", Cause: ti.URL, Items: []string{it.ID}, Summary: "title changed in the tracker"})
+		if its, ok := byRef[ti.Ref]; ok {
+			for _, it := range its {
+				s.noteHolders(ctx, p, it, ti.Assignees)
+				s.noteTrackerTitle(ctx, p, it, ti)
 			}
 			continue
 		}
@@ -502,6 +501,28 @@ func (s *Service) SyncAllToTracker(project string) {
 // noteHolders records who the tracker entry of an item is assigned to. A
 // person who assigns the issue to themselves takes the item over: it is not
 // started while they hold it, and the owner hears of it once.
+// noteTrackerTitle revalidates an item once per edit of its issue's title.
+// It compared the issue with the item's own title, so the parts of a split
+// issue (titled "part 1 of #1606") differed on every read of the tracker,
+// and each read sent every item that depends on them to a model again.
+func (s *Service) noteTrackerTitle(ctx context.Context, p *Project, it *domain.Item, ti ports.TrackerItem) {
+	title := strings.TrimSpace(strings.TrimPrefix(domain.SanitizeExternal(ti.Title), "["+it.ID+"]"))
+	if it.Status.Terminal() || title == it.TrackerTitle {
+		return
+	}
+	edited := it.TrackerTitle != "" || title != it.Title
+	if _, err := s.mutateItem(ctx, p, it.ID, domain.EvItemUpdated, "tracker", func(x *domain.Item) error {
+		x.TrackerTitle = title
+		return nil
+	}, domain.Payload{Note: "title in the tracker: " + title}); err != nil {
+		s.d.Log.Warn("record the issue's title", "item", it.ID, "err", err)
+		return
+	}
+	if edited && title != it.Title {
+		s.revalidateAsync(p, domain.Change{Kind: "tracker", Cause: ti.URL, Items: []string{it.ID}, Summary: "title changed in the tracker"})
+	}
+}
+
 func (s *Service) noteHolders(ctx context.Context, p *Project, it *domain.Item, people []string) {
 	people = slices.Sorted(slices.Values(people))
 	if it.Status.Terminal() || slices.Equal(people, it.HeldBy) {
