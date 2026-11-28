@@ -56,8 +56,13 @@ type Runtime struct {
 	importedTo map[string]time.Time
 	lastSweep  map[string]time.Time
 	lastTrim   map[string]time.Time
-	lastDigest map[string]time.Time
-	lastWeekly map[string]time.Time
+	// lastRecheck and rechecking pace the limit checks of limited accounts
+	// (accountrecheck.go); under mu.
+	lastRecheck map[string]time.Time
+	rechecking  map[string]bool
+	rechecks    sync.WaitGroup
+	lastDigest  map[string]time.Time
+	lastWeekly  map[string]time.Time
 	// startErrs remembers the last start failure of each agent, so a
 	// failure that repeats every pass (accounts out of limits, a missing
 	// binary) is logged once, not every few seconds.
@@ -200,7 +205,7 @@ func newRuntime(s *Service) *Runtime {
 		bwrapErr = errors.New("sandbox unavailable")
 	}
 	r := &Runtime{s: s, poke: make(chan struct{}, 1), running: map[string]*liveSession{}, SessionTimeout: 3 * time.Hour,
-		lastHK: map[string]time.Time{}, lastRenew: map[string]time.Time{}, lastImport: map[string]time.Time{}, lastMirror: map[string]time.Time{}, importedTo: map[string]time.Time{}, lastSweep: map[string]time.Time{}, lastTrim: map[string]time.Time{},
+		lastHK: map[string]time.Time{}, lastRenew: map[string]time.Time{}, lastImport: map[string]time.Time{}, lastMirror: map[string]time.Time{}, importedTo: map[string]time.Time{}, lastSweep: map[string]time.Time{}, lastTrim: map[string]time.Time{}, lastRecheck: map[string]time.Time{}, rechecking: map[string]bool{},
 		lastDigest: map[string]time.Time{}, lastWeekly: map[string]time.Time{}, Sandbox: bwrapErr == nil, NoSandboxProviders: map[string]string{}}
 	// Where Landlock works, Codex runs confined by it instead of bubblewrap.
 	if bwrapErr != nil && goruntime.GOOS == "linux" && !s.landlockReady() {
