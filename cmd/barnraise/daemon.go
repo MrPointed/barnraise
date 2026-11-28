@@ -118,6 +118,11 @@ func runDaemon(ctx context.Context, opts cli.DaemonOptions) error {
 		return err
 	}
 	maxAgentsV.Store(int64(df.MaxAgents))
+	// The toolchains the owner's terminal knows (SDKs, Maestro, Cargo, Go...),
+	// which a daemon started by systemd or a desktop entry would not see.
+	if added := toolinstall.UseLoginEnv(); len(added) > 0 {
+		log.Info("environment completed from the login shell and the toolchain folders", "added", strings.Join(added, " "))
+	}
 	if opts.Machine != "" {
 		df.Machine = opts.Machine
 	}

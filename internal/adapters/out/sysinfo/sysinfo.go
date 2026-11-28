@@ -255,17 +255,46 @@ func (p *prober) gpu(ctx context.Context) bool {
 }
 
 func (p *prober) emulators(ctx context.Context) int {
-	bin, err := p.look("adb")
-	if err != nil {
+	if bin, err := p.look("adb"); err == nil {
+		c, cancel := context.WithTimeout(ctx, p.cmdBudget)
+		out, err := p.run(c, bin, "devices")
+		cancel()
+		if err == nil {
+			if n := CountEmulators(out); n > 0 {
+				return n
+			}
+		}
+	}
+	// None running, but one can be started: the emulator, at least one
+	// virtual device and KVM. Projects' scripts boot it headless when a
+	// check needs it, so the machine can take emulator work.
+	bin, err := p.look("emulator")
+	if err != nil || !kvmUsable() {
 		return 0
 	}
 	c, cancel := context.WithTimeout(ctx, p.cmdBudget)
 	defer cancel()
-	out, err := p.run(c, bin, "devices")
+	out, err := p.run(c, bin, "-list-avds")
 	if err != nil {
 		return 0
 	}
-	return CountEmulators(out)
+	for l := range strings.SplitSeq(string(out), "\n") {
+		if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "INFO") && !strings.Contains(l, " ") {
+			return 1
+		}
+	}
+	return 0
+}
+
+// kvmUsable reports whether this process may use KVM (an emulator needs it
+// to run at a usable speed).
+func kvmUsable() bool {
+	f, err := os.OpenFile("/dev/kvm", os.O_RDWR, 0)
+	if err != nil {
+		return false
+	}
+	_ = f.Close()
+	return true
 }
 
 // CountEmulators counts running emulators in `adb devices` output.
