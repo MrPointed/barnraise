@@ -357,6 +357,12 @@ func (g *FakeGit) ChangedFiles(_ context.Context, from, to string) ([]string, er
 	return g.Changed["*"], nil
 }
 
+// RestorePaths implements ports.Git.
+func (g *FakeGit) RestorePaths(_ context.Context, dir, rev string, paths ...string) error {
+	g.record("RestorePaths %s %s %v", dir, rev, paths)
+	return nil
+}
+
 // CommitTime implements ports.Git.
 func (g *FakeGit) CommitTime(_ context.Context, rev string) (time.Time, error) {
 	g.record("CommitTime %s", rev)

@@ -273,6 +273,10 @@ func (s *Service) tryIntegrate(ctx context.Context, p *Project, items []*domain.
 			}
 			return false, it, "rebase failed: " + err.Error(), nil
 		}
+		// What the item could not write keeps main's content (keepmain.go).
+		if err := s.keepMainFiles(ctx, p, it, dir, head); err != nil {
+			return false, it, "keep main's protected files: " + err.Error(), nil
+		}
 		// On top of main as it is now: the changelog line of this item.
 		if err := s.writeChangelog(ctx, p, dir, it); err != nil {
 			return false, it, "changelog: " + err.Error(), nil

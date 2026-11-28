@@ -258,6 +258,23 @@ func (r *Repo) MergeBase(ctx context.Context, a, b string) (string, error) {
 	return strings.TrimSpace(out), err
 }
 
+// RestorePaths sets paths in dir's work tree and index to their content at
+// rev, removing those rev does not have.
+func (r *Repo) RestorePaths(ctx context.Context, dir, rev string, paths ...string) error {
+	for _, path := range paths {
+		if r.ExistsAt(ctx, rev, path) {
+			if _, err := r.git(ctx, dir, "checkout", rev, "--", path); err != nil {
+				return err
+			}
+			continue
+		}
+		if _, err := r.git(ctx, dir, "rm", "-q", "--ignore-unmatch", "--", path); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // CommitTime is when rev was committed.
 func (r *Repo) CommitTime(ctx context.Context, rev string) (time.Time, error) {
 	out, err := r.git(ctx, "", "log", "-1", "--format=%ct", rev)
