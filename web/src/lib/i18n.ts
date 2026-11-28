@@ -4,6 +4,7 @@
 type Dict = Record<string, any>;
 
 const en: Dict = {
+  knRestore: 'Bring it back',
   tabKnowledge: 'Knowledge',
   knItemEmpty: 'No step of this item consulted the memory yet: it happens when its files have notes.',
   navKnowledge: 'Knowledge',
@@ -297,6 +298,7 @@ const en: Dict = {
 };
 
 const pt: Dict = {
+  knRestore: 'Reativar',
   tabKnowledge: 'Conhecimento',
   knItemEmpty: 'Nenhum passo deste item consultou a memória ainda: isso acontece quando os arquivos dele têm notas.',
   navKnowledge: 'Conhecimento',

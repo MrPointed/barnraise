@@ -200,3 +200,5 @@ export type Retrieval = {
 };
 export type KnowledgeView = { notes: KnowledgeNote[]; retrievals: Retrieval[]; lessons: number };
 export const knowledge = (project: string, item = '') => rest<KnowledgeView>('GET', '/v1/knowledge', { project, item });
+// Bring a retired note back with a clean standing.
+export const restoreNote = (project: string, id: string) => rest<{ ok: boolean }>('POST', `/v1/knowledge/${encodeURIComponent(id)}/restore`, { project });

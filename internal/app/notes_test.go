@@ -169,8 +169,24 @@ func TestNotesLandWithTheWorkAndReachTheNextAgent(t *testing.T) {
 	if prompt := e.svc.notesPrompt(e.ctx, e.p, e.item(next.ID), "", ""); strings.Contains(prompt, newID) {
 		t.Fatalf("a retired note is no longer given:\n%s", prompt)
 	}
-	// The next integration writes the retirement into the file, for the
-	// clusters that do not share this state.
+	// A later session of the same agent, which got no note, is not asked to
+	// rate what an earlier session got.
+	later := e.create(NewItem{Title: "Later a.go", Kind: "simple", Criteria: crit(ears), Priority: "P1", Anchors: domain.Anchors{Files: []string{"a.go"}}})
+	la := agent("implementer", later.ID, "implement")
+	e.mutate(later.ID, func(x *domain.Item) { x.Step, x.StepStartedAt = "implement", e.clock.Now().Add(-time.Minute) })
+	e.svc.notesPrompt(e.ctx, e.p, e.item(later.ID), la.Name, "implement")
+	if err := e.svc.notesRated(e.p, la, later.ID); err != nil {
+		t.Fatalf("a session that got no note has nothing to rate: %v", err)
+	}
+	// Brought back, it is given again.
+	if err := e.svc.RestoreNote(e.ctx, "demo", owner(), newID); err != nil {
+		t.Fatal(err)
+	}
+	if prompt := e.svc.notesPrompt(e.ctx, e.p, e.item(later.ID), "", ""); !strings.Contains(prompt, newID) {
+		t.Fatalf("a restored note is given again:\n%s", prompt)
+	}
+	// The next integration writes the restored note active again in the
+	// file, for the clusters that do not share this state.
 	wt := e.workspace(next.ID, nil)
 	if err := e.svc.writeNotes(e.ctx, e.p, e.item(next.ID), wt); err != nil {
 		t.Fatal(err)
@@ -183,8 +199,8 @@ func TestNotesLandWithTheWorkAndReachTheNextAgent(t *testing.T) {
 			status = n.Status
 		}
 	}
-	if status != "retired" {
-		t.Fatalf("the file says %s is retired: %q\n%s", newID, status, b)
+	if status != "active" {
+		t.Fatalf("the file says %s is active again: %q\n%s", newID, status, b)
 	}
 }
 

@@ -21,6 +21,8 @@ const (
 	EvKnowledgeRetrieved = "knowledge.retrieved"
 	EvKnowledgeRated     = "knowledge.rated"
 	EvKnowledgeRetired   = "knowledge.retired"
+	// EvKnowledgeRestored brings a retired note back with a clean standing.
+	EvKnowledgeRestored = "knowledge.restored"
 )
 
 // retrievalWindow bounds the retrievals kept in the state.
@@ -86,6 +88,9 @@ type NoteStat struct {
 	LastUseful time.Time `json:"last_useful,omitzero"`
 	Retired    bool      `json:"retired,omitempty"`
 	RetiredWhy string    `json:"retired_why,omitempty"`
+	// Restored: brought back after a retirement; the notes file may still
+	// say retired until the next integration writes it again.
+	Restored bool `json:"restored,omitempty"`
 	// Paths is the net usefulness of the note through each path step
 	// ("neighbor:b.gd" -> -2).
 	Paths map[string]int `json:"paths,omitempty"`
@@ -190,7 +195,12 @@ func (s *State) applyKnowledge(typ string, k *KnowledgeEvent) {
 		}
 	case EvKnowledgeRetired:
 		st := s.noteStat(k.NoteID)
-		st.Retired, st.RetiredWhy = true, k.Why
+		st.Retired, st.RetiredWhy, st.Restored = true, k.Why, false
+	case EvKnowledgeRestored:
+		if s.NoteStats == nil {
+			s.NoteStats = map[string]*NoteStat{}
+		}
+		s.NoteStats[k.NoteID] = &NoteStat{ID: k.NoteID, Restored: true}
 	}
 }
 
@@ -210,11 +220,12 @@ func (s *State) LastGiven(itemID, agent, noteID string) (Retrieval, NoteHit, boo
 	return Retrieval{}, NoteHit{}, false
 }
 
-// Retirement rules: a note agents keep finding unhelpful, one given many
-// times and never useful, or one nobody was given for long.
+// Retirement rules: a note agents keep rating unhelpful, or one nobody was
+// given for long. How often a note was given proves nothing: a prompt is
+// built again for every session, and a session that never gets to rate
+// says nothing about the note.
 const (
 	retireUnhelpfulMin = 3
-	retireGivenNever   = 8
 	retireUnusedAfter  = 45 * 24 * time.Hour
 )
 
@@ -225,9 +236,6 @@ func RetireReason(n *Note, st *NoteStat, now time.Time) string {
 	}
 	if st != nil && st.Unhelpful >= retireUnhelpfulMin && st.Unhelpful > 2*st.Useful {
 		return "agents found it unhelpful"
-	}
-	if st != nil && st.Picked >= retireGivenNever && st.Useful == 0 {
-		return "given many times, never useful"
 	}
 	last := n.Updated
 	if st != nil && st.LastPicked.After(last) {

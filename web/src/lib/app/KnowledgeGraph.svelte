@@ -15,7 +15,7 @@
 	import { ago } from '$lib/format';
 	import { session } from '$lib/session.svelte';
 	import { href } from '$lib/router.svelte';
-	import { knowledge, type KnowledgeView, type KnowledgeNote, type Retrieval, type NoteHit } from '$lib/rest';
+	import { knowledge, restoreNote, type KnowledgeView, type KnowledgeNote, type Retrieval, type NoteHit } from '$lib/rest';
 	import { layout, type GNode, type GLink } from '$lib/app/forcegraph';
 	import Section from '$lib/app/Section.svelte';
 	import Empty from '$lib/app/Empty.svelte';
@@ -300,6 +300,9 @@
 						{#if n.last_picked}<dt class="text-muted-foreground">{t('knLastGiven')}</dt><dd>{ago(n.last_picked)}</dd>{/if}
 					</dl>
 					{#if n.retired_why}<p class="mt-2 text-xs text-st-needs">{n.retired_why}</p>{/if}
+					{#if n.status !== 'active'}
+						<Button size="sm" variant="outline" class="mt-2" onclick={async () => { await restoreNote(project, n.id); load(); }}>{t('knRestore')}</Button>
+					{/if}
 					{#if n.paths && Object.keys(n.paths).length}
 						<div class="mt-3 text-xs font-medium">{t('knPaths')}</div>
 						<ul class="mt-1 space-y-0.5 text-xs">

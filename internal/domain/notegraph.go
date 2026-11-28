@@ -131,7 +131,9 @@ func RankNotesTrace(notes []*Note, q NoteQuery) ([]*Note, []NoteHit, map[string]
 	}
 	var active []*Note
 	for _, n := range notes {
-		if st := q.Stats[n.ID]; n.Active(q.Now) && (st == nil || !st.Retired) {
+		st := q.Stats[n.ID]
+		restored := st != nil && st.Restored && !st.Retired && strings.EqualFold(n.Status, "retired")
+		if (n.Active(q.Now) || restored) && (st == nil || !st.Retired) {
 			active = append(active, n)
 		}
 	}

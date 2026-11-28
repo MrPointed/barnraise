@@ -171,7 +171,10 @@ func (s *Service) notesPrompt(ctx context.Context, p *Project, it *domain.Item, 
 		q.Neighbors = func(f string) []string { return fg.FileNeighbors(f, 8) }
 	}
 	picked, hits, reached := domain.RankNotesTrace(notes, q)
-	if agent != "" && len(hits) > 0 {
+	// Every session's prompt is recorded, even one that got no note: the
+	// notes an agent must rate are those of its own prompt, never those an
+	// earlier session of the same agent got.
+	if agent != "" {
 		r := &domain.Retrieval{ID: fmt.Sprintf("%s#%s@%d", it.ID, agent, now.Unix()), ItemID: it.ID, Agent: agent, Step: step, At: now.UTC(),
 			Seeds: q.Files, Neighbors: reached, Hits: hits}
 		if len(r.Seeds) > 30 {
@@ -242,6 +245,10 @@ func (s *Service) writeNotes(ctx context.Context, p *Project, it *domain.Item, d
 		}
 		if st := stats[n.ID]; st != nil && st.Retired && n.Status != "retired" {
 			n.Status, n.Updated = "retired", now
+			changed[n] = true
+		}
+		if st := stats[n.ID]; st != nil && st.Restored && !st.Retired && n.Status == "retired" {
+			n.Status, n.Updated, n.ReviewBy = "active", now, now.Add(noteFirstReview)
 			changed[n] = true
 		}
 	}
@@ -495,8 +502,11 @@ func (s *Service) Knowledge(ctx context.Context, project string, a Actor, itemID
 				}
 				if st := snap.NoteStats[n.ID]; st != nil {
 					kn.Considered, kn.Picked, kn.Useful, kn.Unhelpful, kn.LastPicked, kn.Paths = st.Considered, st.Picked, st.Useful, st.Unhelpful, st.LastPicked, st.Paths
-					if st.Retired {
+					switch {
+					case st.Retired:
 						kn.Status, kn.RetiredWhy = "retired", st.RetiredWhy
+					case st.Restored:
+						kn.Status, kn.RetiredWhy = "active", ""
 					}
 				}
 				v.Notes = append(v.Notes, kn)
@@ -504,11 +514,15 @@ func (s *Service) Knowledge(ctx context.Context, project string, a Actor, itemID
 		}
 	}
 	sort.Slice(v.Notes, func(i, j int) bool { return v.Notes[i].ID < v.Notes[j].ID })
-	list := snap.RetrievalsOf(itemID)
-	if len(list) > 60 {
-		list = list[:60]
+	for _, r := range snap.RetrievalsOf(itemID) {
+		if len(r.Hits) == 0 {
+			continue // a session that got no note: kept only to know what it must rate
+		}
+		v.Retrievals = append(v.Retrievals, r)
+		if len(v.Retrievals) == 60 {
+			break
+		}
 	}
-	v.Retrievals = append(v.Retrievals, list...)
 	return v, nil
 }
 
@@ -547,4 +561,22 @@ func (s *Service) notesRated(p *Project, a Actor, itemID string) error {
 			"(useful if it changed what you did or saved a step, not useful otherwise), then deliver again", ErrInvalid, strings.Join(unrated, ", "))
 	}
 	return nil
+}
+
+// RestoreNote brings a retired note back with a clean standing: it is given
+// again, and the next integration writes it active in the notes file.
+func (s *Service) RestoreNote(ctx context.Context, project string, a Actor, noteID string) error {
+	p, err := s.Project(project)
+	if err != nil {
+		return err
+	}
+	if err := a.Require(ScopeApprove, p.Name); err != nil {
+		return err
+	}
+	id := domain.NormalizeNoteID(noteID)
+	if !strings.HasPrefix(id, "M-") {
+		return fmt.Errorf("%w: %q is not a note id (M-…)", ErrInvalid, noteID)
+	}
+	_, err = s.emit(ctx, p, domain.EvKnowledgeRestored, id, actorName(a), domain.Payload{Knowledge: &domain.KnowledgeEvent{NoteID: id}, Note: "restored"})
+	return err
 }

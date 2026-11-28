@@ -18,6 +18,7 @@ func (s *Server) routeImages() {
 	s.mux.Handle("GET /v1/items/{id}/image", s.auth(s.guardHTTP("ItemImage", http.HandlerFunc(s.handleItemImage))))
 	s.mux.Handle("GET /v1/other-work", s.auth(s.guardHTTP("OtherWork", http.HandlerFunc(s.handleOtherWork))))
 	s.mux.Handle("GET /v1/knowledge", s.auth(s.guardHTTP("Knowledge", http.HandlerFunc(s.handleKnowledge))))
+	s.mux.Handle("POST /v1/knowledge/{id}/restore", s.auth(s.guardHTTP("RestoreNote", http.HandlerFunc(s.handleRestoreNote))))
 	s.mux.Handle("POST /v1/other-work/{id}/adopt", s.auth(s.guardHTTP("AdoptWork", http.HandlerFunc(s.handleAdopt))))
 }
 
@@ -30,6 +31,15 @@ func (s *Server) handleKnowledge(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, v)
+}
+
+// handleRestoreNote brings a retired note back.
+func (s *Server) handleRestoreNote(w http.ResponseWriter, r *http.Request) {
+	if err := s.svc.RestoreNote(r.Context(), r.URL.Query().Get("project"), actorFrom(r.Context()), r.PathValue("id")); err != nil {
+		writeAppErr(w, err)
+		return
+	}
+	writeJSON(w, map[string]bool{"ok": true})
 }
 
 // handleAdopt takes over another cluster's item (app.Adopt).
