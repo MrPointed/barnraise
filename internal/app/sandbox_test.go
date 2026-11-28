@@ -146,6 +146,22 @@ func TestCheckConfine(t *testing.T) {
 		t.Fatalf("with the proxy: loopback and the proxy only: %+v", conf)
 	}
 
+	// A gate that keeps its receipts in the main checkout may write there.
+	cf, _, err = e.svc.CheckConfine("demo", domain.CheckDef{Name: "gate", Run: "make check", Writable: []string{"agents/state/receipts"}}, dir, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := cf.Apply("sh", nil); err != nil {
+		t.Fatal(err)
+	}
+	receipts := filepath.Join(e.cfg.Root, "agents/state/receipts")
+	if conf := ll.last(t); !domain.Contains(conf.Work, receipts) {
+		t.Fatalf("the writable folder is granted: %v", conf.Work)
+	}
+	if st, err := os.Stat(receipts); err != nil || !st.IsDir() {
+		t.Fatal("the writable folder is made so the sandbox can open it")
+	}
+
 	if cf, _, err := e.svc.CheckConfine("demo", domain.CheckDef{Name: "raw", Run: "x", Sandbox: domain.SandboxNone}, dir, nil); cf != nil || err != nil {
 		t.Fatalf("sandbox none: %+v %v", cf, err)
 	}

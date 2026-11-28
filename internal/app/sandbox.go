@@ -152,7 +152,19 @@ func (s *Service) CheckConfine(project string, def domain.CheckDef, dir string, 
 	}
 	names := envNames(env, extra)
 	names = append(names, "BARNRAISE_ITEM", "BARNRAISE_CHECK", "BARNRAISE_TOUCHED", "BARNRAISE_TOUCHED_FILE", "BARNRAISE_AREAS", "BARNRAISE_BRANCH", "BARNRAISE_COMMIT", "BARNRAISE_MAIN")
-	conf, err := s.confinement(p, profile, []string{dir, repoGit(p)}, def.Run, names)
+	work := []string{dir, repoGit(p)}
+	for _, w := range def.Writable {
+		if w = strings.TrimSpace(w); w == "" {
+			continue
+		}
+		if !filepath.IsAbs(w) {
+			w = filepath.Join(p.Cfg().Root, w)
+		}
+		// The folder must exist to be opened for the sandbox.
+		_ = os.MkdirAll(w, 0o755)
+		work = append(work, filepath.Clean(w))
+	}
+	conf, err := s.confinement(p, profile, work, def.Run, names)
 	if err != nil {
 		return nil, nil, err
 	}
