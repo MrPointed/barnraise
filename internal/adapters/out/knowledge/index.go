@@ -38,6 +38,10 @@ type Index struct {
 	ag    *astGrep          // nil: ast-grep is never used
 	modes map[string]string // project -> knowledge.symbols
 	mmu   sync.Mutex
+
+	// links caches, by project, the files linked by calls (FileNeighbors):
+	// built once by one aggregate query, dropped when the project reindexes.
+	links sync.Map // project -> *fileLinks
 }
 
 var _ ports.Knowledge = (*Index)(nil)
@@ -222,6 +226,12 @@ CREATE TABLE grep_postings (
 ) WITHOUT ROWID;
 
 UPDATE file_hashes SET sha = '';
+`,
+	// The file links of the code graph (FileNeighbors) group symbols by short
+	// name and calls by file.
+	`
+CREATE INDEX IF NOT EXISTS symbols_short ON symbols(project, short, file);
+CREATE INDEX IF NOT EXISTS calls_file ON calls(project, file, callee);
 `,
 }
 

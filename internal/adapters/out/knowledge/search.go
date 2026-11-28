@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"regexp"
 	"sort"
 	"strconv"
@@ -627,27 +626,80 @@ func (g graph) Callers(symbol string) []string {
 // (an engine callback, a common verb) links no files.
 const fileLinkMaxDefs = 3
 
+// fileLinks are a project's files linked by calls, both ways, each list
+// the most linked first.
+type fileLinks struct {
+	by map[string][]string
+}
+
 // FileNeighbors returns the files linked to file by calls, both ways, the
-// most linked first, at most limit (domain.FileGraph).
+// most linked first, at most limit (domain.FileGraph). The links of the
+// whole project are read once, in one query, and kept until it reindexes:
+// this runs while a session starts, and a query per file over every call
+// held the daemon's loop for minutes on a large project.
 func (g graph) FileNeighbors(file string, limit int) []string {
-	file = strings.TrimPrefix(file, "./")
-	scope, args := "", []any{}
-	if g.scoped {
-		scope = ` AND c.project = ? AND s.project = ?`
-		args = append(args, g.project, g.project)
+	if !g.scoped {
+		return nil
 	}
-	rare := `(SELECT COUNT(DISTINCT s2.file) FROM symbols s2 WHERE s2.short = s.short AND s2.project = s.project) <= ` + fmt.Sprint(fileLinkMaxDefs)
-	// Files whose code calls what file defines, and files defining what file calls.
-	q := `SELECT f FROM (
-		SELECT c.file AS f FROM calls c JOIN symbols s ON s.short = c.callee AND s.project = c.project
-			WHERE s.file = ? AND c.file <> ?` + scope + ` AND ` + rare + `
-		UNION ALL
-		SELECT s.file AS f FROM calls c JOIN symbols s ON s.short = c.callee AND s.project = c.project
-			WHERE c.file = ? AND s.file <> ?` + scope + ` AND ` + rare + `
-	) GROUP BY f ORDER BY COUNT(*) DESC, f LIMIT ?`
-	all := append(append([]any{file, file}, args...), append(append([]any{file, file}, args...), limit)...)
-	out, _ := g.ix.column(context.Background(), q, all...)
+	l := g.ix.fileLinks(g.project)
+	out := l.by[strings.TrimPrefix(file, "./")]
+	if len(out) > limit {
+		out = out[:limit]
+	}
 	return out
+}
+
+// fileLinks reads (or returns the kept) file links of a project.
+func (ix *Index) fileLinks(project string) *fileLinks {
+	if v, ok := ix.links.Load(project); ok {
+		return v.(*fileLinks)
+	}
+	l := &fileLinks{by: map[string][]string{}}
+	q := `WITH rare AS (
+		SELECT short FROM symbols WHERE project = ? GROUP BY short HAVING COUNT(DISTINCT file) <= ?
+	)
+	SELECT c.file, s.file, COUNT(*) FROM calls c
+		JOIN rare r ON r.short = c.callee
+		JOIN symbols s ON s.project = c.project AND s.short = c.callee
+	WHERE c.project = ? AND s.file <> c.file
+	GROUP BY c.file, s.file`
+	rows, err := ix.db.QueryContext(context.Background(), q, project, fileLinkMaxDefs, project)
+	if err == nil {
+		weight := map[string]map[string]int{}
+		add := func(a, b string, n int) {
+			if weight[a] == nil {
+				weight[a] = map[string]int{}
+			}
+			weight[a][b] += n
+		}
+		for rows.Next() {
+			var from, to string
+			var n int
+			if rows.Scan(&from, &to, &n) == nil {
+				add(from, to, n)
+				add(to, from, n)
+			}
+		}
+		rows.Close()
+		for f, m := range weight {
+			list := make([]string, 0, len(m))
+			for o := range m {
+				list = append(list, o)
+			}
+			sort.Slice(list, func(i, j int) bool {
+				if m[list[i]] != m[list[j]] {
+					return m[list[i]] > m[list[j]]
+				}
+				return list[i] < list[j]
+			})
+			if len(list) > 32 {
+				list = list[:32]
+			}
+			l.by[f] = list
+		}
+	}
+	ix.links.Store(project, l)
+	return l
 }
 
 // SymbolsInFile returns the symbol names declared in a file.
