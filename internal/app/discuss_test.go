@@ -240,3 +240,38 @@ func TestTriageProposalsInBatches(t *testing.T) {
 		t.Fatalf("no verdicts: %v", err)
 	}
 }
+
+// Asked in the conversation to create items, the advisor writes them and
+// Barnraise creates them in the owner's name.
+func TestAdvisorCreatesTheItemsTheOwnerAsksFor(t *testing.T) {
+	e := newEnv(t)
+	adv := &fakeAdvisor{reply: "Here they are.\n" + newItemsOpen + `
+[{"title":"Felled trees drop seeds","kind":"feature","priority":"P2","area":"field","body":"Follow-up.","criteria":[{"text":"WHEN a tree is felled, THE SYSTEM SHALL sometimes drop a seed","check":"a test"}]}]
+` + newItemsClose}
+	pp := *e.p.Ports()
+	pp.Advisor = adv
+	e.p.portsV.Store(&pp)
+	it := e.ready("simple", "Clearing ground", "field")
+	q, err := e.svc.AskOwner(e.ctx, "demo", agent("implementer", it.ID, "implement"), domain.Question{ItemID: it.ID, Context: "Plan?",
+		Decision: "Approve the plan?", Options: []domain.Option{{Label: "approve", Recommended: true}, {Label: "reject"}}, IfNoAnswer: "waits"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	conv, err := e.svc.Discuss(e.ctx, "demo", owner(), q.ID, "create the seeds item for me")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reply := conv[len(conv)-1].Text
+	if strings.Contains(reply, newItemsOpen) || !strings.Contains(reply, "✓") || !strings.Contains(reply, "Felled trees drop seeds") {
+		t.Fatalf("reply %q", reply)
+	}
+	found := false
+	for _, x := range e.p.Snapshot().ItemList() {
+		if x.Title == "Felled trees drop seeds" && x.Area == "field" && len(x.Criteria) == 1 {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("the item was not created")
+	}
+}

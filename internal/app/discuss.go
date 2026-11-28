@@ -156,6 +156,13 @@ func (s *Service) Discuss(ctx context.Context, project string, a Actor, thread, 
 		return nil, err
 	}
 	shown, option, note := parseSuggestion(ans.Text)
+	// Items the owner asked for in this conversation: the advisor writes
+	// them, Barnraise creates them in the owner's name (the advisor itself
+	// changes nothing).
+	shown, asked := parseNewItems(shown)
+	if len(asked) > 0 {
+		shown += s.createAskedItems(ctx, p, a, asked)
+	}
 	reply := &domain.DiscussionMessage{Thread: thread, ItemID: itemID, Role: domain.DiscussAdvisor, Text: shown,
 		By: "advisor", Model: ans.Model, Tokens: ans.Tokens, At: s.d.Clock.Now().UTC(), SuggestOption: option, SuggestNote: note}
 	if err := s.emitDiscussion(ctx, p, reply, "advisor"); err != nil {
@@ -249,6 +256,11 @@ func advisorSystem(p *Project, onMain bool) string {
 		"record them; the text is often in the item's messages), recommend option: EDIT {json} on one line, with only the fields to set: " +
 		"{\"criteria\":[{\"id\":\"C1\",\"text\":\"WHEN …, THE SYSTEM SHALL …\",\"check\":\"<a project check>\"}],\"deps\":[\"I-3\"],\"area\":\"…\",\"size\":\"2h\",\"clear_clarifications\":true}. " +
 		"Barnraise records it on the item and the step goes on. Copy criteria as the agent wrote them; this is not a workaround.\n" +
+		"- When the owner asks you to create or register items (follow-ups, new work), do not tell them to do it: write them in this " +
+		"block, after your text, and Barnraise creates them in the owner's name at once; only then, and only what they asked for:\n" +
+		newItemsOpen + "\n[{\"title\":\"…\",\"kind\":\"feature|bug|improvement\",\"priority\":\"P0-P3\",\"area\":\"…\",\"deps\":[\"I-3\"]," +
+		"\"body\":\"…\",\"criteria\":[{\"text\":\"WHEN …, THE SYSTEM SHALL …\",\"check\":\"<a project check or how to verify>\"}]}]\n" + newItemsClose + "\n" +
+		"  Write titles, bodies and criteria in the project's language for items (as its other items are); put open questions in the body as [NEEDS CLARIFICATION: …].\n" +
 		"- Whenever you can recommend, end with this block, exactly, after everything else (the panel turns it into a button):\n" +
 		suggestionOpen + "\noption: <one option, written exactly as listed; for a proposal: approve, reject or later>\n" +
 		"note: <what the owner would say with it, in " + lang + ", in one paragraph, specific enough for the next agent>\n" + suggestionClose + "\n" +
@@ -734,4 +746,65 @@ func parseVerdicts(text string, known map[string]bool) ([]ProposalVerdict, error
 		return nil, errors.New("no verdict for the proposals asked")
 	}
 	return verdicts, nil
+}
+
+const (
+	newItemsOpen  = "<<<NEW ITEMS"
+	newItemsClose = ">>>END NEW ITEMS"
+)
+
+// askedItem is an item the advisor wrote for the owner.
+type askedItem struct {
+	Title    string   `json:"title"`
+	Kind     string   `json:"kind"`
+	Priority string   `json:"priority"`
+	Area     string   `json:"area"`
+	Deps     []string `json:"deps"`
+	Body     string   `json:"body"`
+	Criteria []struct {
+		Text  string `json:"text"`
+		Check string `json:"check"`
+	} `json:"criteria"`
+}
+
+// parseNewItems takes the new-items block out of an answer.
+func parseNewItems(text string) (string, []askedItem) {
+	i := strings.Index(text, newItemsOpen)
+	if i < 0 {
+		return text, nil
+	}
+	body := text[i+len(newItemsOpen):]
+	rest := ""
+	if j := strings.Index(body, newItemsClose); j >= 0 {
+		rest, body = body[j+len(newItemsClose):], body[:j]
+	}
+	var items []askedItem
+	if err := json.Unmarshal([]byte(strings.TrimSpace(body)), &items); err != nil {
+		return text, nil
+	}
+	return strings.TrimSpace(text[:i] + rest), items
+}
+
+// createAskedItems creates the items the owner asked for and says how it
+// went, for the advisor's reply.
+func (s *Service) createAskedItems(ctx context.Context, p *Project, a Actor, asked []askedItem) string {
+	var b strings.Builder
+	b.WriteString("\n\n")
+	for _, ai := range asked {
+		in := NewItem{Title: strings.TrimSpace(ai.Title), Kind: def(ai.Kind, "feature"), Priority: def(ai.Priority, "P2"), Area: ai.Area,
+			Deps: ai.Deps, Body: strings.TrimSpace(ai.Body)}
+		for _, c := range ai.Criteria {
+			in.Criteria = append(in.Criteria, domain.Criterion{Text: strings.TrimSpace(c.Text), Check: strings.TrimSpace(c.Check)})
+		}
+		res, err := s.CreateItem(ctx, p.Name, a, in)
+		switch {
+		case err != nil:
+			fmt.Fprintf(&b, "- ✗ %s: %v\n", in.Title, err)
+		case res.Item != nil:
+			fmt.Fprintf(&b, "- ✓ %s %s (%s)\n", res.Item.ID, res.Item.Title, res.Item.Status)
+		case res.Proposal != nil:
+			fmt.Fprintf(&b, "- ✓ %s %s (proposal: %s)\n", res.Proposal.ID, in.Title, res.Note)
+		}
+	}
+	return strings.TrimRight(b.String(), "\n")
 }

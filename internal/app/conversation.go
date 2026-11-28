@@ -356,6 +356,11 @@ func (s *Service) writeConversationSettings(roots []string, configDir string) (s
 	for _, name := range ownerMCPServers(configDir) {
 		allow = append(allow, "mcp__"+name)
 	}
+	if roots == nil {
+		// null is not a list to Claude Code: it rejects the file and asks, in
+		// the conversation itself, to fix the settings.
+		roots = []string{}
+	}
 	settings := map[string]any{"permissions": map[string]any{
 		"allow":                 allow,
 		"deny":                  []string{"Edit", "Write", "NotebookEdit"},
@@ -534,17 +539,11 @@ func (s *Service) conversationAccounts() []ConversationAccount {
 	if email, plan := codexLogin(""); email != "" && s.d.ChatCodex != nil {
 		out = append(out, ConversationAccount{ID: OwnCodexLogin, Provider: "codex", Email: email, Plan: plan, Usable: true})
 	}
-	seen := map[string]bool{}
-	for _, pn := range s.Projects() {
-		p, err := s.Project(pn)
-		if err != nil {
-			continue
-		}
-		for _, acc := range p.Snapshot().AccountList() {
-			if seen[acc.ID] || !acc.UsableOn(s.d.Machine) {
+	for _, acc := range s.freshestAccounts() {
+		{
+			if !acc.UsableOn(s.d.Machine) {
 				continue
 			}
-			seen[acc.ID] = true
 			ca := ConversationAccount{ID: acc.ID, Provider: acc.Provider, Plan: acc.Plan, Week: acc.Usage.WeeklyPct, FiveHour: acc.Usage.FiveHourPct}
 			switch {
 			case acc.Provider == "codex" && s.d.ChatCodex != nil:
@@ -621,4 +620,32 @@ func (s *Service) ConversationUse(ctx context.Context, a Actor, account string) 
 	}
 	s.d.Log.Info("conversation account switched", "account", account)
 	return s.startConversation()
+}
+
+// freshestAccounts lists every account of this daemon's projects once, as
+// the project that heard from it last knows it: accounts live in each
+// project's state, and a paused project keeps the usage it last saw.
+func (s *Service) freshestAccounts() []*domain.Account {
+	best := map[string]*domain.Account{}
+	var order []string
+	for _, pn := range s.Projects() {
+		p, err := s.Project(pn)
+		if err != nil {
+			continue
+		}
+		for _, acc := range p.Snapshot().AccountList() {
+			cur, ok := best[acc.ID]
+			if !ok {
+				order = append(order, acc.ID)
+			}
+			if !ok || acc.Usage.UpdatedAt.After(cur.Usage.UpdatedAt) {
+				best[acc.ID] = acc
+			}
+		}
+	}
+	out := make([]*domain.Account, 0, len(order))
+	for _, id := range order {
+		out = append(out, best[id])
+	}
+	return out
 }

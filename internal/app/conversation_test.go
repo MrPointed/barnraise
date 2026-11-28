@@ -497,3 +497,17 @@ func TestConversationStateCannotBeSaved(t *testing.T) {
 		t.Fatal("new with no place to keep it")
 	}
 }
+
+// With no project root the settings still give a list: null makes Claude
+// Code reject the file and ask, inside the conversation, to fix it.
+func TestConversationSettingsNeverWriteNullDirectories(t *testing.T) {
+	e := newEnv(t)
+	path, err := e.svc.writeConversationSettings(nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(path)
+	if err != nil || strings.Contains(string(b), "null") || !strings.Contains(string(b), `"additionalDirectories": []`) {
+		t.Fatalf("settings %s %v", b, err)
+	}
+}
