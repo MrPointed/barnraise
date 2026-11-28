@@ -3,10 +3,12 @@ package app
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -44,7 +46,7 @@ func (s *Service) storeDir(project, name string) string {
 // stores (worktree.stores), creating the directories. Paths are of this
 // machine: an environment received from another machine is replaced by it.
 func (s *Service) StoreEnv(p *Project) map[string]string {
-	stores := p.Cfg().WorktreeStores
+	stores := withDefaultStores(p.Cfg().WorktreeStores, p.Cfg().Root)
 	if len(stores) == 0 {
 		return nil
 	}
@@ -59,6 +61,45 @@ func (s *Service) StoreEnv(p *Project) map[string]string {
 	}
 	return env
 }
+
+// defaultStores are stores a project gets when it uses the tool and its
+// configuration does not already point that variable somewhere. pnpm keeps
+// its store on the disk of the project: inside the sandbox the worktree is
+// its own mount, so without one pnpm wrote 2 GB of store into each worktree,
+// which git then saw as 77 000 new files to scan before every commit.
+var defaultStores = []struct{ name, env, marker string }{{"pnpm", "npm_config_store_dir", "pnpm-lock.yaml"}}
+
+func withDefaultStores(stores map[string]string, root string) map[string]string {
+	out := maps.Clone(stores)
+	for _, d := range defaultStores {
+		if _, taken := out[d.name]; taken || slices.Contains(slices.Collect(maps.Values(stores)), d.env) || !hasMarker(root, d.marker) {
+			continue
+		}
+		if out == nil {
+			out = map[string]string{}
+		}
+		out[d.name] = d.env
+	}
+	return out
+}
+
+// hasMarker says whether the file is at the root of the project or one
+// folder below it (a mobile/ or web/ app of a larger repository).
+func hasMarker(root, name string) bool {
+	if root == "" {
+		return false
+	}
+	if _, err := os.Stat(filepath.Join(root, name)); err == nil {
+		return true
+	}
+	m, _ := filepath.Glob(filepath.Join(root, "*", name))
+	return len(m) > 0
+}
+
+// toolStoreDirs are package stores a tool may still write inside a worktree
+// (an older setup, a store variable the project unset): never committed,
+// never scanned.
+var toolStoreDirs = []string{"/.pnpm-store/"}
 
 // storeDirs lists the project's store directories, sorted.
 func (s *Service) storeDirs(p *Project) []string {

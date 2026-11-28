@@ -1577,11 +1577,23 @@ func scanWorktree(ctx context.Context, dir string) (string, error) {
 	if len(findings) == 0 {
 		return "", nil
 	}
+	return findingsNote(findings), nil
+}
+
+// findingsNote names the first findings and counts the rest: thousands of
+// them (a package store left in the worktree) made a 600 KB event that
+// every timeline and prompt then carried.
+func findingsNote(findings []secretscan.Finding) string {
+	const shown = 10
 	var parts []string
-	for _, f := range findings {
+	for i, f := range findings {
+		if i == shown {
+			parts = append(parts, fmt.Sprintf("and %d more", len(findings)-shown))
+			break
+		}
 		parts = append(parts, fmt.Sprintf("%s:%d %s %s", f.File, f.Line, f.Rule, f.Redacted))
 	}
-	return strings.Join(parts, "; "), nil
+	return strings.Join(parts, "; ")
 }
 
 var _ = nats.Option(nil)

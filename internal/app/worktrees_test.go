@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -312,6 +313,44 @@ func TestSharedStores(t *testing.T) {
 	plain := newEnv(t, withGit())
 	if got := plain.svc.StoreEnv(plain.p); got != nil {
 		t.Fatalf("no stores configured, got %v", got)
+	}
+}
+
+// A project that uses pnpm gets its store outside the worktrees unless it
+// already chose one, and a store left inside a worktree is never committed.
+func TestPnpmStoreLeavesTheWorktree(t *testing.T) {
+	root := t.TempDir()
+	if withDefaultStores(nil, root) != nil {
+		t.Fatal("no pnpm, no store")
+	}
+	os.MkdirAll(filepath.Join(root, "mobile"), 0o755)
+	os.WriteFile(filepath.Join(root, "mobile", "pnpm-lock.yaml"), []byte("lockfileVersion: '9.0'\n"), 0o644)
+	if got := withDefaultStores(nil, root); got["pnpm"] != "npm_config_store_dir" {
+		t.Fatalf("a pnpm app one folder down gets its store: %v", got)
+	}
+	if got := withDefaultStores(map[string]string{"js": "npm_config_store_dir"}, root); len(got) != 1 || got["js"] == "" {
+		t.Fatalf("a store the project chose for the variable stays the only one: %v", got)
+	}
+	if withDefaultStores(nil, "") != nil {
+		t.Fatal("no root")
+	}
+
+	e := newEnv(t, withGit())
+	it := e.ready("simple", "Store", "x")
+	e.start(it.ID)
+	dir := e.workspace(it.ID, nil)
+	os.MkdirAll(filepath.Join(dir, ".pnpm-store", "v10", "files"), 0o755)
+	os.WriteFile(filepath.Join(dir, ".pnpm-store", "v10", "files", "x"), []byte("token = \"0123456789abcdefABCDEF\"\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "work.txt"), []byte("work\n"), 0o644)
+	if _, err := e.svc.commitStep(e.ctx, e.p, it.ID, "step"); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.Command("git", "-C", dir, "show", "--name-only", "--format=", "HEAD").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(out), ".pnpm-store") || !strings.Contains(string(out), "work.txt") {
+		t.Fatalf("the step's commit: %s", out)
 	}
 }
 
