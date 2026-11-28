@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -87,7 +86,8 @@ type notesCache struct {
 
 var readNotes = &notesCache{rev: map[string]string{}, list: map[string][]*domain.Note{}}
 
-// notesAt reads the notes at a revision, from git itself.
+// notesAt reads the notes at a revision, from git itself: the notes file,
+// and the markdown notes of the earlier format the file has not replaced.
 func (s *Service) notesAt(ctx context.Context, p *Project, rev string) []*domain.Note {
 	g := p.Ports().Git
 	if g == nil || rev == "" {
@@ -101,24 +101,43 @@ func (s *Service) notesAt(ctx context.Context, p *Project, rev string) []*domain
 		return out
 	}
 	readNotes.mu.Unlock()
-	files, err := g.ListFiles(ctx, rev, domain.NotesDir)
-	if err != nil {
-		return nil
-	}
-	var out []*domain.Note
-	for _, f := range files {
-		if !strings.HasSuffix(f, ".md") || strings.EqualFold(path.Base(f), "README.md") {
-			continue
+	var legacy []*domain.Note
+	if files, err := g.ListFiles(ctx, rev, domain.LegacyNotesDir); err == nil {
+		for _, f := range files {
+			if !strings.HasSuffix(f, ".md") || strings.EqualFold(path.Base(f), "README.md") {
+				continue
+			}
+			if b, err := g.Show(ctx, rev, f); err == nil {
+				legacy = append(legacy, domain.ParseNote(f, string(b)))
+			}
 		}
-		b, err := g.Show(ctx, rev, f)
-		if err != nil {
-			continue
-		}
-		out = append(out, domain.ParseNote(f, string(b)))
 	}
+	var stored []*domain.Note
+	if g.ExistsAt(ctx, rev, domain.NotesFile) {
+		if b, err := g.Show(ctx, rev, domain.NotesFile); err == nil {
+			stored, _ = domain.ParseNotesFile(string(b))
+		}
+	}
+	out := mergeNotes(stored, legacy)
 	readNotes.mu.Lock()
 	readNotes.rev[key], readNotes.list[key] = rev, out
 	readNotes.mu.Unlock()
+	return out
+}
+
+// mergeNotes are the stored notes and the legacy ones the store has not
+// replaced (the store wins on the same id).
+func mergeNotes(stored, legacy []*domain.Note) []*domain.Note {
+	have := map[string]bool{}
+	out := append([]*domain.Note(nil), stored...)
+	for _, n := range stored {
+		have[n.ID] = true
+	}
+	for _, n := range legacy {
+		if !have[n.ID] {
+			out = append(out, n)
+		}
+	}
 	return out
 }
 
@@ -170,7 +189,7 @@ func (s *Service) notesPrompt(ctx context.Context, p *Project, it *domain.Item, 
 	for _, n := range picked {
 		body := strings.Join(strings.Fields(n.Body), " ")
 		if r := []rune(body); len(r) > noteExcerpt {
-			body = string(r[:noteExcerpt]) + "… (whole note: " + n.Path + ")"
+			body = string(r[:noteExcerpt]) + "… (whole note: " + n.ID + " in " + strings.SplitN(n.Path, "#", 2)[0] + ")"
 		}
 		entry := fmt.Sprintf("- [%s] %s: %s\n", n.ID, n.Title, body)
 		if b.Len()+len(entry) > notesPromptChars {
@@ -184,35 +203,45 @@ func (s *Service) notesPrompt(ctx context.Context, p *Project, it *domain.Item, 
 }
 
 // writeNotes writes the notes an item proposed into the integration
-// worktree: a new file each, or one more confirmation of a note that says
-// the same thing. Past notesLimit active notes, the weakest retire.
+// worktree's notes file: a new line for a new note, or a new version of a
+// note that says the same thing (one more confirmation). Notes retired by
+// their use get a retired version, markdown notes of the earlier format
+// move into the file, and past notesLimit active notes the weakest retire.
+// When old versions outnumber the notes the file is rewritten folded.
 func (s *Service) writeNotes(ctx context.Context, p *Project, it *domain.Item, dir string) error {
 	stats := p.Snapshot().NoteStats
-	root := filepath.Join(dir, domain.NotesDir)
-	entries, _ := os.ReadDir(root)
-	var notes []*domain.Note
-	highest := 0
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") || strings.EqualFold(e.Name(), "README.md") {
-			continue
+	store := filepath.Join(dir, domain.NotesFile)
+	src, _ := os.ReadFile(store)
+	stored, lines := domain.ParseNotesFile(string(src))
+	legacyDir := filepath.Join(dir, domain.LegacyNotesDir)
+	var legacy []*domain.Note
+	var legacyFiles []string
+	if entries, err := os.ReadDir(legacyDir); err == nil {
+		for _, e := range entries {
+			if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") || strings.EqualFold(e.Name(), "README.md") {
+				continue
+			}
+			b, err := os.ReadFile(filepath.Join(legacyDir, e.Name()))
+			if err != nil {
+				continue
+			}
+			legacy = append(legacy, domain.ParseNote(path.Join(domain.LegacyNotesDir, e.Name()), string(b)))
+			legacyFiles = append(legacyFiles, filepath.Join(legacyDir, e.Name()))
 		}
-		b, err := os.ReadFile(filepath.Join(root, e.Name()))
-		if err != nil {
-			continue
-		}
-		n := domain.ParseNote(path.Join(domain.NotesDir, e.Name()), string(b))
-		if v, err := strconv.Atoi(strings.TrimPrefix(n.ID, "M-")); err == nil && v > highest {
-			highest = v
-		}
-		notes = append(notes, n)
 	}
+	notes := mergeNotes(stored, legacy)
 	now := s.d.Clock.Now().UTC()
 	changed := map[*domain.Note]bool{}
-	// Notes retired by their use (sweepNotes) say so in their files too, so
-	// every cluster on the repository leaves them out.
+	inStore := map[string]bool{}
+	for _, n := range stored {
+		inStore[n.ID] = true
+	}
 	for _, n := range notes {
+		if !inStore[n.ID] {
+			changed[n] = true // a markdown note moves into the file
+		}
 		if st := stats[n.ID]; st != nil && st.Retired && n.Status != "retired" {
-			n.Status = "retired"
+			n.Status, n.Updated = "retired", now
 			changed[n] = true
 		}
 	}
@@ -236,10 +265,9 @@ func (s *Service) writeNotes(ctx context.Context, p *Project, it *domain.Item, d
 			changed[same] = true
 			continue
 		}
-		highest++
-		n := &domain.Note{ID: fmt.Sprintf("M-%d", highest), Title: np.Title, Body: np.Body, Files: np.Files, Areas: np.Areas,
+		n := &domain.Note{ID: domain.NewNoteID(np.Title, it.ID), Title: np.Title, Body: np.Body, Files: np.Files, Areas: np.Areas,
 			Sources: []string{it.ID}, Confirmed: 1, Status: "active", Updated: now, ReviewBy: now.Add(noteFirstReview)}
-		n.Path = path.Join(domain.NotesDir, fmt.Sprintf("%s-%s.md", n.ID, domain.NoteSlug(n.Title)))
+		n.Path = domain.NotesFile + "#" + n.ID
 		notes = append(notes, n)
 		changed[n] = true
 	}
@@ -258,28 +286,52 @@ func (s *Service) writeNotes(ctx context.Context, p *Project, it *domain.Item, d
 			return active[i].Updated.Before(active[j].Updated)
 		})
 		for _, n := range active[:extra] {
-			n.Status = "retired"
+			n.Status, n.Updated = "retired", now
 			changed[n] = true
 		}
 	}
 	if len(changed) == 0 {
 		return nil
 	}
-	if err := os.MkdirAll(root, 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(store), 0o755); err != nil {
 		return err
 	}
-	var titles []string
+	var ids []string
 	for n := range changed {
-		if err := os.WriteFile(filepath.Join(dir, n.Path), []byte(domain.RenderNote(n)), 0o644); err != nil {
+		ids = append(ids, n.ID)
+	}
+	sort.Strings(ids)
+	if lines+len(changed) > 2*len(notes)+20 {
+		// Old versions outnumber the notes: the file, folded.
+		if err := os.WriteFile(store, []byte(domain.RenderNotesFile(notes)), 0o644); err != nil {
 			return err
 		}
-		titles = append(titles, n.ID)
+	} else {
+		f, err := os.OpenFile(store, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+		if err != nil {
+			return err
+		}
+		byID := map[string]*domain.Note{}
+		for n := range changed {
+			byID[n.ID] = n
+		}
+		for _, id := range ids {
+			if _, err := f.WriteString(domain.NoteLine(byID[id])); err != nil {
+				f.Close()
+				return err
+			}
+		}
+		if err := f.Close(); err != nil {
+			return err
+		}
 	}
-	sort.Strings(titles)
-	if _, _, err := p.Ports().Git.CommitAll(ctx, dir, it.ID+": notes "+strings.Join(titles, ", ")); err != nil {
+	for _, f := range legacyFiles {
+		_ = os.Remove(f)
+	}
+	if _, _, err := p.Ports().Git.CommitAll(ctx, dir, it.ID+": notes "+strings.Join(ids, ", ")); err != nil {
 		return err
 	}
-	s.d.Log.Info("notes written to the project's memory", "project", p.Name, "item", it.ID, "notes", strings.Join(titles, ","))
+	s.d.Log.Info("notes written to the project's memory", "project", p.Name, "item", it.ID, "notes", strings.Join(ids, ","))
 	return nil
 }
 
@@ -328,7 +380,7 @@ func (s *Service) RateNotes(ctx context.Context, project string, a Actor, itemID
 	n := 0
 	var unknown []string
 	for _, v := range verdicts {
-		note := strings.ToUpper(strings.TrimSpace(v.NoteID))
+		note := domain.NormalizeNoteID(v.NoteID)
 		snap := p.Snapshot()
 		_, hit, ok := snap.LastGiven(id, agent, note)
 		if !ok {
@@ -458,4 +510,41 @@ func (s *Service) Knowledge(ctx context.Context, project string, a Actor, itemID
 	}
 	v.Retrievals = append(v.Retrievals, list...)
 	return v, nil
+}
+
+// notesRated refuses an agent's delivery or review while notes its prompt
+// gave for this step are not rated: the ratings are what keeps the useful
+// notes coming and retires the rest, and an agent that is not asked at the
+// end forgets. A note given in an earlier step was rated then, or counts as
+// not needed.
+func (s *Service) notesRated(p *Project, a Actor, itemID string) error {
+	if a.Kind != ActorAgent || a.Name == "" {
+		return nil
+	}
+	snap := p.Snapshot()
+	it := snap.Items[itemID]
+	if it == nil {
+		return nil
+	}
+	for i := len(snap.Retrievals) - 1; i >= 0; i-- {
+		r := snap.Retrievals[i]
+		if r.ItemID != itemID || r.Agent != a.Name {
+			continue
+		}
+		if r.Step != it.Step || r.At.Before(it.StepStartedAt) {
+			return nil // given in an earlier step
+		}
+		var unrated []string
+		for _, h := range r.Hits {
+			if h.Picked && h.Rating == "" {
+				unrated = append(unrated, h.ID)
+			}
+		}
+		if len(unrated) == 0 {
+			return nil
+		}
+		return fmt.Errorf("%w: rate the notes from the project's memory your prompt gave you first, with rate_notes: %s "+
+			"(useful if it changed what you did or saved a step, not useful otherwise), then deliver again", ErrInvalid, strings.Join(unrated, ", "))
+	}
+	return nil
 }

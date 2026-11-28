@@ -269,9 +269,15 @@ func (r *Repo) projectMergeLines() []string {
 	return out
 }
 
+// memoryMergeLines are always in the managed block: the project's notes
+// file only grows by lines (domain.NotesFile), so merging it by union keeps
+// the lines two clusters added at once, and its reader folds them.
+var memoryMergeLines = []string{".barnraise/memory/*.jsonl merge=union"}
+
 // writeAttributes replaces the managed block of info/attributes with lines
-// (none removes it), keeping the rest of the file.
+// and the memory's merge rule, keeping the rest of the file.
 func (r *Repo) writeAttributes(ctx context.Context, lines []string) error {
+	lines = append(append([]string(nil), lines...), memoryMergeLines...)
 	common, err := r.CommonDir(ctx)
 	if err != nil {
 		return err

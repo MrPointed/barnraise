@@ -4,8 +4,10 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/leandrodaf/barnraise/internal/domain"
 	"github.com/leandrodaf/barnraise/internal/testkit"
@@ -77,18 +79,36 @@ func TestNotesLandWithTheWorkAndReachTheNextAgent(t *testing.T) {
 		}
 		return string(b)
 	}
-	if got := read(".barnraise/memories/M-4-pixel-fonts.md"); !strings.Contains(got, "confirmed: 2") || !strings.Contains(got, it.ID) {
-		t.Fatalf("the same note confirms the existing one:\n%s", got)
+	store := func() map[string]*domain.Note {
+		notes, _ := domain.ParseNotesFile(read(domain.NotesFile))
+		out := map[string]*domain.Note{}
+		for _, n := range notes {
+			out[n.ID] = n
+		}
+		return out
 	}
-	matches, _ := filepath.Glob(filepath.Join(dir, ".barnraise/memories/M-5-*.md"))
-	if len(matches) != 1 || !strings.Contains(read(strings.TrimPrefix(matches[0], dir+"/")), "Helpers of a.go") {
-		t.Fatalf("a new note gets M-5: %v", matches)
+	notes := store()
+	if n := notes["M-4"]; n == nil || n.Confirmed != 2 || !slices.Contains(n.Sources, it.ID) {
+		t.Fatalf("the same note confirms the markdown one, now in the file: %+v", n)
+	}
+	newID := domain.NewNoteID("a.go keeps its helpers at the bottom", it.ID)
+	if n := notes[newID]; n == nil || !strings.Contains(n.Body, "Helpers of a.go") {
+		t.Fatalf("a new note gets its own id %s: %v", newID, notes)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".barnraise/memories/M-4-pixel-fonts.md")); !os.IsNotExist(err) {
+		t.Fatal("the markdown note moved into the file")
+	}
+	for _, line := range strings.Split(strings.TrimSpace(read(domain.NotesFile)), "\n") {
+		if !strings.HasPrefix(line, "{") || !strings.Contains(line, `"learned_by"`) {
+			t.Fatalf("one JSON object per line: %q", line)
+		}
 	}
 	if out := testkit.RunGit(t, dir, "status", "--porcelain"); strings.TrimSpace(out) != "" {
 		t.Fatalf("the notes are committed: %s", out)
 	}
 	// Writing again (a second attempt at integration) adds nothing.
-	if err := e.svc.writeNotes(e.ctx, e.p, e.item(it.ID), dir); err != nil || strings.Count(read(".barnraise/memories/M-4-pixel-fonts.md"), it.ID) != 1 {
+	before := read(domain.NotesFile)
+	if err := e.svc.writeNotes(e.ctx, e.p, e.item(it.ID), dir); err != nil || read(domain.NotesFile) != before {
 		t.Fatalf("a retried integration confirms once: %v", err)
 	}
 	// Once on main, the next item on a.go hears it.
@@ -100,21 +120,29 @@ func TestNotesLandWithTheWorkAndReachTheNextAgent(t *testing.T) {
 	}
 	// The retrieval is recorded with its trace.
 	rs := e.p.Snapshot().RetrievalsOf(next.ID)
-	if len(rs) != 1 || len(rs[0].Hits) != 1 || !rs[0].Hits[0].Picked || strings.Join(rs[0].Hits[0].Path, ">") != "file:a.go>note:M-5" {
+	if len(rs) != 1 || len(rs[0].Hits) != 1 || !rs[0].Hits[0].Picked || strings.Join(rs[0].Hits[0].Path, ">") != "file:a.go>note:"+newID {
 		t.Fatalf("retrievals %+v", rs)
 	}
-	// The agent rates it; a note it was not given is refused.
+	// The agent rates it; a note it was not given is refused. Until it rates
+	// what it was given, its delivery is refused.
 	a := agent("implementer", next.ID, "implement")
-	if n, err := e.svc.RateNotes(e.ctx, "demo", a, next.ID, []NoteVerdict{{NoteID: "M-5", Useful: true, Why: "kept the helpers in place"}}); err != nil || n != 1 {
+	e.mutate(next.ID, func(x *domain.Item) { x.Step, x.StepStartedAt = "implement", e.clock.Now().Add(-time.Minute) })
+	if err := e.svc.notesRated(e.p, a, next.ID); !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), newID) {
+		t.Fatalf("a delivery before rating: %v", err)
+	}
+	if n, err := e.svc.RateNotes(e.ctx, "demo", a, next.ID, []NoteVerdict{{NoteID: newID, Useful: true, Why: "kept the helpers in place"}}); err != nil || n != 1 {
 		t.Fatalf("rate: %d %v", n, err)
 	}
-	if n, _ := e.svc.RateNotes(e.ctx, "demo", a, next.ID, []NoteVerdict{{NoteID: "M-5", Useful: false}}); n != 0 {
+	if n, _ := e.svc.RateNotes(e.ctx, "demo", a, next.ID, []NoteVerdict{{NoteID: newID, Useful: false}}); n != 0 {
 		t.Fatal("a note is rated once per prompt")
 	}
 	if _, err := e.svc.RateNotes(e.ctx, "demo", a, next.ID, []NoteVerdict{{NoteID: "M-4", Useful: true}}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("rating a note not given: %v", err)
 	}
-	st := e.p.Snapshot().NoteStats["M-5"]
+	if err := e.svc.notesRated(e.p, a, next.ID); err != nil {
+		t.Fatalf("rated, the delivery goes: %v", err)
+	}
+	st := e.p.Snapshot().NoteStats[newID]
 	if st == nil || st.Useful != 1 || st.Picked != 1 || st.Paths["file:a.go"] != 1 {
 		t.Fatalf("stat %+v", st)
 	}
@@ -129,16 +157,16 @@ func TestNotesLandWithTheWorkAndReachTheNextAgent(t *testing.T) {
 	for i := range 3 {
 		other := e.create(NewItem{Title: "Again a.go " + string(rune('a'+i)), Kind: "simple", Criteria: crit(ears), Priority: "P1", Anchors: domain.Anchors{Files: []string{"a.go"}}})
 		e.svc.notesPrompt(e.ctx, e.p, e.item(other.ID), "implementer-m1-1", "implement")
-		if _, err := e.svc.RateNotes(e.ctx, "demo", agent("implementer", other.ID, "implement"), other.ID, []NoteVerdict{{NoteID: "M-5", Useful: false}}); err != nil {
+		if _, err := e.svc.RateNotes(e.ctx, "demo", agent("implementer", other.ID, "implement"), other.ID, []NoteVerdict{{NoteID: newID, Useful: false}}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	e.svc.holdHousekeeping(e.ctx, e.p)
 	e.svc.sweepNotes(e.ctx, e.p, e.clock.Now())
-	if st := e.p.Snapshot().NoteStats["M-5"]; !st.Retired || st.RetiredWhy != "agents found it unhelpful" {
+	if st := e.p.Snapshot().NoteStats[newID]; !st.Retired || st.RetiredWhy != "agents found it unhelpful" {
 		t.Fatalf("stat after the sweep %+v", st)
 	}
-	if prompt := e.svc.notesPrompt(e.ctx, e.p, e.item(next.ID), "", ""); strings.Contains(prompt, "M-5") {
+	if prompt := e.svc.notesPrompt(e.ctx, e.p, e.item(next.ID), "", ""); strings.Contains(prompt, newID) {
 		t.Fatalf("a retired note is no longer given:\n%s", prompt)
 	}
 	// The next integration writes the retirement into the file, for the
@@ -147,12 +175,16 @@ func TestNotesLandWithTheWorkAndReachTheNextAgent(t *testing.T) {
 	if err := e.svc.writeNotes(e.ctx, e.p, e.item(next.ID), wt); err != nil {
 		t.Fatal(err)
 	}
-	files, _ := filepath.Glob(filepath.Join(wt, ".barnraise/memories/M-5-*.md"))
-	if len(files) != 1 {
-		t.Fatalf("M-5 file: %v", files)
+	b, _ := os.ReadFile(filepath.Join(wt, domain.NotesFile))
+	folded, _ := domain.ParseNotesFile(string(b))
+	var status string
+	for _, n := range folded {
+		if n.ID == newID {
+			status = n.Status
+		}
 	}
-	if b, _ := os.ReadFile(files[0]); !strings.Contains(string(b), "status: retired") {
-		t.Fatalf("the file says retired:\n%s", b)
+	if status != "retired" {
+		t.Fatalf("the file says %s is retired: %q\n%s", newID, status, b)
 	}
 }
 
@@ -188,5 +220,27 @@ func TestLessonsThatTeachNothingAreDropped(t *testing.T) {
 	got := e.p.Snapshot().Lessons
 	if _, ok := got["L-00000001"]; ok || got["L-00000002"] == nil {
 		t.Fatalf("lessons left: %v", got)
+	}
+}
+
+// The notes file folds by id: the latest line's text and status, the union
+// of places and items, the most confirmations; a broken line is skipped.
+func TestNotesFileFoldsVersionsByID(t *testing.T) {
+	src := `{"id":"M-1","title":"Old","body":"first","files":["a.gd"],"learned_by":["I-1"],"confirmed_by_items":1,"status":"active","updated":"2026-11-01T00:00:00Z"}
+not json
+{"id":"M-2","title":"Other","body":"x","areas":["art"],"learned_by":["I-2"],"confirmed_by_items":1,"status":"active","updated":"2026-11-02T00:00:00Z"}
+{"id":"M-1","title":"New","body":"second","files":["b.gd"],"learned_by":["I-3"],"confirmed_by_items":2,"status":"retired","updated":"2026-11-05T00:00:00Z"}
+`
+	notes, lines := domain.ParseNotesFile(src)
+	if lines != 4 || len(notes) != 2 {
+		t.Fatalf("%d lines, %d notes", lines, len(notes))
+	}
+	m1 := notes[0]
+	if m1.Title != "New" || m1.Status != "retired" || m1.Confirmed != 2 || strings.Join(m1.Files, ",") != "a.gd,b.gd" || strings.Join(m1.Sources, ",") != "I-1,I-3" {
+		t.Fatalf("folded %+v", m1)
+	}
+	again, _ := domain.ParseNotesFile(domain.RenderNotesFile(notes))
+	if len(again) != 2 || again[0].Title != "New" || again[1].Areas[0] != "art" {
+		t.Fatalf("rendered folded %+v", again)
 	}
 }

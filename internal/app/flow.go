@@ -354,6 +354,9 @@ func (s *Service) Deliver(ctx context.Context, project string, a Actor, d domain
 	if err := checkItemAccess(a, d.ItemID); err != nil {
 		return nil, err
 	}
+	if err := s.notesRated(p, a, d.ItemID); err != nil {
+		return nil, err
+	}
 	p.mu.Lock()
 	cur, ok := p.state.Items[d.ItemID]
 	if !ok {
@@ -536,6 +539,9 @@ func (s *Service) Review(ctx context.Context, project string, a Actor, r domain.
 		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}
 	if err := checkItemAccess(a, r.ItemID); err != nil {
+		return nil, err
+	}
+	if err := s.notesRated(p, a, r.ItemID); err != nil {
 		return nil, err
 	}
 	r.FillSummary()

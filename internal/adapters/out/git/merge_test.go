@@ -241,7 +241,9 @@ func TestStructuralDriverResolvesRebase(t *testing.T) {
 	if _, err := c.repo.SetupMerge(ctx, MergeSetup{Structural: "off"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := read(t, filepath.Join(common, "info", "attributes")); got != "*.bin binary\n" {
+	// Only the memory's union rule stays in the block.
+	if got := read(t, filepath.Join(common, "info", "attributes")); !strings.HasPrefix(got, "*.bin binary\n") ||
+		strings.Contains(got, StructuralDriver) || !strings.Contains(got, ".barnraise/memory/*.jsonl merge=union") {
 		t.Fatalf("after off:\n%q", got)
 	}
 	if _, set, _ := c.repo.configGet(ctx, "--get", "merge."+StructuralDriver+".driver"); set {
@@ -285,8 +287,8 @@ func TestStructuralMissingOrSilent(t *testing.T) {
 	}
 	common, _ := c.repo.CommonDir(ctx)
 	if _, err := os.Stat(filepath.Join(common, "info", "attributes")); err == nil {
-		if got := read(t, filepath.Join(common, "info", "attributes")); strings.Contains(got, "barnraise") {
-			t.Fatalf("no block: %s", got)
+		if got := read(t, filepath.Join(common, "info", "attributes")); strings.Contains(got, StructuralDriver) {
+			t.Fatalf("no structural driver: %s", got)
 		}
 	}
 	// Without a structural driver a conflict stays a conflict.
