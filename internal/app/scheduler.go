@@ -181,7 +181,7 @@ func (s *Service) heldWorkLocked(p *Project, slot Slot, skip map[string]bool) *A
 		if !ok || stepRole(st) != slot.Role {
 			continue
 		}
-		if !s.machineFits(p, slot.Role, slot.Machine) {
+		if !s.machineFits(p, slot.Role, slot.Machine) || !itemFits(p.Cfg(), it, slot.Role, slot.Machine) {
 			continue
 		}
 		// The most urgent first; among equals, the one more items wait for,
@@ -235,6 +235,9 @@ func (s *Service) candidatesLocked(p *Project, slot Slot) []*domain.Item {
 		}
 		if len(it.HeldBy) > 0 {
 			continue // a person took its issue in the tracker
+		}
+		if !itemFits(p.Cfg(), it, slot.Role, slot.Machine) {
+			continue // it needs what this machine lacks (a virtual display)
 		}
 		if it.Parked && focusActive && !focus.Includes(it) {
 			continue

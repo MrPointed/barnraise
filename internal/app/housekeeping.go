@@ -47,6 +47,13 @@ func (r *Runtime) housekeeping(ctx context.Context, p *Project, m domain.Machine
 	}
 	s.reconcileLogins(ctx)
 	r.recheckLimited(ctx, p)
+	var alive []domain.Machine
+	for _, o := range p.Snapshot().Machines {
+		if o != nil && !o.Leaving && !o.Standby && s.d.Clock.Now().Sub(o.LastSeen) < 2*time.Minute {
+			alive = append(alive, *o)
+		}
+	}
+	s.releaseMisplaced(ctx, p, m, alive)
 	s.emitEphemeral(p, domain.EvMachineUpdated, m.Name, "barnraise", domain.Payload{MachineI: &m, Note: "heartbeat"})
 	// Worktrees are local: every machine trims its own, lease or not.
 	if now.Sub(r.lastTrim[p.Name]) > time.Hour {

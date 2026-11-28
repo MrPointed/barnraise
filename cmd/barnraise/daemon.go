@@ -1316,6 +1316,11 @@ func (d *daemon) probe() domain.Machine {
 	m.Version = version
 	m.Platform = platform()
 	m.Labels = append(m.Labels, d.sandboxLabels()...)
+	// A virtual display for the captures of items that ask for them
+	// (policy.virtual_display; app.itemNeeds).
+	if _, err := exec.LookPath("Xvfb"); err == nil {
+		m.Labels = append(m.Labels, app.DisplayLabel)
+	}
 	m.Binary = d.binary
 	if d.svc != nil {
 		m.CapabilityCounts = d.svc.CapabilityCounts()
