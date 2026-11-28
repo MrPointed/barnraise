@@ -138,7 +138,7 @@ func MCPTools(scopes []string) []string {
 		out = append(out, "next_item")
 	}
 	if has(ScopeDeliver) {
-		out = append(out, "deliver")
+		out = append(out, "deliver", "verify")
 	}
 	if has(ScopeReview) {
 		out = append(out, "review")

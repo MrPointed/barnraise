@@ -61,7 +61,7 @@ func allTools() []*tool {
 	return []*tool{
 		nextItemTool(), deliverTool(), reviewTool(), proposeTool(), askOwnerTool(), messageTool(),
 		statusTool(), contextTool(), findTool(), approveTool(), focusTool(), pauseTool(),
-		answerTool(), createItemTool(), editItemTool(), closeItemTool(), noteTool(), recallTool(), rateNotesTool(),
+		answerTool(), createItemTool(), editItemTool(), closeItemTool(), noteTool(), recallTool(), rateNotesTool(), verifyTool(),
 	}
 }
 
@@ -1444,6 +1444,40 @@ func rateNotesTool() *tool {
 }
 
 // recallTool asks the project's memory in the middle of a step.
+func verifyTool() *tool {
+	t := &tool{
+		Name: "verify",
+		Description: "Run exactly the checks your delivery will run, through Barnraise, on your work now (it commits it first), and wait " +
+			"for them. Use it once when you are done, instead of running a project check's whole command yourself: you get a short " +
+			"summary, and a pass counts for the delivery, which then does not run it again if you change nothing else. It takes as " +
+			"long as the checks do (minutes): call it once and wait, never in a loop.",
+		Schema: object(map[string]any{
+			"item_id": str("Item id such as I-42. Defaults to the item of this session."),
+		}),
+	}
+	t.run = func(ctx context.Context, s *server, args json.RawMessage) *toolResult {
+		var a struct {
+			ItemID string `json:"item_id"`
+		}
+		if err := decodeArgs(t, args, &a); err != nil {
+			return errorResult(err.Error())
+		}
+		id, err := s.itemID(a.ItemID, t.Name)
+		if err != nil {
+			return errorResult(err.Error())
+		}
+		if s.opts.Verify == nil {
+			return errorResult("verify is not available in this session: deliver, and the checks run then")
+		}
+		text, passed, err := s.opts.Verify(ctx, s.opts.Project, id)
+		if err != nil {
+			return errorResult("verify failed to run: " + err.Error())
+		}
+		return textResult(text, map[string]any{"passed": passed})
+	}
+	return t
+}
+
 func recallTool() *tool {
 	t := &tool{
 		Name: "recall",

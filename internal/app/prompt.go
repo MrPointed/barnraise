@@ -165,7 +165,7 @@ func (s *Service) itemText(p *Project, it *domain.Item, withPlan bool) string {
 	b.WriteString(areaBrief(p.Cfg(), it))
 	b.WriteString(focusBrief(p.Cfg(), it))
 	if typical, slow := verifyEstimate(p.Cfg(), it, s.checkTimings(context.Background(), p)); typical > 0 {
-		fmt.Fprintf(&b, "`barnraise verify` usually takes %s here (up to %s): wait for it in one command.\n", roundMinutes(typical), roundMinutes(slow))
+		fmt.Fprintf(&b, "The verify tool usually takes %s here (up to %s): call it once and wait.\n", roundMinutes(typical), roundMinutes(slow))
 	}
 	if it.Body != "" {
 		b.WriteString("\n" + it.Body + "\n")
@@ -262,7 +262,7 @@ func focusBrief(cfg *domain.ProjectConfig, it *domain.Item) string {
 	if len(parts) == 0 {
 		return ""
 	}
-	return "While you work, run only the tests that cover your change — " + strings.Join(parts, "; ") + ". Before you deliver, `barnraise verify`.\n"
+	return "While you work, run only the tests that cover your change — " + strings.Join(parts, "; ") + ". Before you deliver, the verify tool.\n"
 }
 
 // StepPrompt is what a session receives: a stable system part (good for the
@@ -469,10 +469,10 @@ const barnraiseConventions = `
   instead (ask_owner). MCP servers for agents are switched on by the owner in the panel (Admin, MCP servers for
   agents), never through barnraise.yaml: an item may assume one is on once the owner said so.
 - Checks: never run a project check's whole command yourself (the full test suite, a full build). While you work, run
-  only the tests that cover your change. When you are done, run ` + "`barnraise verify`" + ` once, in the foreground
-  and with no timeout of your own (the session's covers the longest check; never in the background, never polled):
-  it commits your work and runs exactly the checks your delivery runs, with a short summary; a pass counts for the
-  delivery, which then does not run them again. Fix what fails and verify again, then deliver.
+  only the tests that cover your change. When you are done, call the ` + "`verify`" + ` tool once and wait for it (it
+  takes as long as the checks; never in a loop, never in the background): it commits your work and runs exactly the
+  checks your delivery runs, with a short summary; a pass counts for the delivery, which then does not run them
+  again. Fix what fails and verify again, then deliver.
 - When the step cannot go on only because other items have not landed on main yet, ` + "`deliver`" + ` BLOCKED with
   their ids in ` + "`waits_for`" + `: the item waits for them and starts again by itself. Do not ask the owner for that.
 - Commit messages and the delivery's ` + "`change`" + ` are always in English, in the Conventional Commits form

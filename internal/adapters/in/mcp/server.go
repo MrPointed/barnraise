@@ -41,6 +41,10 @@ type Options struct {
 	Item string
 	// Version is reported in serverInfo.
 	Version string
+	// Verify runs the checks of the item's delivery through the daemon and
+	// waits for them (minutes, past the usual call's limit); nil leaves the
+	// verify tool saying it is not available.
+	Verify func(ctx context.Context, project, item string) (text string, passed bool, err error)
 }
 
 const instructions = `Barnraise coordinates the agents working on this project. Work only through these tools.

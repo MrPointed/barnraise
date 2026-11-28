@@ -117,7 +117,7 @@ func TestFocusBriefNamesTheFocusedTests(t *testing.T) {
 	cfg := &domain.ProjectConfig{Checks: map[string]domain.CheckDef{
 		"main": {Focus: "sh scripts/test.sh {files}"}, "web": {Focus: "pnpm vitest {files}", Areas: []string{"web"}}, "lint": {}}}
 	got := focusBrief(cfg, &domain.Item{Area: "field"})
-	if !strings.Contains(got, "main: `sh scripts/test.sh {files}`") || strings.Contains(got, "vitest") || !strings.Contains(got, "barnraise verify") {
+	if !strings.Contains(got, "main: `sh scripts/test.sh {files}`") || strings.Contains(got, "vitest") || !strings.Contains(got, "verify tool") {
 		t.Fatalf("%q", got)
 	}
 	if focusBrief(&domain.ProjectConfig{}, &domain.Item{}) != "" {

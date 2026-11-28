@@ -227,7 +227,8 @@ func (p *Provider) Env(spec ports.SessionSpec) *provcommon.Env {
 	}
 	if spec.CommandTimeout > 0 {
 		ms := strconv.FormatInt(spec.CommandTimeout.Milliseconds(), 10)
-		for _, k := range []string{"BASH_DEFAULT_TIMEOUT_MS", "BASH_MAX_TIMEOUT_MS"} {
+		// MCP_TOOL_TIMEOUT: the verify tool waits for the checks too.
+		for _, k := range []string{"BASH_DEFAULT_TIMEOUT_MS", "BASH_MAX_TIMEOUT_MS", "MCP_TOOL_TIMEOUT"} {
 			if _, set := spec.Env[k]; !set {
 				env.Set(k, ms)
 			}

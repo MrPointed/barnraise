@@ -292,7 +292,7 @@ func TestToolVisibilityByRole(t *testing.T) {
 
 	owner := listTools(t, "")
 	all := []string{"next_item", "deliver", "review", "propose", "ask_owner", "message", "status", "context", "find",
-		"approve", "focus", "pause", "answer", "create_item", "edit_item", "close_item", "note", "recall", "rate_notes"}
+		"approve", "focus", "pause", "answer", "create_item", "edit_item", "close_item", "note", "recall", "rate_notes", "verify"}
 	if len(owner) != len(all) {
 		t.Errorf("owner should see %d tools, sees %v", len(all), keys(owner))
 	}
@@ -322,8 +322,8 @@ func TestToolVisibilityByRole(t *testing.T) {
 	if fmt.Sprint(status["enum"]) != "[DONE DONE_WITH_CONCERNS NEEDS_CONTEXT BLOCKED]" {
 		t.Errorf("deliver status enum: %v", status["enum"])
 	}
-	if got := ToolNames("implementer"); len(got) < 6 || len(got) > 11 {
-		t.Errorf("implementer should get 6 to 11 tools, got %v", got)
+	if got := ToolNames("implementer"); len(got) < 6 || len(got) > 12 {
+		t.Errorf("implementer should get 6 to 12 tools, got %v", got)
 	}
 }
 
@@ -550,5 +550,25 @@ func TestEditItem(t *testing.T) {
 	m := u.Patch.AsMap()
 	if u.Id != "I-28" || u.Project != "app" || fmt.Sprint(m["deps"]) != "[I-4]" || fmt.Sprint(m["clarifications"]) != "[]" || m["reason"] != "refined" || m["body"] != nil {
 		t.Fatalf("patch sent: %s %v", u.Id, m)
+	}
+}
+
+// verify waits for the checks through the daemon and says what they found;
+// without a way to run them, it says to deliver instead.
+func TestVerifyTool(t *testing.T) {
+	var asked string
+	opts := Options{Project: "demo", Role: "implementer", Item: "I-1", Verify: func(_ context.Context, project, item string) (string, bool, error) {
+		asked = project + "/" + item
+		return "✓ main: ok\nAll passed", true, nil
+	}}
+	got, _ := run(t, &fakeAPI{}, opts, call(1, "verify", map[string]any{}))
+	r := toolResultOf(t, got["1"])
+	if r.IsError || !strings.Contains(r.text(), "all passed") || asked != "demo/I-1" || r.StructuredContent["passed"] != true {
+		t.Fatalf("%+v asked %q", r, asked)
+	}
+	opts.Verify = nil
+	got, _ = run(t, &fakeAPI{}, opts, call(2, "verify", map[string]any{}))
+	if r := toolResultOf(t, got["2"]); !r.IsError || !strings.Contains(r.text(), "not available") {
+		t.Fatalf("%+v", r)
 	}
 }

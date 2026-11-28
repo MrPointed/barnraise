@@ -417,6 +417,13 @@ func (e *env) mcpCmd() *cobra.Command {
 	return &cobra.Command{Use: "mcp", Short: "MCP server (stdio) with typed tools, permission by role", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return mcp.Serve(context.Background(), os.Stdin, os.Stdout, e.client(), mcp.Options{
-				Project: def(e.project, os.Getenv("BARNRAISE_PROJECT")), Role: os.Getenv("BARNRAISE_ROLE"), Item: os.Getenv("BARNRAISE_ITEM"), Version: e.hooks.Version})
+				Project: def(e.project, os.Getenv("BARNRAISE_PROJECT")), Role: os.Getenv("BARNRAISE_ROLE"), Item: os.Getenv("BARNRAISE_ITEM"), Version: e.hooks.Version,
+				Verify: func(ctx context.Context, project, item string) (string, bool, error) {
+					if project != "" {
+						e.project = project
+					}
+					v, err := e.verify(ctx, item)
+					return strings.TrimSpace(v.Text), v.Passed, err
+				}})
 		}}
 }
