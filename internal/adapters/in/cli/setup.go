@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"syscall"
@@ -630,6 +631,8 @@ func (e *env) standbyCmd() *cobra.Command {
 			"starts nothing.\n\n" +
 			"When other machines are connected it asks whether to switch them too; --all switches them\n" +
 			"without asking, --here only this machine. Without arguments it shows the state.\n\n" +
+			"With -p <project> the switch holds for that project only, on this machine: it keeps loading and\n" +
+			"showing the project and works on the others (one machine for the game, another for the app).\n\n" +
 			"`barnraise pause` is the other switch: it stops one project on every machine.",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if all && here {
@@ -648,6 +651,9 @@ func (e *env) standbyCmd() *cobra.Command {
 				return fmt.Errorf("standby takes on or off, not %q", args[0])
 			}
 			why := strings.Join(args[1:], " ")
+			if e.project != "" {
+				return e.projectStandby(e.project, on, why)
+			}
 			if !running {
 				// No daemon to ask: the switch is the file it reads when it starts.
 				df, err := daemoncfg.Load()
@@ -736,8 +742,43 @@ func (e *env) showStandby(running bool) error {
 		}
 	}
 	fmt.Fprintln(e.out, "Standby is "+state+".")
+	if df, err := daemoncfg.Load(); err == nil {
+		for _, name := range slices.Sorted(maps.Keys(df.StandbyProjects)) {
+			line := "  " + name + ": in standby on this machine"
+			if w := df.StandbyProjects[name]; w != "" {
+				line += " (" + w + ")"
+			}
+			fmt.Fprintln(e.out, line)
+		}
+	}
 	if where != "" {
 		fmt.Fprintln(e.out, where)
+	}
+	return nil
+}
+
+// projectStandby switches one project's standby on this machine. The switch
+// is the machine's configuration: the daemon reads it again when it changes.
+func (e *env) projectStandby(project string, on bool, why string) error {
+	df, err := daemoncfg.Load()
+	if err != nil {
+		return err
+	}
+	if on {
+		if df.StandbyProjects == nil {
+			df.StandbyProjects = map[string]string{}
+		}
+		df.StandbyProjects[project] = why
+	} else {
+		delete(df.StandbyProjects, project)
+	}
+	if err := df.Save(); err != nil {
+		return err
+	}
+	if on {
+		fmt.Fprintf(e.out, "✔ %s is in standby on this machine: none of its agents, checks or merges start here; the other projects go on.\n", project)
+	} else {
+		fmt.Fprintf(e.out, "✔ %s is out of standby on this machine: its work starts here again.\n", project)
 	}
 	return nil
 }

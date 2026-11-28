@@ -298,6 +298,10 @@ func runDaemon(ctx context.Context, opts cli.DaemonOptions) error {
 		svc.Runtime().SetStandby(true, df.StandbyWhy)
 		log.Info("this machine is in standby: no agent, check or merge starts here until `barnraise standby off`", "why", df.StandbyWhy)
 	}
+	if len(df.StandbyProjects) > 0 {
+		svc.Runtime().SetProjectStandby(df.StandbyProjects)
+		log.Info("projects in standby on this machine: no agent, check or merge of theirs starts here", "projects", df.StandbyProjects)
+	}
 	go svc.Runtime().Run(ctx)
 	select {
 	case <-ctx.Done():
@@ -529,6 +533,10 @@ func (d *daemon) watchDaemonFile(ctx context.Context) {
 		// `barnraise standby` may have written the file itself.
 		if on, why := d.svc.Runtime().Standby(); on != df.Standby || (on && why != df.StandbyWhy) {
 			d.svc.Runtime().SetStandby(df.Standby, df.StandbyWhy)
+		}
+		if !maps.Equal(d.svc.Runtime().ProjectStandby(), df.StandbyProjects) {
+			d.svc.Runtime().SetProjectStandby(df.StandbyProjects)
+			d.machine.Store(nil)
 		}
 		for _, root := range df.Projects {
 			if !d.loaded(root) {
@@ -1100,12 +1108,12 @@ func (d *daemon) serveRemoteChecks(ctx context.Context) {
 		}
 	}
 	_ = natsx.Serve(ctx, b.Conn(), natsx.RPCSubject(d.df.Machine, "check"), func(ctx context.Context, data []byte) ([]byte, error) {
-		if on, _ := d.svc.Runtime().Standby(); on {
-			return nil, errors.New("this machine is in standby") // the asking machine runs the check itself
-		}
 		var rc remoteCheck
 		if err := json.Unmarshal(data, &rc); err != nil {
 			return nil, err
+		}
+		if on, _ := d.svc.Runtime().StandbyIn(rc.Project); on {
+			return nil, errors.New("this machine is in standby for " + rc.Project) // the asking machine runs the check itself
 		}
 		p, err := d.svc.Project(rc.Project)
 		if err != nil {

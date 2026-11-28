@@ -67,7 +67,7 @@ func (s *Service) ProcessQueue(ctx context.Context, project string) (int, error)
 		p.queueMu.Unlock()
 	}()
 	snap := p.Snapshot()
-	if on, _ := s.runtime.Standby(); snap.Paused || on {
+	if on, _ := s.runtime.StandbyIn(p.Name); snap.Paused || on {
 		return 0, nil
 	}
 	var queued []*domain.Item

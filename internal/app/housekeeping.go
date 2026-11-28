@@ -32,8 +32,9 @@ func (r *Runtime) housekeeping(ctx context.Context, p *Project, m domain.Machine
 	m.BuildTime = s.d.BuildTime
 	r.mu.Lock()
 	m.Busy = len(r.running)
-	m.Standby = r.standby
 	r.mu.Unlock()
+	// In standby for this project only, the machine takes none of its duties.
+	m.Standby, _ = r.StandbyIn(p.Name)
 	m.TrackerErr = s.TrackerErr(p.Name)
 	m.QueueErr = s.queueErrOf(p)
 	m.MCP = s.mcpStatuses(ctx, p)

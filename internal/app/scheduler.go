@@ -60,7 +60,7 @@ func (s *Service) nextWorkSkipping(ctx context.Context, project string, slot Slo
 	if err != nil {
 		return nil, err
 	}
-	if on, _ := s.runtime.Standby(); on {
+	if on, _ := s.runtime.StandbyIn(p.Name); on {
 		return nil, ErrStandby
 	}
 	p.mu.Lock()

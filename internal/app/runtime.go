@@ -37,6 +37,9 @@ type Runtime struct {
 	// runtime starts nothing here (no agent, no driver step, no merge), in
 	// any project; standbyWhy is the owner's note.
 	standby    bool
+	// standbyProjects: the owner's switch for some projects on this
+	// machine only (project -> why); the machine works on the others.
+	standbyProjects map[string]string
 	standbyWhy string
 	// SessionTimeout bounds one step session.
 	SessionTimeout time.Duration
@@ -132,6 +135,58 @@ func (r *Runtime) Standby() (bool, string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return r.standby, r.standbyWhy
+}
+
+// StandbyIn reports whether this machine starts no work in a project: the
+// machine is in standby, or the project is (on this machine only).
+func (r *Runtime) StandbyIn(project string) (bool, string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.standby {
+		return true, r.standbyWhy
+	}
+	why, on := r.standbyProjects[project]
+	return on, why
+}
+
+// ProjectStandby lists the projects in standby on this machine only.
+func (r *Runtime) ProjectStandby() map[string]string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return maps.Clone(r.standbyProjects)
+}
+
+// SetProjectStandby sets the projects in standby on this machine only.
+// Sessions of a project that goes into standby stop as a pause stops them;
+// a project that leaves it wakes the loop. It returns how many sessions
+// were stopped.
+func (r *Runtime) SetProjectStandby(projects map[string]string) int {
+	r.mu.Lock()
+	old := r.standbyProjects
+	r.standbyProjects = maps.Clone(projects)
+	var list []*liveSession
+	for _, ls := range r.running {
+		if _, on := projects[ls.project]; on {
+			list = append(list, ls)
+		}
+	}
+	r.mu.Unlock()
+	for _, ls := range list {
+		ls.stop()
+	}
+	woke := false
+	for name := range old {
+		if _, still := projects[name]; !still {
+			woke = true
+		}
+	}
+	if !maps.Equal(old, projects) {
+		r.s.d.Log.Info("project standby", "projects", strings.Join(slices.Sorted(maps.Keys(projects)), ","), "sessions_stopped", len(list))
+	}
+	if woke {
+		r.Poke()
+	}
+	return len(list)
 }
 
 // SetStandby switches the machine's standby. Turning it on stops the
@@ -279,7 +334,7 @@ func (r *Runtime) Tick(ctx context.Context) {
 		r.renewLeases(ctx, p)
 		r.housekeeping(ctx, p, m)
 		snap := p.Snapshot()
-		if on, _ := r.Standby(); snap.Paused || on {
+		if on, _ := r.StandbyIn(name); snap.Paused || on {
 			continue
 		}
 		r.s.driveHeld(ctx, p)
@@ -316,7 +371,7 @@ func (r *Runtime) fillSlots(ctx context.Context, p *Project, m domain.Machine) {
 	if r.isStopped() || r.MaxSessions < 0 || r.draining.Load() {
 		return
 	}
-	if on, _ := r.Standby(); on {
+	if on, _ := r.StandbyIn(p.Name); on {
 		return
 	}
 	limit := r.MaxSessions

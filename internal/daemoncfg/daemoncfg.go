@@ -94,6 +94,10 @@ type File struct {
 	// (`barnraise standby on`); StandbyWhy is the owner's note.
 	Standby    bool   `yaml:"standby,omitempty"`
 	StandbyWhy string `yaml:"standby_why,omitempty"`
+	// StandbyProjects keeps this machine from starting work in some
+	// projects only (`barnraise standby on -p <project>`), project -> why:
+	// the machine still loads and shows them, and works on the others.
+	StandbyProjects map[string]string `yaml:"standby_projects,omitempty"`
 	// MaxAgents caps the agents this machine runs at once; 0 measures it
 	// from the CPUs and the memory.
 	MaxAgents int    `yaml:"max_agents,omitempty"`
