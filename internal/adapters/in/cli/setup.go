@@ -18,7 +18,6 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -467,7 +466,7 @@ func startBackground() error {
 	}
 	cmd := exec.Command(exe, "daemon")
 	cmd.Stdout, cmd.Stderr = logf, logf
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	detach(cmd)
 	if err := cmd.Start(); err != nil {
 		return err
 	}
@@ -547,7 +546,7 @@ func (e *env) downCmd() *cobra.Command {
 				// Before this daemon stops: it is the one that reaches the others.
 				e.stopPeers(all)
 			}
-			if err := syscall.Kill(pid, syscall.SIGTERM); err != nil {
+			if err := terminate(pid); err != nil {
 				return err
 			}
 			fmt.Fprintln(e.out, "Stopping the daemon: running steps are saved; items continue from their last step.")

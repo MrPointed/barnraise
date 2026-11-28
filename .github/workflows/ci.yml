@@ -69,6 +69,8 @@ jobs:
           name: lint
       - name: go vet
         run: go vet ./...
+      - name: go vet for windows (the desktop app's daemoncfg and paths, and every file without a build tag)
+        run: GOOS=windows go vet ./...
       - name: golangci-lint (with the depguard architecture rules)
         uses: golangci/golangci-lint-action@v9
         with:

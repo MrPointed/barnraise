@@ -13,11 +13,9 @@ import (
 	goruntime "runtime"
 	"slices"
 	"sort"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	"github.com/leandrodaf/barnraise/internal/domain"
@@ -973,10 +971,7 @@ var KVMProbe = func() (dev, gid string) {
 	if err != nil {
 		return "", ""
 	}
-	if sys, ok := st.Sys().(*syscall.Stat_t); ok {
-		gid = strconv.FormatUint(uint64(sys.Gid), 10)
-	}
-	return "/dev/kvm", gid
+	return "/dev/kvm", fileGID(st)
 }
 
 // gpuArgs gives the container the machine's GPU. It is on by default:

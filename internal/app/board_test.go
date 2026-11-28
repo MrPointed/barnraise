@@ -56,6 +56,12 @@ func TestBoardFollowsTheFlow(t *testing.T) {
 	if io.Awaits != "plan" || !io.NeedsOwner || io.Column != ColNeeds || io.Signal != (Signal{Kind: "approve", Arg: "plan"}) {
 		t.Fatalf("at the owner's approval: awaits %q needs %v column %q signal %+v", io.Awaits, io.NeedsOwner, io.Column, io.Signal)
 	}
+	if got := e.svc.awaitsOf(e.ctx, e.p, it.ID); got != "plan" {
+		t.Fatalf("the item's thread waits for the plan's approval: %q", got)
+	}
+	if e.svc.awaitsOf(e.ctx, e.p, "Q-1") != "" || e.svc.awaitsOf(e.ctx, e.p, "I-999") != "" {
+		t.Fatal("a question's thread, or an unknown item, waits for no approval")
+	}
 	if io.Flow[0].State != "done" || io.Flow[1].State != "current" || io.Flow[1].Kind != "approval" {
 		t.Fatalf("flow at the approval: %+v", io.Flow)
 	}
