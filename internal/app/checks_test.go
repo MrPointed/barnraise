@@ -689,3 +689,26 @@ func TestLockedTestsCountOnlyWhatTheBranchChanges(t *testing.T) {
 		t.Fatalf("rework %+v", got2.Rework)
 	}
 }
+
+// With a focus command, the reproduction runs only its tests on main
+// instead of the whole check.
+func TestReproductionRunsOnlyItsTestsWithAFocus(t *testing.T) {
+	e := newEnv(t, withGit(), withCfg(func(c *domain.ProjectConfig) {
+		d := c.Checks["main"]
+		d.Focus = "sh scripts/test.sh {files}"
+		c.Checks["main"] = d
+	}))
+	e.checks.ScriptMain("main", testkit.Fail)
+	good := e.toBugCheck("crash", true)
+	e.drive(good.ID)
+	e.wantStatus(good.ID, domain.StatusInProgress, "review")
+	var run string
+	for _, s := range e.checks.Specs() {
+		if s.Main {
+			run = s.Def.Run
+		}
+	}
+	if !strings.HasPrefix(run, "sh scripts/test.sh '") || strings.Contains(run, "{files}") {
+		t.Fatalf("the reproduction ran %q", run)
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -699,6 +700,14 @@ func (s *Service) reproductionHolds(ctx context.Context, p *Project, it *domain.
 	def := p.Cfg().Checks[names[0]]
 	def.FlakyRetries = 1
 	def.Scope = "all"
+	if tests := testFiles(files); def.Focus != "" && strings.Contains(def.Focus, "{files}") && len(tests) > 0 {
+		// Only the reproduction tests: the whole check on main costs minutes
+		// and tells nothing more about whether they fail there.
+		def.Run = strings.ReplaceAll(def.Focus, "{files}", quoteArgs(tests))
+		if def.Timeout <= 0 || def.Timeout > 10*time.Minute {
+			def.Timeout = 10 * time.Minute
+		}
+	}
 	res, pending, err := s.d.Checks.Run(ctx, ports.CheckSpec{Def: def, ItemID: it.ID, Dir: tmp, Main: true, Env: s.worktreeCmdEnv(p, it.ID, tmp)})
 	if err != nil || pending {
 		return true, ""
@@ -810,4 +819,31 @@ func approvalWhat(p *Project, it *domain.Item, st domain.StepDef) string {
 		}
 	}
 	return "delivery"
+}
+
+// quoteArgs joins file names as single-quoted shell words.
+func quoteArgs(files []string) string {
+	q := make([]string, len(files))
+	for i, f := range files {
+		q[i] = "'" + strings.ReplaceAll(f, "'", `'\''`) + "'"
+	}
+	return strings.Join(q, " ")
+}
+
+// testFiles are the test sources among files: under a test folder or named
+// as a test, leaving out what engines keep beside them (.uid, .import, .map).
+func testFiles(files []string) []string {
+	var out []string
+	for _, f := range files {
+		low := strings.ToLower(f)
+		if strings.HasSuffix(low, ".uid") || strings.HasSuffix(low, ".import") || strings.HasSuffix(low, ".map") || strings.HasSuffix(low, ".md") {
+			continue
+		}
+		base := path.Base(low)
+		if strings.Contains("/"+low, "/test/") || strings.Contains("/"+low, "/tests/") || strings.Contains("/"+low, "/__tests__/") ||
+			strings.Contains(base, "test") || strings.Contains(base, "spec") {
+			out = append(out, f)
+		}
+	}
+	return out
 }

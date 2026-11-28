@@ -40,6 +40,9 @@ type CheckDef struct {
 	Covers       []string      `json:"covers,omitempty"`     // checks this one makes redundant when both apply
 	Order        int           `json:"order,omitempty"`      // lower runs first (cheap before expensive); ties by name
 	Sandbox      string        `json:"sandbox,omitempty"`    // sandbox profile of a local run (default check)
+	// Focus runs only some test files: "{files}" becomes them, quoted. The
+	// check of a bug's reproduction uses it instead of the whole check.
+	Focus string `json:"focus,omitempty"`
 }
 
 // ContainerDef makes every agent session of the project run inside a

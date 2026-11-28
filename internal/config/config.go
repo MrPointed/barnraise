@@ -461,6 +461,7 @@ type checkField struct {
 	Order        int      `yaml:"order"`
 	Offload      *bool    `yaml:"offload"`
 	Sandbox      string   `yaml:"sandbox"`
+	Focus        string   `yaml:"focus"`
 }
 
 func (c *checkField) UnmarshalYAML(n *yaml.Node) error {
@@ -511,7 +512,7 @@ func (r *rawConfig) compile(root, tmpl string) (*domain.ProjectConfig, error) {
 
 	c.Checks = map[string]domain.CheckDef{}
 	for name, cf := range r.Checks {
-		d := domain.CheckDef{Name: name, Run: cf.Run, RunsOn: def(cf.RunsOn, "local"), Workflow: cf.Workflow, URL: cf.URL, Scope: def(cf.Scope, "touched"), Areas: cf.Areas, Paths: cf.Paths, Covers: cf.Covers, Order: cf.Order, NoOffload: cf.Offload != nil && !*cf.Offload, FlakyRetries: 3, Sandbox: cf.Sandbox}
+		d := domain.CheckDef{Name: name, Run: cf.Run, RunsOn: def(cf.RunsOn, "local"), Workflow: cf.Workflow, URL: cf.URL, Scope: def(cf.Scope, "touched"), Areas: cf.Areas, Paths: cf.Paths, Covers: cf.Covers, Order: cf.Order, NoOffload: cf.Offload != nil && !*cf.Offload, FlakyRetries: 3, Sandbox: cf.Sandbox, Focus: cf.Focus}
 		if cf.FlakyRetries != nil {
 			d.FlakyRetries = *cf.FlakyRetries
 		}
