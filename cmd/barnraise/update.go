@@ -66,7 +66,7 @@ func (d *daemon) watchVersions(ctx context.Context, self string) {
 					d.svc.Runtime().SetDraining(true)
 					d.log.Info("a newer binary is installed; waiting for the work in flight", "version", v, "in_flight", n)
 				}
-				if time.Since(draining) < drainLimit {
+				if time.Since(draining) < localDrainLimit {
 					continue
 				}
 			}
@@ -134,6 +134,11 @@ func (d *daemon) watchVersions(ctx context.Context, self string) {
 // drainLimit is how long an update waits for the running sessions to end.
 const drainLimit = 30 * time.Minute
 
+// localDrainLimit is how long a binary installed here waits for the work in
+// flight: no new work starts meanwhile, which costs more than the few
+// steps a restart sets back.
+const localDrainLimit = 10 * time.Minute
+
 func (d *daemon) selfUpdate(ctx context.Context, m *domain.Machine) error {
 	d.log.Info("a newer version runs on the cluster; updating", "from", m.Name, "version", m.Version, "current", version)
 	rc, err := d.blobs.Get(ctx, m.Binary)
@@ -200,23 +205,29 @@ func installedNewer() string {
 	if st.ModTime().Equal(exeSeen) {
 		return exeNewer // unchanged since last read
 	}
-	exeSeen, exeNewer = st.ModTime(), readNewer(exe)
+	v, ok := readNewer(exe)
+	if !ok {
+		// Read while install was still writing it: try again next time
+		// rather than remember a failure.
+		return ""
+	}
+	exeSeen, exeNewer = st.ModTime(), v
 	return exeNewer
 }
 
-func readNewer(exe string) string {
+func readNewer(exe string) (string, bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, exe, "version").Output()
 	if err != nil {
-		return ""
+		return "", false
 	}
 	v := strings.TrimSpace(strings.SplitN(string(out), "\n", 2)[0])
-	if v == "" || v == version {
-		return ""
+	if v == "" {
+		return "", false
 	}
-	if (domain.Build{Version: v}).Newer(domain.Build{Version: version}) {
-		return v
+	if v != version && (domain.Build{Version: v}).Newer(domain.Build{Version: version}) {
+		return v, true
 	}
-	return ""
+	return "", true
 }
