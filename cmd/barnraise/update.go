@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"runtime"
+	"strings"
 	"syscall"
 	"time"
 
@@ -51,7 +53,35 @@ func (d *daemon) watchVersions(ctx context.Context, self string) {
 			return
 		case <-t.C:
 		}
-		if os.Getenv("BARNRAISE_NO_SELF_UPDATE") != "" || d.blobs == nil {
+		if os.Getenv("BARNRAISE_NO_SELF_UPDATE") != "" {
+			continue
+		}
+		// A newer binary installed over this one (make build && install):
+		// the daemon restarts on it once nothing is in flight, instead of a
+		// restart by hand stopping the checks and sessions running.
+		if v := installedNewer(); v != "" {
+			if n := d.svc.WorkInFlight(); n > 0 {
+				if draining.IsZero() {
+					draining = time.Now()
+					d.svc.Runtime().SetDraining(true)
+					d.log.Info("a newer binary is installed; waiting for the work in flight", "version", v, "in_flight", n)
+				}
+				if time.Since(draining) < drainLimit {
+					continue
+				}
+			}
+			d.log.Info("a newer binary is installed; restarting on it", "version", v, "current", version)
+			exe, _ := os.Executable()
+			d.stopNATS()
+			d.closeTailnet()
+			_ = d.store.Close()
+			_ = os.Remove(d.pidFile)
+			if err := syscall.Exec(exe, os.Args, os.Environ()); err != nil {
+				d.log.Warn("restart on the installed binary", "err", err)
+			}
+			return
+		}
+		if d.blobs == nil {
 			continue
 		}
 		var target *domain.Machine
@@ -77,9 +107,10 @@ func (d *daemon) watchVersions(ctx context.Context, self string) {
 			}
 			continue
 		}
-		// The running sessions end first: no new one starts meanwhile, and
-		// after drainLimit they are stopped (their steps start again later).
-		if n := len(d.svc.Runtime().Sessions()); n > 0 {
+		// The running sessions and checks end first: no new one starts
+		// meanwhile, and after drainLimit they are stopped (their steps start
+		// again later).
+		if n := d.svc.WorkInFlight(); n > 0 {
 			if draining.IsZero() {
 				draining = time.Now()
 				d.svc.Runtime().SetDraining(true)
@@ -148,4 +179,44 @@ func (d *daemon) selfUpdate(ctx context.Context, m *domain.Machine) error {
 	_ = d.store.Close()
 	_ = os.Remove(d.pidFile)
 	return syscall.Exec(exe, os.Args, os.Environ())
+}
+
+// installedNewer is the version of the binary now at this process's path
+// when it is newer than the one running, "" otherwise.
+var (
+	exeSeen  time.Time // the binary's modification time last read
+	exeNewer string    // what it said then
+)
+
+func installedNewer() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	st, err := os.Stat(exe)
+	if err != nil {
+		return ""
+	}
+	if st.ModTime().Equal(exeSeen) {
+		return exeNewer // unchanged since last read
+	}
+	exeSeen, exeNewer = st.ModTime(), readNewer(exe)
+	return exeNewer
+}
+
+func readNewer(exe string) string {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, exe, "version").Output()
+	if err != nil {
+		return ""
+	}
+	v := strings.TrimSpace(strings.SplitN(string(out), "\n", 2)[0])
+	if v == "" || v == version {
+		return ""
+	}
+	if (domain.Build{Version: v}).Newer(domain.Build{Version: version}) {
+		return v
+	}
+	return ""
 }
