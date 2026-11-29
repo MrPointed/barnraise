@@ -670,7 +670,7 @@ func (s *Service) runCheckStep(ctx context.Context, p *Project, it *domain.Item,
 	if pendingAny {
 		return nil // results come through ReportCheck
 	}
-	if mainRed != "" && !isMainRepair(it, mainRed) {
+	if mainRed != "" && !isMainRepair(it, mainRed) && !s.repairsMainItself(p, it, mainRed) {
 		// Sending the item back would have an agent "fix" code that is not
 		// wrong; passing it would let anything through. One item repairs
 		// the check on main, and this one waits for it: nobody is asked.

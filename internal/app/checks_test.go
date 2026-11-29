@@ -864,3 +864,26 @@ func TestNewerItemWaitsForTheOlderOneItCollidesWith(t *testing.T) {
 		t.Fatalf("an item on other files waits: %v", deps)
 	}
 }
+
+// The item the repair of a check was handed to (closed as its duplicate) is
+// the repair: its own check failing on main is its work not done yet, not a
+// reason to wait for itself (nobira I-73 was held "until I-73 lands").
+func TestTheRepairDoesNotWaitForItself(t *testing.T) {
+	e := newEnv(t)
+	e.checks.Script("main", testkit.CheckOutcome{Passed: false, MainRed: true, Summary: "red on main too"})
+	first := e.atCheck("device broken on main")
+	e.drive(first.ID)
+	repair := e.item(first.ID).Deps[0]
+	fixer := e.atCheck("run the android build under bash")
+	if _, err := e.svc.CloseItem(e.ctx, "demo", owner(), repair, "duplicate", fixer.ID, "same cause"); err != nil {
+		t.Fatal(err)
+	}
+	e.drive(fixer.ID)
+	got := e.item(fixer.ID)
+	if domain.Contains(got.Deps, fixer.ID) {
+		t.Fatalf("%s waits for itself: deps %v", fixer.ID, got.Deps)
+	}
+	if len(got.Rework) == 0 {
+		t.Fatalf("the repair's own red check did not go back to its agent: %+v", got)
+	}
+}

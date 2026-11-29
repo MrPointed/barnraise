@@ -278,6 +278,16 @@ func openMainRepair(list []*domain.Item, items map[string]*domain.Item, title st
 	return ""
 }
 
+// repairsMainItself reports whether it is the open item the repair of check
+// was handed to (closed as its duplicate): its check failing is its own work
+// not done yet. It waited for itself instead (nobira I-73, held "until I-73
+// lands" at its own device check).
+func (s *Service) repairsMainItself(p *Project, it *domain.Item, check string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return openMainRepair(p.state.ItemList(), p.state.Items, mainRepairTitle(check)) == it.ID
+}
+
 // mainRepairItem returns the open item that repairs check on main, and
 // creates it when there is none. Every item held by the same red check
 // waits for that one item, instead of each agent repairing main on its own.
