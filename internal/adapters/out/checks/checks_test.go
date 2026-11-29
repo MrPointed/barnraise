@@ -355,3 +355,30 @@ func TestChangingFailuresAreCalledChance(t *testing.T) {
 		t.Fatal("one failure was called chance")
 	}
 }
+
+// A project's check prints its stages and the path of a stage's own log,
+// outside the agent's sandbox: a failing run quotes that log's failure lines
+// (nobira I-73's agent saw only "FALHOU maestro-android" and could not tell
+// why). A log outside the check's folders is never read.
+func TestFailingCheckQuotesTheLogItPointsAt(t *testing.T) {
+	dir := t.TempDir()
+	state := t.TempDir()
+	secret := t.TempDir()
+	stageLog := filepath.Join(state, "maestro.log")
+	_ = os.WriteFile(stageLog, []byte("starting\nemulator: boot ok\nERROR: no device attached (adb devices is empty)\nbye\n"), 0o644)
+	outside := filepath.Join(secret, "other.log")
+	_ = os.WriteFile(outside, []byte("ERROR: private\n"), 0o644)
+	r := newRunner(t, Options{})
+	s := spec(dir, "echo 'FALHOU maestro-android'; echo 'registro completo: "+stageLog+"'; echo 'see also "+outside+"'; exit 2")
+	s.LogRoots = []string{dir, state}
+	res, _, err := r.Run(context.Background(), s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Passed || !strings.Contains(res.Summary, "no device attached") || !strings.Contains(res.Summary, "From "+stageLog) {
+		t.Fatalf("summary does not quote the stage's log:\n%s", res.Summary)
+	}
+	if strings.Contains(res.Summary, "ERROR: private") {
+		t.Fatalf("a log outside the check's folders was read:\n%s", res.Summary)
+	}
+}

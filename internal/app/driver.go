@@ -362,7 +362,7 @@ func (s *Service) runChecksFor(ctx context.Context, p *Project, it *domain.Item,
 		}
 		_, _ = s.emit(ctx, p, domain.EvCheckRequested, it.ID, "barnraise", domain.Payload{Note: n, Extra: map[string]any{"check": n, "runs_on": def.RunsOn, "commit": head, "why": dec.Why}})
 		spec := ports.CheckSpec{Def: def, ItemID: it.ID, Branch: it.Branch, Commit: head, Dir: dir, Touched: in.touched, Areas: in.areas,
-			Env: s.worktreeCmdEnv(p, it.ID, dir), Base: s.checkBase(ctx, p, in.main, head)}
+			Env: s.worktreeCmdEnv(p, it.ID, dir), Base: s.checkBase(ctx, p, in.main, head), LogRoots: s.checkLogRoots(p, def, dir)}
 		res, pending, err := s.d.Checks.Run(ctx, spec)
 		if err != nil && ctx.Err() == nil {
 			// A check that did not even start says nothing about the item:

@@ -270,3 +270,19 @@ func (s *Service) sandboxAlerts(p *Project) []string {
 	return []string{"machine " + s.d.Machine + " has no sandbox: bubblewrap cannot start and Landlock is unavailable (" +
 		s.d.Isolation.Landlock.Support().String() + "); setup, checks and Claude sessions run unconfined, Codex gets no work"}
 }
+
+// checkLogRoots are the folders whose logs a failing check's summary may
+// quote: the worktree and the folders the check may write.
+func (s *Service) checkLogRoots(p *Project, def domain.CheckDef, dir string) []string {
+	roots := []string{filepath.Clean(dir)}
+	for _, w := range def.Writable {
+		if w = strings.TrimSpace(w); w == "" {
+			continue
+		}
+		if !filepath.IsAbs(w) {
+			w = filepath.Join(p.Cfg().Root, w)
+		}
+		roots = append(roots, filepath.Clean(w))
+	}
+	return roots
+}

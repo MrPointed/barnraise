@@ -370,6 +370,9 @@ func (r *Runner) once(ctx context.Context, spec ports.CheckSpec, dir string, onM
 	if timedOut {
 		summary = fmt.Sprintf("timed out after %s\n%s", timeout, summary)
 	}
+	if !passed {
+		summary += referencedLogs(output, spec.LogRoots, logPath)
+	}
 	return runOutcome{passed: passed, summary: summary, logPath: logPath, duration: res.Duration}, nil
 }
 
@@ -499,4 +502,66 @@ func truncateLine(s string, n int) string {
 		return s
 	}
 	return s[:n] + "…"
+}
+
+// logRefRe finds the log files a check's output points at.
+var logRefRe = regexp.MustCompile(`(/[^\s'"<>|]+\.log)\b`)
+
+// referencedLogs gives the failure lines of the log files a failing check's
+// output names, when they sit under roots (the worktree, the folders the
+// check may write). A project's check script often prints only its stages
+// and "full log: <path>"; the path is outside the agent's sandbox, so the
+// agent saw "maestro-android failed" and could not tell why (nobira I-73,
+// three rounds). The runner reads it outside the sandbox and appends what
+// failed, filtered like the check's own output, at most three logs.
+func referencedLogs(output []byte, roots []string, own string) string {
+	if len(roots) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	seen := map[string]bool{}
+	for _, m := range logRefRe.FindAllString(string(output), -1) {
+		path := filepath.Clean(m)
+		if seen[path] || path == filepath.Clean(own) || !underAny(path, roots) {
+			continue
+		}
+		seen[path] = true
+		tail, err := readTail(path, 256<<10)
+		if err != nil {
+			continue
+		}
+		b.WriteString("\n\nFrom " + path + ":\n" + outfilter.Filter("generic", tail, 1))
+		if len(seen) == 3 {
+			break
+		}
+	}
+	return b.String()
+}
+
+func underAny(path string, roots []string) bool {
+	for _, r := range roots {
+		if rel, err := filepath.Rel(filepath.Clean(r), path); err == nil && rel != ".." && !strings.HasPrefix(rel, "../") {
+			return true
+		}
+	}
+	return false
+}
+
+// readTail reads at most n bytes from the end of the file at path.
+func readTail(path string, n int64) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if st.Size() > n {
+		if _, err := f.Seek(st.Size()-n, io.SeekStart); err != nil {
+			return nil, err
+		}
+	}
+	return io.ReadAll(f)
 }

@@ -420,6 +420,11 @@ type CheckSpec struct {
 	// Base is the commit the change is measured against (where the branch
 	// forked from main); empty when unknown.
 	Base string `json:"base,omitempty"`
+	// LogRoots are the folders whose log files the check's output may point
+	// at (the worktree, the folders it may write): a failing run appends the
+	// failure lines of those logs to its summary, since the agent cannot
+	// read them outside its sandbox.
+	LogRoots []string `json:"log_roots,omitempty"`
 }
 
 // CheckRunner runs a check, or dispatches it and reports pending.
