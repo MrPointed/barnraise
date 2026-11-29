@@ -38,11 +38,11 @@ var (
 	// them for two minutes.
 	reportStartEvery = 10 * time.Second
 	reportStartFor   = 2 * time.Minute
-	procEvery       = 15 * time.Second
-	procEveryMax    = 2 * time.Minute
-	procSlow        = 50 * time.Millisecond // a read above this doubles the interval
-	sizeEvery       = 30 * time.Minute
-	procTop         = 6
+	procEvery        = 15 * time.Second
+	procEveryMax     = 2 * time.Minute
+	procSlow         = 50 * time.Millisecond // a read above this doubles the interval
+	sizeEvery        = 30 * time.Minute
+	procTop          = 6
 	// recheckScans: a process that was not ours is asked for its directory
 	// again after this many reads (it may have moved into a worktree).
 	recheckScans = 20
