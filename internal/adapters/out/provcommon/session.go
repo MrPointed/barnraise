@@ -68,6 +68,9 @@ type Session struct {
 	mu       sync.Mutex
 	reason   error // why the session was ended from our side
 	onExit   func()
+	// lastError is the last error the tool reported in its output: a CLI
+	// that streams JSON says why it failed there, not on stderr.
+	lastError string
 
 	done   chan struct{}
 	result ports.SessionResult
@@ -185,6 +188,11 @@ func (s *Session) read(r io.Reader, readDone chan<- struct{}) {
 		line = bytes.TrimSpace(line)
 		if len(line) > 0 {
 			for _, ev := range s.safeParse(line) {
+				if ev.Kind == ports.PEError && ev.Text != "" {
+					s.mu.Lock()
+					s.lastError = ev.Text
+					s.mu.Unlock()
+				}
 				s.queue.Push(ev)
 			}
 		}
@@ -241,6 +249,11 @@ func (s *Session) run(ctx context.Context, pr *os.File, readDone <-chan struct{}
 	code := exitCode(s.cmd, werr)
 	stderr := s.stderr.String()
 	for _, ev := range s.parser.Finish(code, stderr) {
+		if ev.Kind == ports.PEError && ev.Text != "" {
+			s.mu.Lock()
+			s.lastError = ev.Text
+			s.mu.Unlock()
+		}
 		s.queue.Push(ev)
 	}
 	res := s.parser.Result()
@@ -251,14 +264,21 @@ func (s *Session) run(ctx context.Context, pr *os.File, readDone <-chan struct{}
 	}
 
 	s.mu.Lock()
-	reason := s.reason
+	reason, lastError := s.reason, s.lastError
 	s.mu.Unlock()
 	var err error
 	switch {
 	case reason != nil:
 		err = fmt.Errorf("%s: %w", s.name, reason)
 	case code != 0 && !res.Limited:
-		err = fmt.Errorf("%s: exit code %d: %s", s.name, code, lastLines(stderr, 5))
+		why := lastLines(stderr, 5)
+		if strings.TrimSpace(why) == "" {
+			why = lastError // stderr empty: the reason was in the output
+		}
+		if strings.TrimSpace(why) == "" {
+			why = strings.TrimSpace(res.Text)
+		}
+		err = fmt.Errorf("%s: exit code %d: %s", s.name, code, why)
 	}
 	s.result, s.err = res, err
 	s.queue.Close()
