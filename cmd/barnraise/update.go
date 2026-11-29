@@ -71,6 +71,11 @@ func (d *daemon) watchVersions(ctx context.Context, self string) {
 				}
 			}
 			d.log.Info("a newer binary is installed; restarting on it", "version", v, "current", version)
+			// The sessions still running after the wait stop here, each saving
+			// its step, as the update from a peer does: exec'd over them, they
+			// ran on unseen, two agents in one worktree, until the next daemon
+			// ended them with their work unsaved (one-more-bastion I-172).
+			d.svc.Runtime().StopAll()
 			exe, _ := executable()
 			d.stopNATS()
 			d.closeTailnet()
