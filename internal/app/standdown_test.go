@@ -238,3 +238,31 @@ func TestRepeatingStartFailureIsToldAgain(t *testing.T) {
 		t.Fatal("the new telling was not recorded")
 	}
 }
+
+// A newer barnraise installed over this one: while the daemon waits for its
+// work in flight to restart on it, the changed binary gives no item away
+// (each one started its step again on another machine, once per install).
+func TestUpdateInFlightKeepsTheItems(t *testing.T) {
+	e := newEnv(t)
+	bin := filepath.Join(t.TempDir(), "barnraise")
+	_ = os.WriteFile(bin, []byte("v1"), 0o755)
+	e.svc.trust = newTrustState(bin)
+	_ = os.WriteFile(filepath.Join(e.root, "barnraise.yaml"), []byte("project: demo\n"), 0o644)
+	if err := e.svc.TrustOnLoad(e.ctx, "demo"); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.WriteFile(bin, []byte("v2"), 0o755)
+	if len(e.svc.machineDistrust(e.ctx, e.p)) == 0 {
+		t.Fatal("the changed binary was not seen")
+	}
+	e.svc.Runtime().SetDraining(true)
+	defer e.svc.Runtime().SetDraining(false)
+	if pr := e.svc.machineDistrust(e.ctx, e.p); len(pr) != 0 {
+		t.Fatalf("an update in flight stood the machine down: %+v", pr)
+	}
+	// A changed root is still refused while draining.
+	_ = os.WriteFile(filepath.Join(e.root, "barnraise.yaml"), []byte("project: demo\nroles: {}\n"), 0o644)
+	if len(e.svc.machineDistrust(e.ctx, e.p)) == 0 {
+		t.Fatal("a changed root was trusted during an update")
+	}
+}

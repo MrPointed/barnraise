@@ -16,6 +16,19 @@ func (s *Service) machineDistrust(ctx context.Context, p *Project) []TrustProble
 	if err != nil {
 		return nil
 	}
+	if rt := s.Runtime(); rt != nil && rt.Draining() {
+		// A newer binary was installed and this daemon waits for the work
+		// in flight to restart on it: no session starts meanwhile anyway,
+		// and giving the items away made each one start its step again
+		// elsewhere. The binary is checked again by the restarted daemon.
+		kept := probs[:0]
+		for _, pr := range probs {
+			if pr.Scope != "binary" {
+				kept = append(kept, pr)
+			}
+		}
+		probs = kept
+	}
 	for _, pr := range probs {
 		s.trustMismatch(ctx, p, "", pr.Scope, pr.Changes, pr.Fix)
 	}
