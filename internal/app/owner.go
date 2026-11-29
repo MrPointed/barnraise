@@ -522,8 +522,15 @@ func (s *Service) Handback(ctx context.Context, project string, a Actor, id, not
 			x.Step = f.First()
 		}
 		x.StepStartedAt = s.d.Clock.Now().UTC()
+		x.WaitingQuestion = ""
 		return nil
 	}, domain.Payload{Note: note})
+	if err == nil {
+		// What the item asked before the owner took it over is answered by
+		// the owner's work: left open, the autopilot later decided it on a
+		// state that no longer was (one-more-bastion Q-188 on I-157).
+		s.retireQuestions(ctx, p, a, id, "the owner worked on the item and handed it back: "+note)
+	}
 	if err == nil && note != "" {
 		_, _ = s.SendMessage(ctx, p.Name, System(), domain.Message{To: "item:" + id, ItemID: id, Text: "Owner worked on this item: " + note})
 	}

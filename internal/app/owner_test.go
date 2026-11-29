@@ -140,6 +140,12 @@ func TestPauseResume(t *testing.T) {
 func TestTakeoverHandback(t *testing.T) {
 	e := newEnv(t, withGit())
 	it := e.ready("simple", "Hand work", "x")
+	e.start(it.ID)
+	q, err := e.svc.AskOwner(e.ctx, "demo", agent("implementer", it.ID, "implement"), domain.Question{ItemID: it.ID, Context: "stuck", Decision: "How?",
+		Options: []domain.Option{{Label: "Try again", Recommended: true}, {Label: "Give up"}}, IfNoAnswer: "waits"})
+	if err != nil {
+		t.Fatal(err)
+	}
 	dir, got, err := e.svc.Takeover(e.ctx, "demo", owner(), it.ID)
 	if err != nil || got.Status != domain.StatusPaused || dir == "" {
 		t.Fatalf("takeover %+v %v", got, err)
@@ -156,6 +162,10 @@ func TestTakeoverHandback(t *testing.T) {
 	}
 	if log := testkit.RunGit(t, e.repo.Root, "--git-dir", e.repo.Remote, "log", "--format=%s", back.Branch); !strings.Contains(log, "chore("+it.ID+"): changes by ana") {
 		t.Fatalf("the person's work is committed and pushed: %s", log)
+	}
+	// What the item asked before the takeover is answered by the owner's work.
+	if open := e.p.Snapshot().Questions[q.ID]; open == nil || open.Open() {
+		t.Fatalf("the question asked before the takeover is still open: %+v", open)
 	}
 	_, err = e.svc.Handback(e.ctx, "demo", owner(), it.ID, "")
 	wantErr(t, err, ErrConflict)
