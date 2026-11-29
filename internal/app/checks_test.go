@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/leandrodaf/barnraise/internal/domain"
 	"github.com/leandrodaf/barnraise/internal/ports"
@@ -823,5 +824,43 @@ func TestCheckRedOnMainFollowsTheRepairsDuplicate(t *testing.T) {
 	}
 	if n != 1 {
 		t.Fatalf("%d repair items, want the one closed as a duplicate", n)
+	}
+}
+
+// Two items change the same line. The newer one reaches its check first:
+// it waits for the older one instead of running its checks, and its step
+// runs again once the older one is on main. Items that change different
+// lines of the same file both go on.
+func TestNewerItemWaitsForTheOlderOneItCollidesWith(t *testing.T) {
+	e := newEnv(t, withGit(), withFiles(map[string]string{"a.txt": "one\ntwo\nthree\n", "b.txt": "b\n"}))
+	older := e.ready("simple", "older work", "x")
+	e.start(older.ID)
+	e.workspace(older.ID, map[string]string{"a.txt": "one\nTWO from the older\nthree\n"})
+	if _, err := e.svc.commitStep(e.ctx, e.p, older.ID, "older work"); err != nil {
+		t.Fatal(err)
+	}
+	e.clock.Advance(time.Minute)
+	newer := e.ready("simple", "newer work", "y")
+	e.start(newer.ID)
+	e.workspace(newer.ID, map[string]string{"a.txt": "one\nTWO from the newer\nthree\n"})
+	e.mustDeliver(newer.ID, domain.Delivery{})
+	e.wantStatus(newer.ID, domain.StatusInProgress, "check")
+	e.drive(newer.ID)
+	got := e.item(newer.ID)
+	if len(got.Deps) != 1 || got.Deps[0] != older.ID || len(got.Rework) != 0 {
+		t.Fatalf("newer: deps %v rework %d, want waiting for %s", got.Deps, len(got.Rework), older.ID)
+	}
+	if ranChecks(e) != "" {
+		t.Fatalf("checks ran on a colliding branch: %q", ranChecks(e))
+	}
+
+	// Different files: no wait.
+	other := e.ready("simple", "elsewhere", "z")
+	e.start(other.ID)
+	e.workspace(other.ID, map[string]string{"b.txt": "b changed\n"})
+	e.mustDeliver(other.ID, domain.Delivery{})
+	e.drive(other.ID)
+	if deps := e.item(other.ID).Deps; len(deps) != 0 {
+		t.Fatalf("an item on other files waits: %v", deps)
 	}
 }

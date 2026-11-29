@@ -212,3 +212,60 @@ func (s *Service) applyAdvice(ctx context.Context, p *Project, a Actor, thread, 
 	}
 	return false, err
 }
+
+// unlockedFor is what the item may change of the locked files: what was
+// unlocked for it, and the locked files an item it depends on created. The
+// parts of one split piece of work build on each other: part 1's test
+// asserts what part 2 is there to change (one-more-bastion I-137's test
+// said the Blug has no enemy kind yet, and I-138, which gives it one,
+// stopped to ask the owner). A test older than the chain stays locked.
+func (s *Service) unlockedFor(ctx context.Context, p *Project, it *domain.Item) []string {
+	out := append([]string(nil), it.Unlocked...)
+	g := p.Ports().Git
+	locks := p.Cfg().Policy.LockExisting
+	if g == nil || len(locks) == 0 || len(it.Deps) == 0 {
+		return out
+	}
+	snap := p.Snapshot()
+	chain := map[string]bool{}
+	var walk func(id string)
+	walk = func(id string) {
+		if chain[id] || len(chain) > 50 {
+			return
+		}
+		chain[id] = true
+		if d := snap.Items[id]; d != nil {
+			for _, x := range d.Deps {
+				walk(x)
+			}
+		}
+	}
+	for _, d := range it.Deps {
+		walk(d)
+	}
+	for id := range chain {
+		d := snap.Items[id]
+		if d == nil {
+			continue
+		}
+		for _, f := range d.FilesTouched {
+			if domain.Contains(out, f) || !matchesAny(locks, f) {
+				continue
+			}
+			commits, err := g.Log(ctx, "--diff-filter=A", "-n", "1", "--", f)
+			if err == nil && len(commits) == 1 && chain[commits[0].Trailers["Barnraise-Item"]] {
+				out = append(out, f)
+			}
+		}
+	}
+	return out
+}
+
+func matchesAny(globs []string, f string) bool {
+	for _, g := range globs {
+		if domain.MatchGlob(g, f) {
+			return true
+		}
+	}
+	return false
+}

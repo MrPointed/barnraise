@@ -28,6 +28,7 @@ func (s *Service) protectedChanges(ctx context.Context, p *Project, it *domain.I
 	}
 	pol := p.Cfg().Policy
 	var out []string
+	unlocked := s.unlockedFor(ctx, p, it)
 	for _, f := range files {
 		// Barnraise's own files, written again after this at integration.
 		if slices.Contains(ItemFiles, f) || f == domain.RepoMapFile || f == domain.NotesFile || strings.HasPrefix(f, ".barnraise-session/") {
@@ -40,7 +41,7 @@ func (s *Service) protectedChanges(ctx context.Context, p *Project, it *domain.I
 				break
 			}
 		}
-		if !denied && !slices.Contains(it.Unlocked, f) {
+		if !denied && !slices.Contains(unlocked, f) {
 			for _, gl := range pol.LockExisting {
 				if domain.MatchGlob(gl, f) && g.ExistsAt(ctx, main, f) {
 					denied = true

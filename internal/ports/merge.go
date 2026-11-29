@@ -55,3 +55,9 @@ type ConflictRebaser interface {
 	// the branch as it was before.
 	AbortUnfinished(ctx context.Context, dir string) error
 }
+
+// Collider tells whether two commits can both land: the files whose
+// changes conflict once every mechanical resolution is applied.
+type Collider interface {
+	Collisions(ctx context.Context, a, b string) ([]string, error)
+}

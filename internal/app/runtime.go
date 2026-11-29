@@ -1038,7 +1038,7 @@ func (r *Runtime) writeSessionFiles(p *Project, sessDir, worktree string, env ma
 	pol.MainBranch = p.Cfg().MainBranch
 	pol.PrivateTmp = p.Cfg().Container.Image != "" // the container's /tmp is in memory and its own
 	if it := p.Snapshot().Items[a.ItemID]; it != nil {
-		pol.Unlocked = append([]string(nil), it.Unlocked...)
+		pol.Unlocked = r.s.unlockedFor(context.Background(), p, it)
 	}
 	// The agent profile's command rules join the project's.
 	for _, rx := range domain.AgentDenyCommands() {

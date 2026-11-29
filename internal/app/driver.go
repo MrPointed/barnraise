@@ -622,6 +622,13 @@ func (s *Service) runCheckStep(ctx context.Context, p *Project, it *domain.Item,
 	names := s.checkNames(p, st)
 	in := s.checkInputs(ctx, p, it, dir)
 	head, main, touched, lockFiles := in.head, in.main, in.touched, in.lockFiles
+	// Two items changing the same lines: the older one lands first, before
+	// this one spends its checks and a rework round on a conflict.
+	if other, files := s.olderCollision(ctx, p, it, head, lockFiles); other != "" {
+		_, _, err := s.finishStep(ctx, p, stepOutcome{Item: it.ID, Step: st.Name, Outcome: domain.OutcomeBlocked, Actor: "checks",
+			Reason: collisionReason(other, files), WaitsFor: []string{other}})
+		return err
+	}
 	// Existing tests and check scripts are locked: an item that changed one fails.
 	if locked := s.lockedChanges(ctx, p, main, lockFiles, it.ID); len(locked) > 0 {
 		_, _, err := s.finishStep(ctx, p, stepOutcome{Item: it.ID, Step: st.Name, Outcome: domain.OutcomeFail, Actor: "checks",
@@ -742,7 +749,7 @@ func (s *Service) lockedChanges(ctx context.Context, p *Project, main string, to
 	}
 	unlocked := map[string]bool{}
 	if it := p.Snapshot().Items[itemID]; it != nil {
-		for _, f := range it.Unlocked {
+		for _, f := range s.unlockedFor(ctx, p, it) {
 			unlocked[f] = true
 		}
 	}
