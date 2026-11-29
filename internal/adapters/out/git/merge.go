@@ -43,6 +43,7 @@ func (r *Repo) RebaseReusing(ctx context.Context, dir, onto string) (ports.Rebas
 		reused := reusedFiles(err)
 		unmerged, _ := r.git(ctx, dir, "diff", "--name-only", "--diff-filter=U", "-z")
 		var left []string
+		unionedHere := 0
 		for f := range strings.SplitSeq(unmerged, "\x00") {
 			if f == "" {
 				continue
@@ -53,9 +54,15 @@ func (r *Repo) RebaseReusing(ctx context.Context, dir, onto string) (ports.Rebas
 					continue
 				}
 			}
+			if r.unionAdditions(ctx, dir, f) {
+				out.Unioned = appendNew(out.Unioned, f)
+				unionedHere++
+				continue
+			}
 			left = append(left, f)
 		}
-		if len(reused) == 0 || len(left) > 0 || stop >= maxRebaseStops {
+		resolved := len(reused) > 0 || unionedHere > 0
+		if !resolved || len(left) > 0 || stop >= maxRebaseStops {
 			return ports.RebaseOutcome{}, r.abortRebase(ctx, dir, err, left)
 		}
 		out.Reapplied = appendNew(out.Reapplied, reused...)
@@ -66,6 +73,87 @@ func (r *Repo) RebaseReusing(ctx context.Context, dir, onto string) (ports.Rebas
 		}
 	}
 	return out, nil
+}
+
+// unionAdditions resolves a conflicted file when every conflict in it is
+// an insertion on both sides at the same place, with nothing of the base
+// removed or changed (two new entries of a translation catalog, two new
+// functions at the end of a script): both are kept, the rebased-onto side
+// first. Any other conflict is left for a person. The file is staged when
+// resolved.
+func (r *Repo) unionAdditions(ctx context.Context, dir, file string) bool {
+	stage := func(n string) (string, bool) {
+		out, err := r.git(ctx, dir, "show", ":"+n+":"+file)
+		return out, err == nil
+	}
+	base, okB := stage("1")
+	ours, okO := stage("2")
+	theirs, okT := stage("3")
+	if !okB || !okO || !okT {
+		return false // added on one side or deleted on the other: not an insertion conflict
+	}
+	tmp, err := os.MkdirTemp("", "barnraise-union-")
+	if err != nil {
+		return false
+	}
+	defer os.RemoveAll(tmp)
+	paths := map[string]string{"ours": ours, "base": base, "theirs": theirs}
+	for n, c := range paths {
+		if os.WriteFile(filepath.Join(tmp, n), []byte(c), 0o600) != nil {
+			return false
+		}
+	}
+	merged, _ := r.git(ctx, tmp, "merge-file", "-p", "--diff3", "-L", "ours", "-L", "base", "-L", "theirs", "ours", "base", "theirs")
+	text, ok := unionInsertions(merged)
+	if !ok {
+		return false
+	}
+	if os.WriteFile(filepath.Join(dir, file), []byte(text), 0o644) != nil {
+		return false
+	}
+	_, err = r.git(ctx, dir, "add", "--", file)
+	return err == nil
+}
+
+// unionInsertions keeps both sides of every conflict block of a diff3
+// merge whose base part is empty; false when a block changed the base, or
+// when there is no conflict to resolve.
+func unionInsertions(merged string) (string, bool) {
+	var b strings.Builder
+	blocks := 0
+	lines := strings.SplitAfter(merged, "\n")
+	for i := 0; i < len(lines); i++ {
+		l := lines[i]
+		if !strings.HasPrefix(l, "<<<<<<< ") {
+			b.WriteString(l)
+			continue
+		}
+		var ours, base, theirs []string
+		part := &ours
+		closed := false
+		for i++; i < len(lines); i++ {
+			switch t := lines[i]; {
+			case strings.HasPrefix(t, "||||||| "):
+				part = &base
+			case t == "=======\n" || t == "=======":
+				part = &theirs
+			case strings.HasPrefix(t, ">>>>>>> "):
+				closed = true
+			default:
+				*part = append(*part, t)
+			}
+			if closed {
+				break
+			}
+		}
+		if !closed || len(base) > 0 {
+			return "", false
+		}
+		blocks++
+		b.WriteString(strings.Join(ours, ""))
+		b.WriteString(strings.Join(theirs, ""))
+	}
+	return b.String(), blocks > 0
 }
 
 // abortRebase aborts the rebase in progress and returns the conflict error.

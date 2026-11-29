@@ -8,6 +8,11 @@ type RebaseOutcome struct {
 	// resolution it recorded earlier (rerere), so no one had to resolve
 	// them again. The result still has to pass the checks.
 	Reapplied []string
+	// Unioned lists the files whose conflicts were only additions on both
+	// sides at the same place (nothing of the base removed or changed):
+	// both sides were kept, main's first. The result still has to pass the
+	// checks.
+	Unioned []string
 }
 
 // ReusingRebaser is a Git that reports the conflicts a rebase resolved from

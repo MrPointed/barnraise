@@ -112,3 +112,25 @@ func TestUnresolvedRebaseIsUndoneBeforeTheCommit(t *testing.T) {
 		t.Fatal("conflict markers left in the worktree")
 	}
 }
+
+// A .barnraise/ file left changed in the worktree (Barnraise's own copy,
+// which no agent writes) does not stop the queue's rebase: it refused with
+// "local changes would be overwritten" and the item went back to its agent.
+func TestRebaseIgnoresBarnraiseFilesLeftInTheWorktree(t *testing.T) {
+	e := newEnv(t, withGit(), withFiles(map[string]string{"a.txt": "one\n", ".barnraise/map.md": "map 0\n"}))
+	it := e.ready("simple", "map left behind", "x")
+	e.start(it.ID)
+	dir := e.workspace(it.ID, map[string]string{"b.txt": "item\n"})
+	if _, err := e.svc.commitStep(e.ctx, e.p, it.ID, "item work"); err != nil {
+		t.Fatal(err)
+	}
+	main := e.repo.PushToMain(t, "main edit", map[string]string{".barnraise/map.md": "map 1\n"})
+	testkit.RunGit(t, dir, "fetch", "-q", "origin")
+	testkit.WriteFile(t, dir, ".barnraise/map.md", "stale map\n")
+	if _, err := e.svc.rebaseItem(e.ctx, e.p, e.item(it.ID), dir, main); err != nil {
+		t.Fatalf("rebase refused: %v", err)
+	}
+	if base := testkit.RunGit(t, dir, "merge-base", "HEAD", main); base != main {
+		t.Fatal("the branch is not on main")
+	}
+}

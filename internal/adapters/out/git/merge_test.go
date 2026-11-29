@@ -334,3 +334,59 @@ func TestProjectMergeRuleWinsOverStructuralPattern(t *testing.T) {
 		t.Fatalf("README.md: %q", got)
 	}
 }
+
+// Both sides only added lines at the same place: both are kept, main's
+// first, and nobody has to resolve it.
+func TestRebaseKeepsBothSidesOfInsertions(t *testing.T) {
+	ctx := context.Background()
+	base := t.TempDir()
+	root := filepath.Join(base, "repo")
+	g(t, base, "init", "-q", "-b", "main", root)
+	write(t, root, "pt_BR.po", "msgid \"a\"\nmsgstr \"A\"\n")
+	g(t, root, "add", "-A")
+	g(t, root, "commit", "-q", "-m", "base")
+	g(t, root, "branch", "item")
+	write(t, root, "pt_BR.po", "msgid \"a\"\nmsgstr \"A\"\nmsgid \"main\"\nmsgstr \"M\"\n")
+	g(t, root, "commit", "-q", "-am", "main")
+	r := New(root, "", "main")
+	wt := filepath.Join(base, "wt")
+	if err := r.AddWorktree(ctx, wt, "item"); err != nil {
+		t.Fatal(err)
+	}
+	write(t, wt, "pt_BR.po", "msgid \"a\"\nmsgstr \"A\"\nmsgid \"item\"\nmsgstr \"I\"\n")
+	g(t, wt, "commit", "-q", "-am", "item")
+	out, err := r.RebaseReusing(ctx, wt, "main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(out.Unioned) != 1 || out.Unioned[0] != "pt_BR.po" {
+		t.Fatalf("%+v", out)
+	}
+	if got := read(t, filepath.Join(wt, "pt_BR.po")); got != "msgid \"a\"\nmsgstr \"A\"\nmsgid \"main\"\nmsgstr \"M\"\nmsgid \"item\"\nmsgstr \"I\"\n" {
+		t.Fatalf("%q", got)
+	}
+	if r.rebaseInProgress(ctx, wt) {
+		t.Fatal("the rebase finished")
+	}
+}
+
+// A conflict that changed a line of the base is never guessed.
+func TestUnionLeavesChangesToThePerson(t *testing.T) {
+	c := newConflictRepo(t, "MAIN", "ITEM")
+	if _, err := c.repo.RebaseReusing(context.Background(), c.wt, "main"); !errors.Is(err, ports.ErrConflict) {
+		t.Fatalf("a changed line is a person's to resolve: %v", err)
+	}
+	for in, ok := range map[string]bool{
+		"x\n<<<<<<< ours\nA\n||||||| base\n=======\nB\n>>>>>>> theirs\ny\n":   true,
+		"x\n<<<<<<< ours\nA\n||||||| base\nold\n=======\nB\n>>>>>>> theirs\n": false,
+		"no conflict\n":     false,
+		"<<<<<<< ours\nA\n": false,
+	} {
+		if _, got := unionInsertions(in); got != ok {
+			t.Errorf("%q: %v", in, got)
+		}
+	}
+	if got, _ := unionInsertions("x\n<<<<<<< ours\nA\n||||||| base\n=======\nB\n>>>>>>> theirs\ny\n"); got != "x\nA\nB\ny\n" {
+		t.Fatalf("%q", got)
+	}
+}

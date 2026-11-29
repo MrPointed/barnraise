@@ -137,6 +137,25 @@ func TestMergeQueueConflictIsRework(t *testing.T) {
 	}
 }
 
+// Two items that each only added lines at the same place land without
+// going back to an agent: both additions are kept, main's first, and the
+// queue checks the result.
+func TestMergeQueueKeepsBothSidesOfAdditions(t *testing.T) {
+	e := newEnv(t, withGit(), withFiles(map[string]string{"locale/pt_BR.po": "msgid \"a\"\nmsgstr \"A\"\n"}))
+	it := e.toQueue("Strings", map[string]string{"locale/pt_BR.po": "msgid \"a\"\nmsgstr \"A\"\nmsgid \"item\"\nmsgstr \"I\"\n"})
+	e.repo.PushToMain(t, "another item's strings", map[string]string{"locale/pt_BR.po": "msgid \"a\"\nmsgstr \"A\"\nmsgid \"main\"\nmsgstr \"M\"\n"})
+	n, err := e.svc.ProcessQueue(e.ctx, "demo")
+	if err != nil || n != 1 {
+		t.Fatalf("process %d %v", n, err)
+	}
+	if got := e.wantStatus(it.ID, domain.StatusIntegrated, ""); len(got.Rework) != 0 {
+		t.Fatalf("rework %+v", got.Rework)
+	}
+	if !strings.Contains(e.types(it.ID), domain.EvConflictsReapplied) {
+		t.Fatalf("the timeline says what Barnraise resolved: %s", e.types(it.ID))
+	}
+}
+
 func TestMergeQueueBatchBisection(t *testing.T) {
 	e := newEnv(t, withGit(), withCfg(func(c *domain.ProjectConfig) { c.Merge.Batch = 4 }))
 	var combined []string
