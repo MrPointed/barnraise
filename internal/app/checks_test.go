@@ -792,3 +792,36 @@ func TestReproductionRunsOnlyItsTestsWithAFocus(t *testing.T) {
 		t.Fatalf("the reproduction ran %q", run)
 	}
 }
+
+// An analyst who finds the repair item is the same work as an item already
+// under way closes it as a duplicate of that item. The next item held by
+// the same red check waits for that item, instead of a new repair item
+// being opened (nobira opened fourteen in a row, each closed as I-73's
+// duplicate).
+func TestCheckRedOnMainFollowsTheRepairsDuplicate(t *testing.T) {
+	e := newEnv(t)
+	e.checks.Script("main", testkit.CheckOutcome{Passed: false, MainRed: true, Summary: "red on main too"})
+	first := e.atCheck("device broken on main")
+	e.drive(first.ID)
+	repair := e.item(first.ID).Deps[0]
+	under := e.create(NewItem{Title: "run the android build under bash", Kind: "bug"})
+	if _, err := e.svc.CloseItem(e.ctx, "demo", owner(), repair, "duplicate", under.ID, "same cause"); err != nil {
+		t.Fatal(err)
+	}
+
+	second := e.atCheck("another one held by device")
+	e.drive(second.ID)
+	if deps := e.item(second.ID).Deps; len(deps) != 1 || deps[0] != under.ID {
+		t.Fatalf("second item deps %v, want %s (the repair's duplicate)", deps, under.ID)
+	}
+	p, _ := e.svc.Project("demo")
+	n := 0
+	for _, x := range p.Snapshot().Items {
+		if x.Title == mainRepairTitle("main") {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Fatalf("%d repair items, want the one closed as a duplicate", n)
+	}
+}

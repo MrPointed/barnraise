@@ -224,17 +224,38 @@ func isMainRepair(it *domain.Item, check string) bool {
 	return it != nil && it.Title == mainRepairTitle(check)
 }
 
+// openMainRepair finds the open item that repairs main under title. A repair
+// item an analyst closed as a duplicate of (or done by) other work points at
+// that work: the chain is followed to the open item, so the next red run
+// waits for it instead of opening the same repair again.
+func openMainRepair(list []*domain.Item, items map[string]*domain.Item, title string) string {
+	for _, it := range list {
+		if it.Title != title {
+			continue
+		}
+		cur := it
+		for hops := 0; cur != nil && hops < 8; hops++ {
+			if !cur.Status.Terminal() {
+				return cur.ID
+			}
+			if cur.Status != domain.StatusClosed || (cur.ClosedReason != "duplicate" && cur.ClosedReason != "done_by") || cur.ClosedBy == "" {
+				break
+			}
+			cur = items[cur.ClosedBy]
+		}
+	}
+	return ""
+}
+
 // mainRepairItem returns the open item that repairs check on main, and
 // creates it when there is none. Every item held by the same red check
 // waits for that one item, instead of each agent repairing main on its own.
 func (s *Service) mainRepairItem(ctx context.Context, p *Project, check, seenOn, summary string) string {
 	title := mainRepairTitle(check)
 	p.mu.Lock()
-	for _, it := range p.state.ItemList() {
-		if it.Title == title && it.Status != domain.StatusIntegrated && it.Status != domain.StatusClosed {
-			p.mu.Unlock()
-			return it.ID
-		}
+	if id := openMainRepair(p.state.ItemList(), p.state.Items, title); id != "" {
+		p.mu.Unlock()
+		return id
 	}
 	p.mu.Unlock()
 	area := "general"
