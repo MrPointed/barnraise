@@ -33,7 +33,7 @@ func (s *Service) Verify(ctx context.Context, project string, a Actor, itemID st
 	// not throw the run away: the checks finish and are recorded, and the
 	// next verify or the delivery reuses their passes.
 	ctx = context.WithoutCancel(ctx)
-	key := project + "/" + itemID + "/" + a.ItemID
+	key := verifyKey(project, itemID, a)
 	s.verifyMu.Lock()
 	if c, running := s.verifying[key]; running {
 		// The same item's verify, asked again while it runs (the first
@@ -56,6 +56,35 @@ func (s *Service) Verify(ctx context.Context, project string, a Actor, itemID st
 	}()
 	c.res, c.err = s.verify(ctx, project, a, itemID)
 	return c.res, c.err
+}
+
+// verifyKey names an item's verify: by project and item, whatever form the
+// id was given in, so the delivery's check step finds it too.
+func verifyKey(project, itemID string, a Actor) string {
+	if itemID == "" {
+		itemID = a.ItemID
+	}
+	if id, err := domain.NormalizeItemID(itemID); err == nil {
+		itemID = id
+	}
+	return project + "/" + itemID
+}
+
+// waitVerify waits for the item's verify running now, if any: the check
+// step started a second run of the same checks on the same commit while
+// the first still waited for a slot (two 50-minute runs of one check on one commit).
+// Its passes are then reused like any other on the commit.
+func (s *Service) waitVerify(ctx context.Context, project, itemID string) {
+	s.verifyMu.Lock()
+	c, running := s.verifying[project+"/"+itemID]
+	s.verifyMu.Unlock()
+	if !running {
+		return
+	}
+	select {
+	case <-c.done:
+	case <-ctx.Done():
+	}
 }
 
 type verifyCall struct {

@@ -644,6 +644,7 @@ func (s *Service) runCheckStep(ctx context.Context, p *Project, it *domain.Item,
 			Reason: "criteria without a check: " + strings.Join(missing, ", ")})
 		return err
 	}
+	s.waitVerify(ctx, p.Name, it.ID)
 	round, err := s.runChecksFor(ctx, p, it, dir, names, in, st.Scope == "all")
 	if err != nil {
 		return err

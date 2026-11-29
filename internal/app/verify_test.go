@@ -104,7 +104,7 @@ func TestVerifyAskedTwiceRunsOnce(t *testing.T) {
 	e.workspace(it.ID, map[string]string{"backend/x.go": "package backend\n"})
 	a := agent("implementer", it.ID, "implement")
 	c := &verifyCall{done: make(chan struct{}), res: VerifyResult{Text: "from the first"}}
-	e.svc.verifying = map[string]*verifyCall{"demo/" + it.ID + "/" + it.ID: c}
+	e.svc.verifying = map[string]*verifyCall{"demo/" + it.ID: c}
 	got := make(chan VerifyResult)
 	go func() { v, _ := e.svc.Verify(e.ctx, "demo", a, it.ID); got <- v }()
 	close(c.done)
@@ -140,4 +140,25 @@ func TestVerifyEstimateFromLearnedTimings(t *testing.T) {
 	if got := e.svc.checkTimings(e.ctx, e.p); len(got) != 0 {
 		t.Fatalf("no runs yet: %v", got)
 	}
+}
+
+// The delivery's check step waits for the item's verify running now and
+// reuses its passes, instead of a second run of the same checks.
+func TestCheckStepWaitsForTheRunningVerify(t *testing.T) {
+	e := newEnv(t, withGit(), withCfg(partsCfg))
+	it := e.ready("simple", "Joins", "backend")
+	e.start(it.ID)
+	e.workspace(it.ID, map[string]string{"backend/x.go": "package backend\n"})
+	c := &verifyCall{done: make(chan struct{})}
+	e.svc.verifying = map[string]*verifyCall{"demo/" + it.ID: c}
+	waited := make(chan struct{})
+	go func() { e.svc.waitVerify(e.ctx, "demo", it.ID); close(waited) }()
+	select {
+	case <-waited:
+		t.Fatal("returned while the verify runs")
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(c.done)
+	<-waited
+	e.svc.waitVerify(e.ctx, "demo", "I-999") // none running: returns at once
 }
