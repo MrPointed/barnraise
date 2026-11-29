@@ -574,6 +574,11 @@ func (s *Service) driveHeld(ctx context.Context, p *Project) {
 		if !ok || stepRole(st) != "" {
 			continue
 		}
+		if st.Type == domain.StepCheck && s.runtime != nil && s.runtime.Draining() {
+			// An update waits for the checks running now: a new one would
+			// keep it waiting, and run on the binary about to be replaced.
+			continue
+		}
 		p.running[it.ID] = "driver"
 		jobs = append(jobs, job{it.Clone(), st})
 	}

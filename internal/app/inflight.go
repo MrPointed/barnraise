@@ -24,3 +24,11 @@ func (s *Service) WorkInFlight() int {
 	}
 	return n
 }
+
+// ChecksInFlight counts the work in flight that is not an agent session: the
+// checks and merges a step's driver runs. An update stops a session after a
+// while (its step starts again later), but a check stopped halfway throws
+// away all the time it ran: a device gate takes an hour and a half.
+func (s *Service) ChecksInFlight() int {
+	return s.WorkInFlight() - len(s.runtime.Sessions())
+}

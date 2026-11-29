@@ -66,7 +66,7 @@ func (d *daemon) watchVersions(ctx context.Context, self string) {
 					d.svc.Runtime().SetDraining(true)
 					d.log.Info("a newer binary is installed; waiting for the work in flight", "version", v, "in_flight", n)
 				}
-				if time.Since(draining) < localDrainLimit {
+				if time.Since(draining) < localDrainLimit || (d.svc.ChecksInFlight() > 0 && time.Since(draining) < checkDrainLimit) {
 					continue
 				}
 			}
@@ -116,7 +116,7 @@ func (d *daemon) watchVersions(ctx context.Context, self string) {
 				d.svc.Runtime().SetDraining(true)
 				d.log.Info("a newer version runs on the cluster; waiting for the running sessions", "from", target.Name, "version", target.Version, "sessions", n)
 			}
-			if time.Since(draining) < drainLimit {
+			if time.Since(draining) < drainLimit || (d.svc.ChecksInFlight() > 0 && time.Since(draining) < checkDrainLimit) {
 				continue
 			}
 		}
@@ -133,6 +133,12 @@ func (d *daemon) watchVersions(ctx context.Context, self string) {
 
 // drainLimit is how long an update waits for the running sessions to end.
 const drainLimit = 30 * time.Minute
+
+// checkDrainLimit is how long an update waits for a check already running:
+// no new one starts meanwhile, and stopping one halfway loses the whole run
+// (nobira's device gate, an hour and a half, was cut and asked again at each
+// update).
+const checkDrainLimit = 3 * time.Hour
 
 // localDrainLimit is how long a binary installed here waits for the work in
 // flight: no new work starts meanwhile, which costs more than the few

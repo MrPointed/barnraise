@@ -859,3 +859,21 @@ func TestVirtualDisplayOpensTmpInTheSandbox(t *testing.T) {
 		e.idle()
 	}
 }
+
+// While an update waits for the work in flight, no new check starts either:
+// it would keep the update waiting and run on the binary about to go.
+func TestDrainingStartsNoCheck(t *testing.T) {
+	e := newEnv(t)
+	it := e.atCheck("waits for the update")
+	e.svc.runtime.SetDraining(true)
+	e.svc.driveHeld(e.ctx, e.p)
+	e.p.mu.Lock()
+	_, started := e.p.running[it.ID]
+	e.p.mu.Unlock()
+	if started || e.svc.ChecksInFlight() != 0 {
+		t.Fatal("a check started while draining")
+	}
+	e.svc.runtime.SetDraining(false)
+	e.svc.driveHeld(e.ctx, e.p)
+	eventually(t, "the check once the drain ends", func() bool { return e.item(it.ID).Step != "check" })
+}
