@@ -280,6 +280,6 @@ func (d *daemon) useRepoToken(ctx context.Context, project, repo string) error {
 	if err != nil || !strings.HasPrefix(origin, "https://") || src.Host != "github.com" || !strings.EqualFold(src.Path, repo) {
 		return nil
 	}
-	exe, _ := os.Executable()
+	exe, _ := executable()
 	return setCredentialConfig(ctx, root, credentialConfig("github.com", exe))
 }

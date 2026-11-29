@@ -196,7 +196,7 @@ func runDaemon(ctx context.Context, opts cli.DaemonOptions) error {
 	d.sender = webhook.NewSender(webhook.Options{})
 	defer d.sender.Close()
 
-	exe, _ := os.Executable()
+	exe, _ := executable()
 	svc := app.New(app.Deps{
 		Store: d.store, Bus: &d.bus, Checks: &checkRouter{d: d}, Providers: providers, Knowledge: kn, Exec: ex, Log: log,
 		ACP:     acp.New(acp.Options{Version: version}),

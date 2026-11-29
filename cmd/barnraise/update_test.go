@@ -105,3 +105,17 @@ func TestClusterSingleVersion(t *testing.T) {
 		time.Sleep(300 * time.Millisecond)
 	}
 }
+
+// After `mv barnraise.new barnraise` the running daemon's path reads
+// "<path> (deleted)": the installed file is the path without the mark, or
+// the daemon never saw the newer binary and never restarted on it.
+func TestInstalledPathOfAReplacedBinary(t *testing.T) {
+	for in, want := range map[string]string{
+		"/home/u/.local/bin/barnraise (deleted)": "/home/u/.local/bin/barnraise",
+		"/home/u/.local/bin/barnraise":           "/home/u/.local/bin/barnraise",
+	} {
+		if got := installedPath(in); got != want {
+			t.Fatalf("installedPath(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

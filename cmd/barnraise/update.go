@@ -25,7 +25,7 @@ func platform() string { return runtime.GOOS + "/" + runtime.GOARCH }
 
 // publishBinary stores this binary in the object store and returns its hash.
 func (d *daemon) publishBinary(ctx context.Context) string {
-	exe, err := os.Executable()
+	exe, err := executable()
 	if err != nil || d.blobs == nil {
 		return ""
 	}
@@ -71,7 +71,7 @@ func (d *daemon) watchVersions(ctx context.Context, self string) {
 				}
 			}
 			d.log.Info("a newer binary is installed; restarting on it", "version", v, "current", version)
-			exe, _ := os.Executable()
+			exe, _ := executable()
 			d.stopNATS()
 			d.closeTailnet()
 			_ = d.store.Close()
@@ -146,7 +146,7 @@ func (d *daemon) selfUpdate(ctx context.Context, m *domain.Machine) error {
 		return fmt.Errorf("fetch binary %s: %w", m.Binary, err)
 	}
 	defer rc.Close()
-	exe, err := os.Executable()
+	exe, err := executable()
 	if err != nil {
 		return err
 	}
@@ -194,7 +194,7 @@ var (
 )
 
 func installedNewer() string {
-	exe, err := os.Executable()
+	exe, err := executable()
 	if err != nil {
 		return ""
 	}
@@ -230,4 +230,23 @@ func readNewer(exe string) (string, bool) {
 		return v, true
 	}
 	return "", true
+}
+
+// executable is the path of this program. An install that replaces the
+// file (mv, install(1), a package manager) unlinks the running one, and
+// Linux then names it "<path> (deleted)": the path to stat, read and exec
+// for the new binary is the one without that mark, or the daemon never
+// sees the newer version and keeps refusing sessions over the changed file.
+func executable() (string, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	return installedPath(exe), nil
+}
+
+// installedPath is where the file of exe is installed, without the mark
+// Linux adds to the path of an unlinked running program.
+func installedPath(exe string) string {
+	return strings.TrimSuffix(exe, " (deleted)")
 }

@@ -220,7 +220,7 @@ func (d *daemon) keepRepoToken(url, token string) (gitArgs []string, https strin
 	if err := d.secrets.Set(domain.GitTokenSecret(host, path), token); err != nil {
 		return nil, "", fmt.Errorf("the token was not kept in the keychain of %s: %w", d.df.Machine, err)
 	}
-	exe, _ := os.Executable()
+	exe, _ := executable()
 	return credentialConfig(host, exe), https, nil
 }
 
