@@ -236,3 +236,26 @@ func TestRun(t *testing.T) {
 		t.Fatal("expected empty command error")
 	}
 }
+
+// A project script run through make reports its own stages; make's last
+// line names only the target. The agent gets the stage lines (nobira's gate
+// sent "make: *** [Makefile:212: verificar-mudou] Error 2" and nothing else).
+func TestMakeKeepsTheRecipesReport(t *testing.T) {
+	out := "python3 scripts/verificar.py mudou\n" +
+		"Resultado: VERMELHO · saída 1 · 2300.1s\n" +
+		"  OK dados-pessoais · 6.094s\n" +
+		"  FALHOU maestro-android · 1200.0s\n" +
+		"    o emulador não respondeu em 300s\n" +
+		"make: *** [Makefile:212: verificar-mudou] Error 2\n"
+	s := FilterWithLog("make", []byte(out), 2, "/l")
+	for _, want := range []string{"Resultado: VERMELHO", "FALHOU maestro-android", "não respondeu", "Error 2", "full log: /l"} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("missing %q in:\n%s", want, s)
+		}
+	}
+	// A real diagnostic is still picked alone.
+	s = Filter("make", []byte("cc a.c\na.c:3:1: error: boom\nnoise\nmake: *** [all] Error 1\n"), 2)
+	if strings.Contains(s, "cc a.c") || !strings.Contains(s, "a.c:3:1: error: boom") {
+		t.Fatal(s)
+	}
+}

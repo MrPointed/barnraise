@@ -99,6 +99,13 @@ func Summarize(tool string, output []byte, exitCode int, footer string) (string,
 	} else if r, ok := rules[tool]; ok {
 		body, summary = r.apply(lines, exitCode)
 	}
+	if tool == ToolMake && exitCode != 0 && onlyMakeLines(body) {
+		// "make: *** [target] Error 2" says a recipe failed, not why: the
+		// recipe's own report (a project script's stage lines, in any
+		// language) is what the agent needs, so keep the end of the output.
+		body = append(tail(collapseRuns(lines), TailLines), summary...)
+		summary = nil
+	}
 	if len(body) == 0 && (exitCode != 0 || len(summary) == 0) {
 		n := TailLines
 		if exitCode == 0 && !transparent[tool] {
@@ -433,4 +440,17 @@ func dedupeAll(lines []string) []string {
 		}
 	}
 	return out
+}
+
+var makeOwnLine = regexp.MustCompile(`make(\[\d+\])?: \*\*\* `)
+
+// onlyMakeLines reports whether the picked lines are only make's own
+// "*** ... Error N" lines, which name the target and nothing of the failure.
+func onlyMakeLines(body []string) bool {
+	for _, l := range body {
+		if !makeOwnLine.MatchString(l) {
+			return false
+		}
+	}
+	return true
 }
