@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -61,5 +62,22 @@ func TestIsLockedLeavesGeneratedCompanionsOut(t *testing.T) {
 		if got := IsLocked(globs, f); got != want {
 			t.Errorf("IsLocked(%q) = %v, want %v", f, got, want)
 		}
+	}
+}
+
+// A triage answered with criteria as strings and the whole answer was thrown
+// away; both the text form and the object read.
+func TestCriterionReadsTextAndObject(t *testing.T) {
+	var out struct {
+		Criteria []Criterion `json:"criteria"`
+	}
+	in := `{"criteria":["WHEN a horde starts, THE SYSTEM SHALL send Blugs | tests/blug.gd","WHEN x, THE SYSTEM SHALL y",{"id":"C3","text":"WHEN z","check":"main","met":true}]}`
+	if err := json.Unmarshal([]byte(in), &out); err != nil {
+		t.Fatal(err)
+	}
+	c := out.Criteria
+	if len(c) != 3 || c[0].Text != "WHEN a horde starts, THE SYSTEM SHALL send Blugs" || c[0].Check != "tests/blug.gd" ||
+		c[1].Text != "WHEN x, THE SYSTEM SHALL y" || c[1].Check != "" || c[2].ID != "C3" || !c[2].Met {
+		t.Fatalf("%+v", c)
 	}
 }

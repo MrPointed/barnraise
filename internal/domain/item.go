@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -445,5 +446,30 @@ func ValidateEARS(text string) error {
 	if !shall || !subject {
 		return fmt.Errorf("criterion %q is not in EARS form: use \"WHEN <trigger>, THE SYSTEM SHALL <response>\"", text)
 	}
+	return nil
+}
+
+// UnmarshalJSON reads a criterion as an object or as the text form agents
+// and the CLI write, "WHEN …, THE SYSTEM SHALL … | check": a model's triage
+// answered with strings and the whole answer was thrown away.
+func (c *Criterion) UnmarshalJSON(data []byte) error {
+	if s := strings.TrimSpace(string(data)); strings.HasPrefix(s, `"`) {
+		var text string
+		if err := json.Unmarshal(data, &text); err != nil {
+			return err
+		}
+		if i := strings.LastIndex(text, "|"); i >= 0 {
+			c.Text, c.Check = strings.TrimSpace(text[:i]), strings.TrimSpace(text[i+1:])
+		} else {
+			c.Text = strings.TrimSpace(text)
+		}
+		return nil
+	}
+	type plain Criterion
+	var p plain
+	if err := json.Unmarshal(data, &p); err != nil {
+		return err
+	}
+	*c = Criterion(p)
 	return nil
 }

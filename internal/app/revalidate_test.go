@@ -202,7 +202,7 @@ func TestProviderTriage(t *testing.T) {
 	it := e.ready("feature", "x", "")
 	pt := &ProviderTriage{Provider: e.prov, Model: "fake-small", Workdir: t.TempDir(), Account: func() (domain.Account, bool) { return domain.Account{ID: "fake-1"}, true }}
 	e.prov.Handle(func(ctx context.Context, spec ports.SessionSpec, emit func(ports.ProviderEvent)) (ports.SessionResult, error) {
-		if !strings.Contains(spec.Prompt, it.ID) || spec.MaxTurns != 1 {
+		if !strings.Contains(spec.Prompt, it.ID) || spec.MaxTurns != 3 {
 			t.Errorf("prompt %q", spec.Prompt)
 		}
 		emit(ports.ProviderEvent{Kind: ports.PEMessage, Text: "thinking"})
