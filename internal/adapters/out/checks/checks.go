@@ -204,6 +204,7 @@ func (r *Runner) runLocal(ctx context.Context, spec ports.CheckSpec, res *domain
 	var total time.Duration
 
 	prevFail := ""
+	var failedRuns []string // each failed branch run's summary, in order
 	for i := 0; i < runs; i++ {
 		out, err := r.once(ctx, spec, spec.Dir, false, i+1)
 		if err != nil {
@@ -211,6 +212,9 @@ func (r *Runner) runLocal(ctx context.Context, spec ports.CheckSpec, res *domain
 		}
 		total += out.duration
 		branch = append(branch, out.passed)
+		if !out.passed {
+			failedRuns = append(failedRuns, out.summary)
+		}
 		last = out
 		if !out.passed && firstFail.logPath == "" {
 			firstFail = out
@@ -258,6 +262,11 @@ func (r *Runner) runLocal(ctx context.Context, spec ports.CheckSpec, res *domain
 	}
 	if res.MainRed {
 		res.Summary = fmt.Sprintf("red on main too: branch %s, main %s\n%s", runsText(branch), runsText(main), report.summary)
+	}
+	if !passed && !res.MainRed {
+		if note := changingFailures(failedRuns, main); note != "" {
+			res.Summary = note + "\n" + res.Summary
+		}
 	}
 	res.LogPath = report.logPath
 	if r.o.Blobs != nil && report.logPath != "" {
@@ -430,4 +439,64 @@ var digitsRe = regexp.MustCompile(`[0-9]+`)
 // run (times, counts, temporary names), "" when there is none.
 func failureSignature(summary string) string {
 	return strings.TrimSpace(digitsRe.ReplaceAllString(summary, "#"))
+}
+
+// changingFailures says, when the branch failed every run but not the same
+// way twice on the same commit, that the failures come from chance, with
+// what failed each time. The agent saw only the last run and fixed one test
+// after another while a random roll its change introduced moved the failure
+// around (one-more-bastion I-124, round after round). "" when the runs
+// failed alike or only one failed.
+func changingFailures(failed []string, main []bool) string {
+	if len(failed) < 2 {
+		return ""
+	}
+	seen := map[string]bool{}
+	for _, f := range failed {
+		seen[failureSignature(f)] = true
+	}
+	if len(seen) < 2 {
+		return ""
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "Fails differently from run to run on the same commit (%d runs)", len(failed))
+	if len(main) > 0 && main[len(main)-1] {
+		b.WriteString(", and main passes")
+	}
+	b.WriteString(": the outcome depends on chance your change brought in (a random roll, timing, test order, shared state). Make it deterministic for the tests rather than fixing the test that failed last.")
+	for i, f := range failed {
+		fmt.Fprintf(&b, "\nrun %d: %s", i+1, strings.Join(failLines(f, 3), " | "))
+	}
+	return b.String()
+}
+
+// failLines picks up to n lines of a run's summary that name a failure.
+func failLines(summary string, n int) []string {
+	var out []string
+	for l := range strings.SplitSeq(summary, "\n") {
+		t := strings.TrimSpace(l)
+		if failLineRe.MatchString(t) {
+			out = append(out, truncateLine(t, 120))
+			if len(out) == n {
+				break
+			}
+		}
+	}
+	if len(out) == 0 {
+		for l := range strings.SplitSeq(summary, "\n") {
+			if t := strings.TrimSpace(l); t != "" && !strings.Contains(t, ": failed (exit") {
+				return []string{truncateLine(t, 120)}
+			}
+		}
+	}
+	return out
+}
+
+var failLineRe = regexp.MustCompile(`^(FAIL|FAILED|--- FAIL|ERROR|SCRIPT ERROR|Error|error|FALHOU|✗|✘)\b`)
+
+func truncateLine(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return s[:n] + "…"
 }

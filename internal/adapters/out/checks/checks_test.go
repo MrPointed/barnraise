@@ -333,3 +333,25 @@ func TestHugeTouchedListGoesInAFile(t *testing.T) {
 		t.Fatalf("left behind: %v", left)
 	}
 }
+
+// one-more-bastion I-124: three runs on one commit failed three different
+// ways and main passed; the agent saw only the last run. The summary now
+// says the failure moves and what failed each time.
+func TestChangingFailuresAreCalledChance(t *testing.T) {
+	runs := []string{
+		"generic: failed (exit 1)\nFAIL tests/building_table.gd (exit 124, 300s)\nFAIL Watch level 2 is marked\ncheck: 2 test file(s) failed",
+		"generic: failed (exit 1)\nFAIL tests/watch_evolution.gd (exit 124, 300s)\ncheck: 1 test file(s) failed",
+	}
+	note := changingFailures(runs, []bool{true})
+	for _, want := range []string{"Fails differently from run to run", "main passes", "deterministic", "run 1: FAIL tests/building_table.gd", "run 2: FAIL tests/watch_evolution.gd"} {
+		if !strings.Contains(note, want) {
+			t.Fatalf("missing %q in:\n%s", want, note)
+		}
+	}
+	if changingFailures([]string{runs[0], runs[0]}, []bool{true}) != "" {
+		t.Fatal("two alike failures were called chance")
+	}
+	if changingFailures(runs[:1], nil) != "" {
+		t.Fatal("one failure was called chance")
+	}
+}
