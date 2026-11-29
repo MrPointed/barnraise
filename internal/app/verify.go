@@ -123,6 +123,19 @@ func (s *Service) verify(ctx context.Context, project string, a Actor, itemID st
 		return VerifyResult{}, fmt.Errorf("%w: %s has no check step after %s", ErrInvalid, id, it.Step)
 	}
 	dir := s.WorktreeDir(p.Name, id)
+	if cr := conflictRebaser(p); cr != nil && cr.Unfinished(ctx, dir) {
+		// The rebase Barnraise stopped for the agent: finish it when every
+		// conflict is resolved; otherwise say what is left, and never undo
+		// the resolution made so far (the commit below would).
+		left, err := cr.ContinueRebase(ctx, dir, rebaseSides())
+		if err != nil || len(left) > 0 || cr.Unfinished(ctx, dir) {
+			why := "conflict markers are left in " + strings.Join(left, ", ")
+			if err != nil {
+				why = truncate(err.Error(), 400)
+			}
+			return VerifyResult{Step: st.Name, Text: "Not verified: the rebase on main is still stopped (" + why + "). Resolve those files by editing them, then verify again. Nothing was undone."}, nil
+		}
+	}
 	if _, err := s.commitStep(ctx, p, id, "wip: verify "+it.ID); err != nil {
 		return VerifyResult{}, err
 	}

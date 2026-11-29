@@ -134,3 +134,41 @@ func TestRebaseIgnoresBarnraiseFilesLeftInTheWorktree(t *testing.T) {
 		t.Fatal("the branch is not on main")
 	}
 }
+
+// verify called while the rebase Barnraise stopped for the agent still has
+// conflicts says so and undoes nothing: the commit it makes first used to
+// abort the rebase and throw away what the agent had resolved. Once the
+// conflicts are resolved, verify finishes the rebase and runs the checks.
+func TestVerifyDuringAStoppedRebaseKeepsTheResolution(t *testing.T) {
+	e := newEnv(t, withGit(), withCfg(partsCfg), withFiles(map[string]string{"a.txt": "one\ntwo\nthree\n", "b.txt": "b\n"}))
+	it := e.ready("simple", "verify mid rebase", "web")
+	e.start(it.ID)
+	dir := e.workspace(it.ID, map[string]string{"a.txt": "one\nTWO from item\nthree\n"})
+	if _, err := e.svc.commitStep(e.ctx, e.p, it.ID, "item work"); err != nil {
+		t.Fatal(err)
+	}
+	main := e.repo.PushToMain(t, "main edit", map[string]string{"a.txt": "one\nTWO from main\nthree\n"})
+	e.sendBackForConflict(it.ID)
+	if left := e.svc.prepareRebase(e.ctx, e.p, e.item(it.ID), "implement", dir); len(left) != 1 {
+		t.Fatalf("stopped at %v", left)
+	}
+	a := agent("implementer", it.ID, "implement")
+	testkit.WriteFile(t, dir, "b.txt", "b fixed while resolving\n")
+	v, err := e.svc.Verify(e.ctx, "demo", a, it.ID)
+	if err != nil || v.Passed || !strings.Contains(v.Text, "still stopped") || !strings.Contains(v.Text, "a.txt") {
+		t.Fatalf("verify = %+v %v, want a refusal naming a.txt", v, err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, "b.txt")); string(got) != "b fixed while resolving\n" {
+		t.Fatalf("b.txt = %q: the agent's edit was undone", got)
+	}
+	testkit.WriteFile(t, dir, "a.txt", "one\nTWO from main and from item\nthree\n")
+	if v, err = e.svc.Verify(e.ctx, "demo", a, it.ID); err != nil || strings.Contains(v.Text, "still stopped") {
+		t.Fatalf("verify after resolving = %+v %v", v, err)
+	}
+	if base := testkit.RunGit(t, dir, "merge-base", "HEAD", main); base != main {
+		t.Fatal("the branch is not on main")
+	}
+	if got := testkit.RunGit(t, dir, "show", "HEAD:b.txt"); got != "b fixed while resolving" {
+		t.Fatalf("b.txt at HEAD = %q", got)
+	}
+}
