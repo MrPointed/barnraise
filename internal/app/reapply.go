@@ -78,6 +78,7 @@ func (s *Service) resetBarnraiseFiles(ctx context.Context, p *Project, itemID, d
 	if len(paths) == 0 {
 		paths = []string{".barnraise"}
 	}
+	s.clearIndexFlags(ctx, p, itemID, dir)
 	if err := g.RestorePaths(ctx, dir, "HEAD", paths...); err != nil {
 		s.d.Log.Warn("put .barnraise/ back before the rebase", "item", itemID, "err", err)
 	}
@@ -111,4 +112,24 @@ func onlyBarnraiseFilesInTheWay(err error) []string {
 		files = append(files, f)
 	}
 	return files
+}
+
+// clearIndexFlags lifts the skip-worktree and assume-unchanged marks from
+// Barnraise's own files in dir: with one, restoring the file does nothing and
+// every rebase refuses to overwrite it.
+func (s *Service) clearIndexFlags(ctx context.Context, p *Project, itemID, dir string) {
+	c, ok := p.Ports().Git.(interface {
+		ClearIndexFlags(ctx context.Context, dir string, paths ...string) ([]string, error)
+	})
+	if !ok {
+		return
+	}
+	cleared, err := c.ClearIndexFlags(ctx, dir, ".barnraise")
+	if err != nil {
+		s.d.Log.Warn("clear the index marks on .barnraise/", "item", itemID, "err", err)
+		return
+	}
+	if len(cleared) > 0 {
+		_, _ = s.emit(ctx, p, domain.EvItemUpdated, itemID, "barnraise", domain.Payload{Note: "cleared the skip-worktree/assume-unchanged marks an agent left on Barnraise's files (they hid changes and stopped every rebase): " + strings.Join(cleared, ", ")})
+	}
 }

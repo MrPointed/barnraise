@@ -89,6 +89,7 @@ func (s *Service) restoreBarnraiseFiles(ctx context.Context, p *Project, itemID,
 	if g == nil || dir == "" || filepath.Clean(dir) == filepath.Clean(p.Cfg().Root) {
 		return
 	}
+	s.clearIndexFlags(ctx, p, itemID, dir)
 	var files []string
 	_ = filepath.WalkDir(filepath.Join(dir, ".barnraise"), func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !d.Type().IsRegular() {

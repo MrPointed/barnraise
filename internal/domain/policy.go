@@ -83,6 +83,10 @@ func DefaultPolicy() Policy {
 			`\bgit\s+push\b.*\s(--force|-f)\b.*\b(main|master)\b`,
 			`\bgit\s+push\b(.*\s)?(origin\s+)?(\S*:)?(refs/heads/)?(main|master)(\s|$)`,
 			`\bgit\s+config\b.*\bcore\.hooksPath\b`,
+			// Hiding files from git (an agent marked .barnraise/map.md
+			// skip-worktree to merge main by hand; every later rebase of the
+			// merge queue then failed over it, round after round).
+			`\bgit\s+update-index\b.*\s--(skip-worktree|assume-unchanged)\b`,
 			`\bgit\s+update-ref\b.*refs/barnraise`,
 			`\bgit\s+push\b.*refs/barnraise`,
 			`\bsudo\b`,

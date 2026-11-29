@@ -778,3 +778,37 @@ func (r *Repo) CleanUntracked(ctx context.Context, dir string, paths ...string) 
 	_, err := r.git(ctx, dir, append([]string{"clean", "-fdq", "--"}, paths...)...)
 	return err
 }
+
+// ClearIndexFlags removes the skip-worktree and assume-unchanged marks from
+// the files under paths in dir. With either mark git hides the file's
+// changes, "checkout HEAD -- file" leaves it as it is, and a rebase or
+// checkout refuses to overwrite it: one mark an agent left on
+// .barnraise/map.md failed every later rebase of its item. It returns the
+// files it cleared.
+func (r *Repo) ClearIndexFlags(ctx context.Context, dir string, paths ...string) ([]string, error) {
+	out, err := r.git(ctx, dir, append([]string{"ls-files", "-v", "-z", "--"}, paths...)...)
+	if err != nil {
+		return nil, err
+	}
+	var marked []string
+	for e := range strings.SplitSeq(out, "\x00") {
+		if len(e) < 3 {
+			continue
+		}
+		tag, file := e[0], e[2:]
+		// S: skip-worktree; a lowercase tag: assume-unchanged.
+		if tag == 'S' || (tag >= 'a' && tag <= 'z') {
+			marked = append(marked, file)
+		}
+	}
+	if len(marked) == 0 {
+		return nil, nil
+	}
+	// One flag per call: given both, git applies only the last one.
+	for _, flag := range []string{"--no-skip-worktree", "--no-assume-unchanged"} {
+		if _, err := r.git(ctx, dir, append([]string{"update-index", flag, "--"}, marked...)...); err != nil {
+			return marked, err
+		}
+	}
+	return marked, nil
+}

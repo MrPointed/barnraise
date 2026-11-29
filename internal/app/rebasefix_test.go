@@ -190,3 +190,31 @@ func TestOnlyBarnraiseFilesInTheWay(t *testing.T) {
 		t.Fatal("an unrelated error was read as files in the way")
 	}
 }
+
+// one-more-bastion I-139 went back five times in eleven minutes: an agent had
+// marked .barnraise/map.md and notes.jsonl skip-worktree (to merge main by
+// hand), so restoring them did nothing and git refused every rebase of the
+// merge queue over them. The marks are lifted and the rebase goes through.
+func TestRebaseGoesThroughAnAgentsSkipWorktreeMark(t *testing.T) {
+	e := newEnv(t, withGit(), withFiles(map[string]string{"a.txt": "one\n", ".barnraise/map.md": "map 0\n", ".barnraise/memory/notes.jsonl": "{}\n"}))
+	it := e.ready("simple", "marked map", "x")
+	e.start(it.ID)
+	dir := e.workspace(it.ID, map[string]string{"b.txt": "item\n"})
+	if _, err := e.svc.commitStep(e.ctx, e.p, it.ID, "item work"); err != nil {
+		t.Fatal(err)
+	}
+	testkit.RunGit(t, dir, "update-index", "--skip-worktree", ".barnraise/map.md", ".barnraise/memory/notes.jsonl")
+	testkit.WriteFile(t, dir, ".barnraise/map.md", "the agent's own map\n")
+	testkit.WriteFile(t, dir, ".barnraise/memory/notes.jsonl", "{\"stale\":1}\n")
+	main := e.repo.PushToMain(t, "main edit", map[string]string{".barnraise/map.md": "map 1\n", ".barnraise/memory/notes.jsonl": "{\"main\":1}\n"})
+	testkit.RunGit(t, dir, "fetch", "-q", "origin")
+	if _, err := e.svc.rebaseItem(e.ctx, e.p, e.item(it.ID), dir, main); err != nil {
+		t.Fatalf("rebase refused: %v", err)
+	}
+	if base := testkit.RunGit(t, dir, "merge-base", "HEAD", main); base != main {
+		t.Fatal("the branch is not on main")
+	}
+	if marks := testkit.RunGit(t, dir, "ls-files", "-v", ".barnraise"); strings.Contains(marks, "S ") {
+		t.Fatalf("a skip-worktree mark stayed:\n%s", marks)
+	}
+}

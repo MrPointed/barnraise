@@ -3,6 +3,7 @@ package git
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -39,5 +40,27 @@ func TestCollisions(t *testing.T) {
 	}
 	if got, err := r.Collisions(ctx, older, elsewhere); err != nil || len(got) != 0 {
 		t.Fatalf("different files collide: %v %v", got, err)
+	}
+}
+
+// Both marks come off, each in its own call (given together, git applies
+// only the last).
+func TestClearIndexFlags(t *testing.T) {
+	ctx := context.Background()
+	f := newFixture(t)
+	r := New(f.c1, "origin", "main")
+	write(t, f.c1, ".barnraise/map.md", "m\n")
+	write(t, f.c1, ".barnraise/notes.jsonl", "n\n")
+	write(t, f.c1, "keep.txt", "k\n")
+	g(t, f.c1, "add", "-A")
+	g(t, f.c1, "commit", "-q", "-m", "x")
+	g(t, f.c1, "update-index", "--skip-worktree", ".barnraise/map.md", "keep.txt")
+	g(t, f.c1, "update-index", "--assume-unchanged", ".barnraise/notes.jsonl")
+	got, err := r.ClearIndexFlags(ctx, "", ".barnraise")
+	if err != nil || len(got) != 2 {
+		t.Fatalf("cleared %v %v", got, err)
+	}
+	if marks := g(t, f.c1, "ls-files", "-v"); !strings.Contains(marks, "H .barnraise/map.md") || !strings.Contains(marks, "H .barnraise/notes.jsonl") || !strings.Contains(marks, "S keep.txt") {
+		t.Fatalf("marks after: %q (keep.txt is outside the paths and keeps its mark)", marks)
 	}
 }
