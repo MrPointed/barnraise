@@ -32,6 +32,12 @@ import (
 var (
 	reportBusyEvery = 30 * time.Second // a project with sessions or processes
 	reportIdleEvery = 2 * time.Minute  // nothing runs: only listings change
+	// reportStartEvery, for reportStartFor after the daemon starts: a report
+	// is ephemeral, so the first one may go out before the peers listen,
+	// and a restarted machine (every update restarts it) stayed unknown to
+	// them for two minutes.
+	reportStartEvery = 10 * time.Second
+	reportStartFor   = 2 * time.Minute
 	procEvery       = 15 * time.Second
 	procEveryMax    = 2 * time.Minute
 	procSlow        = 50 * time.Millisecond // a read above this doubles the interval
@@ -79,6 +85,7 @@ type localView struct {
 	cost     map[string]*procCost           // by worktree directory, while it exists
 	sizes    map[string]*sizeEntry
 	reported map[string]time.Time // project -> last report
+	started  time.Time            // when this view first reported
 	active   map[string]bool      // project -> had sessions or processes at the last report
 	running  atomic.Bool
 	sizing   atomic.Bool
@@ -89,6 +96,7 @@ func (l *localView) init() {
 		l.procs, l.byDir, l.cost = map[int]*procEntry{}, map[string]*domain.ProcSummary{}, map[string]*procCost{}
 		l.sizes, l.reported, l.active = map[string]*sizeEntry{}, map[string]time.Time{}, map[string]bool{}
 		l.every = procEvery
+		l.started = time.Now()
 	}
 }
 
@@ -116,6 +124,9 @@ func (s *Service) reportLocal(p *Project, busy map[string]bool) {
 	every := reportIdleEvery
 	if len(busy) > 0 || l.active[p.Name] {
 		every = reportBusyEvery
+	}
+	if now.Sub(l.started) < reportStartFor {
+		every = min(every, reportStartEvery)
 	}
 	due := now.Sub(l.reported[p.Name]) >= every
 	if due {

@@ -375,3 +375,40 @@ func TestOwnerDirAndWorktreeKind(t *testing.T) {
 		t.Errorf("a folder that is not a checkout has no head: %q %q", b, h)
 	}
 }
+
+// Right after the daemon starts it reports often, so peers that were not
+// listening for its first report learn of it within seconds.
+func TestReportLocalOftenAfterStart(t *testing.T) {
+	e := newEnv(t)
+	ch, cancel := e.svc.Hub().Subscribe("demo", []string{domain.EvMachineWorktrees}, 8)
+	defer cancel()
+	l := &e.svc.local
+	due := func(ago time.Duration) bool {
+		l.mu.Lock()
+		l.init()
+		l.reported["demo"] = time.Now().Add(-ago)
+		l.mu.Unlock()
+		for l.running.Load() {
+			time.Sleep(time.Millisecond)
+		}
+		e.svc.reportLocal(e.p, nil)
+		select {
+		case <-ch:
+			return true
+		case <-time.After(300 * time.Millisecond):
+			return false
+		}
+	}
+	if !due(reportStartEvery + time.Second) {
+		t.Fatal("just started: a report every ten seconds")
+	}
+	l.mu.Lock()
+	l.started = time.Now().Add(-reportStartFor - time.Minute)
+	l.mu.Unlock()
+	if due(reportStartEvery + time.Second) {
+		t.Fatal("settled and idle: not before two minutes")
+	}
+	if !due(reportIdleEvery + time.Second) {
+		t.Fatal("settled and idle: after two minutes")
+	}
+}
