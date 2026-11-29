@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/leandrodaf/barnraise/internal/domain"
@@ -66,5 +67,8 @@ func TestClosingAnItemCleansUpPastTheRequest(t *testing.T) {
 	}
 	if pathExists(dir) {
 		t.Fatal("the refine checkout of a closed item stayed")
+	}
+	if list := testkit.RunGit(t, e.root, "worktree", "list", "--porcelain"); strings.Contains(list, "_refine-"+it.ID) {
+		t.Fatalf("git still lists the closed item's checkout:\n%s", list)
 	}
 }
