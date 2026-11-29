@@ -475,3 +475,22 @@ func TestSetupMergeDropsTheSandboxsLeftoverLock(t *testing.T) {
 		t.Fatal("a writable lock was removed")
 	}
 }
+
+// one-more-bastion I-124 went back to its agent at the merge queue: main
+// added two lines after a line the item changed. Neither touched the
+// other's lines; the added lines go after the item's version of the line.
+func TestResolveMechanicalKeepsLinesAddedNextToAChange(t *testing.T) {
+	in := "a\n<<<<<<< HEAD\n\tvar next := move(target)\n\tif far:\n\t\theading = dir\n" +
+		"||||||| parent\n\tvar next := move(target)\n" +
+		"=======\n\tvar next := hold(pos, move(target))\n>>>>>>> item\nb\n"
+	got, resolved, left := resolveMechanical(in)
+	want := "a\n\tvar next := hold(pos, move(target))\n\tif far:\n\t\theading = dir\nb\n"
+	if resolved != 1 || left != 0 || got != want {
+		t.Fatalf("resolved %d left %d:\n%q\nwant\n%q", resolved, left, got, want)
+	}
+	// Both sides changed the base: left to the agent.
+	both := "<<<<<<< HEAD\nx = 2\nextra\n||||||| parent\nx = 1\n=======\nx = 3\n>>>>>>> item\n"
+	if _, resolved, _ := resolveMechanical(both); resolved != 0 {
+		t.Fatal("a line changed on both sides was resolved")
+	}
+}

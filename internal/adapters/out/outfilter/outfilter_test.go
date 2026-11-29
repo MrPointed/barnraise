@@ -259,3 +259,29 @@ func TestMakeKeepsTheRecipesReport(t *testing.T) {
 		t.Fatal(s)
 	}
 }
+
+// A project's own check script fails with its failures above a long run
+// of "ok" lines: the agent gets the failures, with the lines after them,
+// and the end of the run, instead of forty "ok" lines (one-more-bastion
+// I-124 got only the "ok" lines and had to open the log).
+func TestGenericKeepsTheFailuresAboveTheOkLines(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("ok   tests/a.gd (1s)\nFAIL tests/iron.gd (exit 124, 300s)\nSCRIPT ERROR: Nil position\n   at: verify (res://tests/iron.gd:155)\n\n")
+	for i := range 60 {
+		fmt.Fprintf(&b, "ok   tests/t%d.gd (2s)\n", i)
+	}
+	b.WriteString("check: 1 test file(s) failed\n")
+	s := FilterWithLog("generic", []byte(b.String()), 1, "/l")
+	for _, want := range []string{"FAIL tests/iron.gd", "res://tests/iron.gd:155", "check: 1 test file(s) failed"} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("missing %q:\n%s", want, s)
+		}
+	}
+	if strings.Count(s, "ok   tests/") > 3 {
+		t.Fatalf("the ok lines crowd out the failure:\n%s", s)
+	}
+	// A command that passes is summarized as before.
+	if p := Filter("generic", []byte("one\ntwo\n"), 0); strings.Contains(p, "FAIL") {
+		t.Fatal(p)
+	}
+}

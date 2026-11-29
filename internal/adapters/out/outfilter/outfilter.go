@@ -99,6 +99,11 @@ func Summarize(tool string, output []byte, exitCode int, footer string) (string,
 	} else if r, ok := rules[tool]; ok {
 		body, summary = r.apply(lines, exitCode)
 	}
+	if tool == ToolGeneric && exitCode != 0 && len(body) > 0 {
+		// The end of the output still says how the run ended ("2 test
+		// files failed"); the picked failure lines say which.
+		body = append(body, tail(collapseRuns(lines), 3)...)
+	}
 	if tool == ToolMake && exitCode != 0 && onlyMakeLines(body) {
 		// "make: *** [target] Error 2" says a recipe failed, not why: the
 		// recipe's own report (a project script's stage lines, in any

@@ -174,6 +174,8 @@ func resolveMechanical(merged string) (text string, resolved, left int) {
 // resolveBlock resolves one conflict block when it is mechanical:
 //   - both sides inserted lines where the base had none: both are kept, the
 //     rebased-onto side first (two entries of a catalog, two functions);
+//   - one side only added lines before or after the base, the other changed
+//     the base: the added lines go around the other side's version;
 //   - both sides appended an element at the same place of the same list
 //     (enum Kind { A, B, C } + D and + E, a dictionary, an array, one side
 //     wrapping its element onto a new line): both elements are kept, the
@@ -192,7 +194,50 @@ func resolveBlock(ours, base, theirs []string, hasBase bool) ([]string, bool) {
 	if text, ok := unionListAppend(strings.Join(base, ""), strings.Join(ours, ""), strings.Join(theirs, "")); ok {
 		return strings.SplitAfter(text, "\n"), true
 	}
+	// One side only added whole lines before or after the base, untouched;
+	// the other changed the base: git refuses only because the two touch
+	// adjacent lines. The added lines go around the other side's version.
+	if pre, post, ok := linesAround(base, ours); ok {
+		return join(pre, theirs, post), true
+	}
+	if pre, post, ok := linesAround(base, theirs); ok {
+		return join(pre, ours, post), true
+	}
 	return nil, false
+}
+
+// linesAround reports whether side is base with whole lines added before
+// it, after it or both (and at least one added), and returns them.
+func linesAround(base, side []string) (pre, post []string, ok bool) {
+	if len(side) <= len(base) {
+		return nil, nil, false
+	}
+	for i := 0; i+len(base) <= len(side); i++ {
+		if slicesEqual(side[i:i+len(base)], base) {
+			return side[:i], side[i+len(base):], true
+		}
+	}
+	return nil, nil, false
+}
+
+func slicesEqual(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func join(parts ...[]string) []string {
+	var out []string
+	for _, p := range parts {
+		out = append(out, p...)
+	}
+	return out
 }
 
 // unionListAppend merges one line where each side only inserted text at the

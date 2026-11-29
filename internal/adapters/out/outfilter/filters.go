@@ -61,6 +61,16 @@ func init() {
 		collapses: []collapse{{regexp.MustCompile(`^ok\s+\S+`), "packages ok"}},
 		dedupe:    true,
 	}
+	// Any other command (a project's own check script): on a failure, its
+	// failure lines and the next few, not the last forty lines, which after
+	// a test run are mostly "ok" lines while the failures sit above them.
+	rules[ToolGeneric] = toolRules{
+		fail: []rule{
+			{re: regexp.MustCompile(`^\s*(FAIL|FAILED|FAILURE|ERROR|SCRIPT ERROR|Error|error|fatal|panic|Traceback|FALHOU)\b`), after: 3},
+			{re: regexp.MustCompile(`^\s*(✗|✘|×) `), after: 2},
+		},
+		dedupe: true,
+	}
 	rules[ToolTSC] = toolRules{
 		fail: []rule{
 			{re: regexp.MustCompile(`^\S.*\(\d+,\d+\): error TS\d+: `), after: 3, cont: indented},
