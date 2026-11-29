@@ -106,9 +106,15 @@ func Summarize(tool string, output []byte, exitCode int, footer string) (string,
 	}
 	if tool == ToolMake && exitCode != 0 && onlyMakeLines(body) {
 		// "make: *** [target] Error 2" says a recipe failed, not why: the
-		// recipe's own report (a project script's stage lines, in any
-		// language) is what the agent needs, so keep the end of the output.
-		body = append(tail(collapseRuns(lines), TailLines), summary...)
+		// recipe's own report (a project script's stage lines, a test's
+		// traceback, in any language) is what the agent needs. Its failure
+		// lines first; the end of the output only when there are none (the
+		// end of a test run is often a stack of warnings).
+		if picked, _ := rules[ToolGeneric].apply(lines, exitCode); len(picked) > 0 {
+			body = append(collapseFrames(picked), tail(collapseRuns(lines), 3)...)
+		} else {
+			body = append(tail(collapseRuns(lines), TailLines), summary...)
+		}
 		summary = nil
 	}
 	if len(body) == 0 && (exitCode != 0 || len(summary) == 0) {
@@ -458,4 +464,31 @@ func onlyMakeLines(body []string) bool {
 		}
 	}
 	return true
+}
+
+// collapseFrames keeps the first two lines of each run of stack frames
+// ("at f (file:line)", "File \"x\", line n") and counts the rest.
+func collapseFrames(lines []string) []string {
+	var out []string
+	run := 0
+	flush := func() {
+		if run > 2 {
+			out = append(out, fmt.Sprintf("    … %d more stack frames", run-2))
+		}
+		run = 0
+	}
+	for _, l := range lines {
+		t := strings.TrimSpace(l)
+		if strings.HasPrefix(t, "at ") || strings.HasPrefix(t, "File \"") {
+			run++
+			if run <= 2 {
+				out = append(out, l)
+			}
+			continue
+		}
+		flush()
+		out = append(out, l)
+	}
+	flush()
+	return out
 }

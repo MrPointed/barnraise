@@ -68,6 +68,9 @@ func init() {
 		fail: []rule{
 			{re: regexp.MustCompile(`^\s*(FAIL|FAILED|FAILURE|ERROR|SCRIPT ERROR|Error|error|fatal|panic|Traceback|FALHOU)\b`), after: 3},
 			{re: regexp.MustCompile(`^\s*(✗|✘|×) `), after: 2},
+			// The last line of a Python traceback: the exception and its message.
+			{re: regexp.MustCompile(`^\s*[A-Za-z_][\w.]*(Error|Exception|Failure|Exit)\b(:|$)`), after: 2},
+			{re: regexp.MustCompile(`^\s*Resultado: VERMELHO|^\s*Falha: `), after: 0},
 		},
 		dedupe: true,
 	}

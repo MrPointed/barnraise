@@ -285,3 +285,25 @@ func TestGenericKeepsTheFailuresAboveTheOkLines(t *testing.T) {
 		t.Fatal(p)
 	}
 }
+
+// nobira's gate for I-73: the stage lines and a Python traceback sit above
+// a long stack of test warnings, and the end of the output was all the
+// agent got (40 "at ..." frames, cut before the traceback's message).
+func TestMakePrefersFailureLinesToTheEnd(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("Resultado: VERMELHO · saída 2 · 2817.4s\n  OK lint-backend · 1.9s\n  FALHOU teste-verificador · 73.2s\n")
+	b.WriteString("Traceback (most recent call last):\n  File \"scripts/test_mobile_aparelho.py\", line 177, in test_a_prancha_sem_o_aparelho\n    self.assertEqual(saida, 0)\nAssertionError: 2 != 0\n\n")
+	for i := range 60 {
+		fmt.Fprintf(&b, "      at frame%d (node_modules/msw/x.ts:%d:1)\n", i, i)
+	}
+	b.WriteString("Tests:       8 skipped, 1898 passed, 1906 total\nmake: *** [Makefile:212: verificar-mudou] Error 2\n")
+	s := FilterWithLog("make", []byte(b.String()), 2, "/l")
+	for _, want := range []string{"Resultado: VERMELHO", "FALHOU teste-verificador", "Traceback", "AssertionError: 2 != 0", "Error 2"} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("missing %q:\n%s", want, s)
+		}
+	}
+	if n := strings.Count(s, "node_modules/msw"); n > 2 {
+		t.Fatalf("%d warning frames crowd the failure:\n%s", n, s)
+	}
+}
