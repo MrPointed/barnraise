@@ -199,3 +199,45 @@ func TestMergeQueueHostRefusesTheChecks(t *testing.T) {
 		t.Errorf("queue error %q", got)
 	}
 }
+
+// While the queue waits for the repository's CI, the branch stays at what
+// the pull request holds: put back to its old head, the next push of the
+// branch (the pending-changes commit of the next round) forced the pull
+// request back to the old commit, and the CI never ran on the one the queue
+// waited for (nobira I-73).
+func TestWaitingForTheHostsCIKeepsThePullRequestOnTheQueuedCommit(t *testing.T) {
+	e := newEnv(t, withGit(), withHost(), ciRepo)
+	ci := &hostCI{say: ports.HostChecks{Total: 1, Pending: 1}}
+	e.host.HostChecks = ci.checks
+	it := e.toQueue("Device check", map[string]string{"app/device.txt": "fix\n"})
+	if n, err := e.svc.ProcessQueue(e.ctx, "demo"); n != 0 || err != nil {
+		t.Fatal(n, err)
+	}
+	queued := ci.commits()[0]
+	onPR := func() string {
+		return testkit.RunGit(t, e.repo.Root, "--git-dir", e.repo.Remote, "rev-parse", it.Branch)
+	}
+	if onPR() != queued {
+		t.Fatalf("the pull request is at %s, not the queued %s", onPR(), queued)
+	}
+	// The next round commits pending changes and pushes the branch first.
+	if _, err := e.svc.commitStep(e.ctx, e.p, it.ID, "chore("+it.ID+"): pending changes before integration"); err != nil {
+		t.Fatal(err)
+	}
+	if got := onPR(); got != queued {
+		t.Fatalf("the pull request went back to %s while the queue waits for the CI on %s", got, queued)
+	}
+	e.clock.Advance(time.Minute)
+	if n, err := e.svc.ProcessQueue(e.ctx, "demo"); n != 0 || err != nil {
+		t.Fatal(n, err)
+	}
+	if got := ci.commits(); got[len(got)-1] != queued || onPR() != queued {
+		t.Fatalf("the queue rebuilt or moved the pull request: asked %v, PR at %s", got, onPR())
+	}
+	ci.set(ports.HostChecks{Total: 1})
+	e.clock.Advance(time.Minute)
+	if n, err := e.svc.ProcessQueue(e.ctx, "demo"); n != 1 || err != nil {
+		t.Fatal(n, err)
+	}
+	e.wantStatus(it.ID, domain.StatusIntegrated, "integrate")
+}

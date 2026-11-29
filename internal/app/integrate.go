@@ -242,8 +242,9 @@ func (s *Service) tryIntegrate(ctx context.Context, p *Project, items []*domain.
 	type origin struct{ dir, branch, head string }
 	var origins []origin
 	var reapplied []string // files whose conflicts git resolved from a recorded resolution
+	onPR := false // the combined commit is on the pull request: it is the item's state now
 	defer func() {
-		if ok {
+		if ok || onPR {
 			return
 		}
 		for _, o := range origins {
@@ -326,10 +327,18 @@ func (s *Service) tryIntegrate(ctx context.Context, p *Project, items []*domain.
 		if err := g.PushRev(ctx, head, it.Branch); err != nil {
 			return false, nil, "", fmt.Errorf("push %s to its pull request: %w", it.ID, err)
 		}
+		// The branch stays at what the pull request now holds. Put back to
+		// its old head while the queue waited, the next push of the branch
+		// (forced with a lease on the tracking ref this push moved) took the
+		// pull request back to the old commit: the CI never ran on the one
+		// the queue waited for (nobira I-73, round after round).
+		onPR = true
 		_ = p.Ports().CodeHost.MarkReady(ctx, prFromRef(it.PR))
 		w := &hostWait{main: main, sha: head, since: s.d.Clock.Now()}
-		if len(origins) > 0 {
-			w.orig = origins[0].head
+		if h, err := g.Head(ctx, lastDir); err == nil && h != "" {
+			w.orig = h
+		} else {
+			w.orig = head
 		}
 		p.mu.Lock()
 		if p.hostWait == nil {
