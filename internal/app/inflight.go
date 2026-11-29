@@ -29,6 +29,23 @@ func (s *Service) WorkInFlight() int {
 // checks and merges a step's driver runs. An update stops a session after a
 // while (its step starts again later), but a check stopped halfway throws
 // away all the time it ran: a device gate takes an hour and a half.
+// The merge queue is not counted: waiting for a repository's CI on a pull
+// request goes on after a restart, and counting it held nobira's machine in
+// the drain for hours with no new check starting (I-75's sat queued).
 func (s *Service) ChecksInFlight() int {
-	return s.WorkInFlight() - len(s.runtime.Sessions())
+	n := 0
+	for _, name := range s.Projects() {
+		p, err := s.Project(name)
+		if err != nil {
+			continue
+		}
+		p.mu.Lock()
+		for _, who := range p.running {
+			if who == "driver" {
+				n++
+			}
+		}
+		p.mu.Unlock()
+	}
+	return n
 }

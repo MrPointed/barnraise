@@ -877,3 +877,23 @@ func TestDrainingStartsNoCheck(t *testing.T) {
 	e.svc.driveHeld(e.ctx, e.p)
 	eventually(t, "the check once the drain ends", func() bool { return e.item(it.ID).Step != "check" })
 }
+
+// The merge queue waiting for a repository's CI does not hold an update for
+// hours: only a check running here does.
+func TestMergeQueueWaitIsNotACheckInFlight(t *testing.T) {
+	e := newEnv(t)
+	e.p.queueSince.Store(time.Now().UnixNano())
+	defer e.p.queueSince.Store(0)
+	if n := e.svc.ChecksInFlight(); n != 0 {
+		t.Fatalf("%d checks in flight for a queue waiting on CI", n)
+	}
+	if e.svc.WorkInFlight() == 0 {
+		t.Fatal("the queue is still work in flight for the short drain")
+	}
+	e.p.mu.Lock()
+	e.p.running["I-9"] = "driver"
+	e.p.mu.Unlock()
+	if n := e.svc.ChecksInFlight(); n != 1 {
+		t.Fatalf("%d, want the running check", n)
+	}
+}
