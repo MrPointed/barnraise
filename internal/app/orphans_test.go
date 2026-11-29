@@ -40,15 +40,17 @@ func TestSweepOrphansEndsAPreviousDaemonsChecks(t *testing.T) {
 			{PID: 300, PPID: 1, Name: "zsh", StartedAt: old},                   // that person's shell, elsewhere
 			{PID: 400, PPID: 1, Name: "sh", StartedAt: start.Add(time.Second)}, // this daemon's
 			{PID: 500, PPID: 1, Name: "sh", StartedAt: old},                    // an orphan outside the worktrees
+			{PID: 600, PPID: 900, Name: "sh", StartedAt: old},                  // the exec'd daemon's previous self started it
+			{PID: 900, PPID: 50, Name: "barnraise", StartedAt: old},
 		},
-		cwd: map[int]string{100: wt, 101: wt, 200: wt, 300: "/home/u", 400: wt, 500: "/tmp"},
+		cwd: map[int]string{100: wt, 101: wt, 200: wt, 300: "/home/u", 400: wt, 500: "/tmp", 600: wt},
 	}
 	var killed []int
-	ended := e.svc.SweepOrphans(start, func(pid int) error { killed = append(killed, pid); return nil })
-	if !slices.Equal(killed, []int{100}) || len(ended) != 1 {
-		t.Fatalf("killed %v (%v), want only the orphaned gate 100", killed, ended)
+	ended := e.svc.SweepOrphans(start, 900, func(pid int) error { killed = append(killed, pid); return nil })
+	if !slices.Equal(killed, []int{100, 600}) || len(ended) != 2 {
+		t.Fatalf("killed %v (%v), want the orphaned gate 100 and the exec'd daemon's leftover 600", killed, ended)
 	}
-	if e.svc.SweepOrphans(start, nil) != nil {
+	if e.svc.SweepOrphans(start, 900, nil) != nil {
 		t.Fatal("swept with no way to end a group")
 	}
 }
