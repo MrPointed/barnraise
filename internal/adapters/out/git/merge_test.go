@@ -446,3 +446,32 @@ func TestResolveMechanicalKeepsAWrappedListElement(t *testing.T) {
 		t.Fatalf("resolved %d left %d:\n%s\nwant\n%s", resolved, left, got, want)
 	}
 }
+
+// A session stopped mid-way left the sandbox's empty read-only config.lock
+// in the repository: merge setup removes it instead of failing on "could
+// not lock config file", and leaves a writable lock (a git at work) alone.
+func TestSetupMergeDropsTheSandboxsLeftoverLock(t *testing.T) {
+	c := newConflictRepo(t, "MAIN", "ITEM")
+	ctx := context.Background()
+	common, err := c.repo.CommonDir(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale := filepath.Join(common, "config.lock")
+	if err := os.WriteFile(stale, nil, 0o444); err != nil {
+		t.Fatal(err)
+	}
+	busy := filepath.Join(common, "HEAD.lock")
+	if err := os.WriteFile(busy, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.repo.SetupMerge(ctx, MergeSetup{Rerere: true, Structural: "off"}); err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+	if _, err := os.Stat(stale); !os.IsNotExist(err) {
+		t.Fatal("the sandbox's lock is still there")
+	}
+	if _, err := os.Stat(busy); err != nil {
+		t.Fatal("a writable lock was removed")
+	}
+}

@@ -57,6 +57,7 @@ type MergeSetupReport struct {
 // It is idempotent and runs at every start and reload.
 func (r *Repo) SetupMerge(ctx context.Context, s MergeSetup) (MergeSetupReport, error) {
 	var rep MergeSetupReport
+	r.dropSandboxLocks(ctx)
 	if err := r.setupRerere(ctx, s.Rerere, &rep); err != nil {
 		return rep, fmt.Errorf("rerere: %w", err)
 	}
@@ -342,4 +343,27 @@ func replaceBlock(cur string, lines []string) string {
 // shellQuote quotes s for the shell git runs merge drivers with.
 func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+// dropSandboxLocks removes the empty, read-only *.lock files an agent's
+// sandbox mounts over the repository's git files (config, HEAD, index) to
+// keep them from being written, when a session stopped too abruptly to
+// unmount them. A lock git takes is writable; this one is not, and while it
+// stays every "git config" of the repository fails with "could not lock
+// config file".
+func (r *Repo) dropSandboxLocks(ctx context.Context) {
+	common, err := r.CommonDir(ctx)
+	if err != nil {
+		return
+	}
+	entries, _ := os.ReadDir(common)
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".lock") {
+			continue
+		}
+		info, err := e.Info()
+		if err == nil && info.Mode().IsRegular() && info.Size() == 0 && info.Mode().Perm()&0o200 == 0 {
+			_ = os.Remove(filepath.Join(common, e.Name()))
+		}
+	}
 }
