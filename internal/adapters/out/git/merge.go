@@ -174,9 +174,10 @@ func resolveMechanical(merged string) (text string, resolved, left int) {
 // resolveBlock resolves one conflict block when it is mechanical:
 //   - both sides inserted lines where the base had none: both are kept, the
 //     rebased-onto side first (two entries of a catalog, two functions);
-//   - both sides appended an element at the same place of the same list on
-//     one line (enum Kind { A, B, C } + D and + E, a dictionary, an array):
-//     both elements are kept, the rebased-onto side first.
+//   - both sides appended an element at the same place of the same list
+//     (enum Kind { A, B, C } + D and + E, a dictionary, an array, one side
+//     wrapping its element onto a new line): both elements are kept, the
+//     rebased-onto side first.
 //
 // Without the base (a two-way conflict) nothing is known: false.
 func resolveBlock(ours, base, theirs []string, hasBase bool) ([]string, bool) {
@@ -186,10 +187,10 @@ func resolveBlock(ours, base, theirs []string, hasBase bool) ([]string, bool) {
 	if len(base) == 0 {
 		return append(append([]string{}, ours...), theirs...), true
 	}
-	if len(base) == 1 && len(ours) == 1 && len(theirs) == 1 {
-		if line, ok := unionListAppend(base[0], ours[0], theirs[0]); ok {
-			return []string{line}, true
-		}
+	// The block as one text: a side that wrapped its new element onto a
+	// line of its own is still an insertion at the same place.
+	if text, ok := unionListAppend(strings.Join(base, ""), strings.Join(ours, ""), strings.Join(theirs, "")); ok {
+		return strings.SplitAfter(text, "\n"), true
 	}
 	return nil, false
 }

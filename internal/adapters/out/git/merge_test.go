@@ -428,3 +428,21 @@ func TestResolveMechanicalKeepsBothListElements(t *testing.T) {
 		t.Fatal("a two-way block was resolved")
 	}
 }
+
+// one-more-bastion I-132, rounds 3 to 5: main added the Matinta to FIELD on
+// its line, the item added the Barkshield and wrapped the dictionary onto a
+// second line. Both are kept.
+func TestResolveMechanicalKeepsAWrappedListElement(t *testing.T) {
+	in := "<<<<<<< HEAD\n" +
+		"const FIELD := {Kind.IMP: &\"imp\", Kind.SAPPER: &\"sapper\", Kind.MATINTA: &\"matinta\"}\n" +
+		"||||||| parent\n" +
+		"const FIELD := {Kind.IMP: &\"imp\", Kind.SAPPER: &\"sapper\"}\n" +
+		"=======\n" +
+		"const FIELD := {Kind.IMP: &\"imp\", Kind.SAPPER: &\"sapper\",\n\tKind.BARKSHIELD: &\"barkshield\"}\n" +
+		">>>>>>> item\n"
+	got, resolved, left := resolveMechanical(in)
+	want := "const FIELD := {Kind.IMP: &\"imp\", Kind.SAPPER: &\"sapper\", Kind.MATINTA: &\"matinta\",\n\tKind.BARKSHIELD: &\"barkshield\"}\n"
+	if resolved != 1 || left != 0 || got != want {
+		t.Fatalf("resolved %d left %d:\n%s\nwant\n%s", resolved, left, got, want)
+	}
+}
