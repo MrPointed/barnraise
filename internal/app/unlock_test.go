@@ -30,3 +30,20 @@ func TestDependentItemMayChangeTheTestItsDependencyCreated(t *testing.T) {
 		t.Fatalf("locked %v, want only the older test", got)
 	}
 }
+
+// The approved plan names the existing tests it changes and how: those are
+// unlocked for the item, and only those (one-more-bastion I-139 asked the
+// owner a second time for edits Q-176 had already approved in its plan).
+func TestApprovedPlanUnlocksTheLockedFilesItNames(t *testing.T) {
+	e := newEnv(t, withGit(), withFiles(map[string]string{"tests/curve_test.go": "17\n", "tests/other_test.go": "x\n"}), withCfg(func(c *domain.ProjectConfig) {
+		c.Policy.LockExisting = []string{"tests/**"}
+	}))
+	it := e.ready("simple", "blug in the hordes", "x")
+	e.start(it.ID)
+	e.workspace(it.ID, map[string]string{"plan.md": "## Locked tests\n- tests/curve_test.go: the imp count leaves out the Blugs.\n"})
+	e.svc.unlockPlannedFiles(e.ctx, e.p, e.item(it.ID))
+	got := e.item(it.ID).Unlocked
+	if len(got) != 1 || got[0] != "tests/curve_test.go" {
+		t.Fatalf("unlocked %v, want only the test the plan names", got)
+	}
+}

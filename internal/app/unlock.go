@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"path"
+	"path/filepath"
 	"strings"
 
 	"github.com/leandrodaf/barnraise/internal/domain"
@@ -268,4 +270,42 @@ func matchesAny(globs []string, f string) bool {
 		}
 	}
 	return false
+}
+
+// unlockPlannedFiles unlocks for the item the locked files its approved
+// plan names: the plan says which existing test changes and how, and its
+// approver read that. The agent then asked again before each edit and
+// waited on the owner (one-more-bastion I-139: Q-176 approved five test
+// edits, the lock stayed, and Q-177 asked the same).
+func (s *Service) unlockPlannedFiles(ctx context.Context, p *Project, it *domain.Item) {
+	g := p.Ports().Git
+	locks := p.Cfg().Policy.LockExisting
+	if g == nil || len(locks) == 0 {
+		return
+	}
+	plan, err := os.ReadFile(filepath.Join(s.WorktreeDir(p.Name, it.ID), "plan.md"))
+	if err != nil || len(plan) == 0 {
+		return
+	}
+	main, err := g.MainHead(ctx)
+	if err != nil || main == "" {
+		return
+	}
+	files, err := g.ListFiles(ctx, main, ".")
+	if err != nil {
+		return
+	}
+	text := string(plan)
+	var named []string
+	for _, f := range files {
+		if matchesAny(locks, f) && !domain.Contains(it.Unlocked, f) && strings.Contains(text, f) {
+			named = append(named, f)
+		}
+	}
+	if len(named) == 0 {
+		return
+	}
+	if _, err := s.UnlockFiles(ctx, p.Name, System(), it.ID, named, "named in the approved plan"); err != nil {
+		s.d.Log.Warn("unlock the files the approved plan names", "item", it.ID, "err", err)
+	}
 }
