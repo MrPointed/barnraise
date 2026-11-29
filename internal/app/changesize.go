@@ -47,6 +47,7 @@ func (s *Service) changeSize(ctx context.Context, p *Project, itemID string) (Ch
 func measureDiff(diff string, m domain.MaxChange) ChangeSize {
 	var out ChangeSize
 	counting := false
+	removed, added := map[string]int{}, map[string]int{}
 	for line := range strings.SplitSeq(diff, "\n") {
 		if rest, ok := strings.CutPrefix(line, "diff --git a/"); ok {
 			path := rest
@@ -64,9 +65,32 @@ func measureDiff(diff string, m domain.MaxChange) ChangeSize {
 		}
 		if strings.HasPrefix(line, "+") || strings.HasPrefix(line, "-") {
 			out.Lines++
+			if key := movedKey(line[1:]); key != "" {
+				if line[0] == '-' {
+					removed[key]++
+				} else {
+					added[key]++
+				}
+			}
 		}
 	}
+	// Code moved to another place (a file split by responsibility) is
+	// removed and added verbatim: it counts once, not twice, or splitting
+	// a big file would always pass the limit.
+	for k, n := range added {
+		out.Lines -= min(n, removed[k])
+	}
 	return out
+}
+
+// movedKey is a changed line as move detection compares it, "" for a line
+// too plain to say it moved (a brace, a blank, a short keyword).
+func movedKey(l string) string {
+	t := strings.TrimSpace(l)
+	if len(t) < 8 {
+		return ""
+	}
+	return t
 }
 
 // overMaxChange says why a size passes items.max_change, "" when it fits.
@@ -101,6 +125,6 @@ func maxChangeNote(m domain.MaxChange) string {
 	if m.Lines > 0 {
 		lim = append(lim, fmt.Sprintf("%d changed lines", m.Lines))
 	}
-	return "Size limit (items.max_change): one item changes at most " + strings.Join(lim, " and ") + excludedNote(m) +
+	return "Size limit (items.max_change): one item changes at most " + strings.Join(lim, " and ") + " (code moved verbatim counts once)" + excludedNote(m) +
 		". When the work is larger, the plan splits it: this item does a part that meets its criteria on its own, and the rest is proposed as new items (propose). A delivery past the limit is refused.\n"
 }

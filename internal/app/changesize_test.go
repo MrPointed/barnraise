@@ -41,3 +41,19 @@ func TestDeliveryPastMaxChangeIsRefused(t *testing.T) {
 		t.Fatalf("within the limit (art not counted): %v", err)
 	}
 }
+
+// Splitting a big file moves its code verbatim: each moved line counts once,
+// not as a removal plus an addition (one-more-bastion I-145 moved 800 lines
+// of lodge_menu.gd and measured 1650 against a 1500 limit). Plain lines
+// (braces, blanks) never count as moved.
+func TestMeasureDiffCountsMovedCodeOnce(t *testing.T) {
+	diff := "diff --git a/big.gd b/big.gd\n--- a/big.gd\n+++ b/big.gd\n@@ -1,4 +1,1 @@\n" +
+		"-func draw_page(page: int) -> void:\n-\tvar title := pages[page].title\n-}\n-keep_me_as_change()\n" +
+		"diff --git a/page.gd b/page.gd\n--- /dev/null\n+++ b/page.gd\n@@ -0,0 +1,4 @@\n" +
+		"+func draw_page(page: int) -> void:\n+\tvar title := pages[page].title\n+}\n+brand_new_line_of_code()\n"
+	got := measureDiff(diff, domain.MaxChange{})
+	// 8 changed lines; the two moved code lines count once each: 8 - 2 = 6.
+	if got.Lines != 6 {
+		t.Fatalf("%+v, want 6 lines", got)
+	}
+}
