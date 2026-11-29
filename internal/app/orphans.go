@@ -9,9 +9,9 @@ import (
 // SweepOrphans ends the work a previous daemon left running in Barnraise's
 // worktrees: a check's process group that outlived a restart (its leader
 // re-parented to init or the user's systemd) keeps holding what the project
-// gives one run at a time, a gate slot, a build lock, the emulator, and the
+// gives one run at a time, a check slot, a build lock, the emulator, and the
 // checks asked again after the restart wait for it forever (nobira's I-73 and
-// I-48 gates stood still for two hours). Only leaders started before this
+// I-48 checks stood still for two hours). Only leaders started before this
 // daemon, whose parent is gone (or is this daemon, which exec'd over the
 // previous one and never started them), and that work in a worktree are
 // ended; a person's shell or editor there has another living parent. kill ends a process

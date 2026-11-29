@@ -28,7 +28,7 @@ func (s *Service) WorkInFlight() int {
 // ChecksInFlight counts the work in flight that is not an agent session: the
 // checks and merges a step's driver runs. An update stops a session after a
 // while (its step starts again later), but a check stopped halfway throws
-// away all the time it ran: a device gate takes an hour and a half.
+// away all the time it ran: a device check takes an hour and a half.
 // The merge queue is not counted: waiting for a repository's CI on a pull
 // request goes on after a restart, and counting it held nobira's machine in
 // the drain for hours with no new check starting (I-75's sat queued).

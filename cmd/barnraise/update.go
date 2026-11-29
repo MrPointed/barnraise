@@ -136,7 +136,7 @@ const drainLimit = 30 * time.Minute
 
 // checkDrainLimit is how long an update waits for a check already running:
 // no new one starts meanwhile, and stopping one halfway loses the whole run
-// (nobira's device gate, an hour and a half, was cut and asked again at each
+// (nobira's device check, an hour and a half, was cut and asked again at each
 // update).
 const checkDrainLimit = 3 * time.Hour
 
