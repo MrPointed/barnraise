@@ -28,6 +28,13 @@ func (r *Repo) ContinueRebase(ctx context.Context, dir string, sides ports.Rebas
 	if len(left) > 0 {
 		return left, nil
 	}
+	// The agent may also have fixed files that were not in conflict (a test
+	// the resolution broke): git refuses --continue with unstaged changes
+	// ("You must edit all merge conflicts..."), so they join the commit
+	// being replayed instead of the whole resolution being undone.
+	if _, err := r.git(ctx, dir, "add", "--update"); err != nil {
+		return nil, err
+	}
 	return r.driveRebase(ctx, dir, r.continueOnce(ctx, dir), sides)
 }
 

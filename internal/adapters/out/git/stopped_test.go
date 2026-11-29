@@ -90,3 +90,50 @@ func TestStoppedRebaseForAnAgent(t *testing.T) {
 		t.Fatal("head moved after the abort")
 	}
 }
+
+// The agent resolves the conflict and also fixes a file that was not in
+// conflict. git refuses --continue with that edit unstaged ("You must edit
+// all merge conflicts..."), and the whole resolution used to be undone:
+// I-132 of one-more-bastion lost it five rounds in a row.
+func TestStoppedRebaseKeepsTheAgentsOtherEdits(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	f := newFixture(t)
+	r := New(f.c1, "origin", "main")
+	write(t, f.c1, "test.txt", "test 0\n")
+	g(t, f.c1, "add", "-A")
+	g(t, f.c1, "commit", "-q", "-m", "test file")
+	main0 := g(t, f.c1, "rev-parse", "HEAD")
+	if err := r.EnsureBranch(ctx, "b", main0); err != nil {
+		t.Fatal(err)
+	}
+	wt := filepath.Join(t.TempDir(), "wt")
+	if err := r.AddWorktree(ctx, wt, "b"); err != nil {
+		t.Fatal(err)
+	}
+	write(t, wt, "a.txt", "one\nTWO from item\nthree\n")
+	if _, _, err := r.CommitAll(ctx, wt, "item edit"); err != nil {
+		t.Fatal(err)
+	}
+	write(t, f.c1, "a.txt", "one\nTWO from main\nthree\n")
+	g(t, f.c1, "commit", "-q", "-am", "main edit")
+	onto := g(t, f.c1, "rev-parse", "HEAD")
+	sides := ports.RebaseSides{}
+
+	if left, err := r.StartRebase(ctx, wt, onto, sides); err != nil || !slices.Equal(left, []string{"a.txt"}) {
+		t.Fatalf("start = %v %v, want stopped at a.txt", left, err)
+	}
+	write(t, wt, "a.txt", "one\nTWO from main and from item\nthree\n")
+	write(t, wt, "test.txt", "test fixed for main\n")
+	if left, err := r.ContinueRebase(ctx, wt, sides); err != nil || len(left) != 0 {
+		t.Fatalf("continue = %v %v", left, err)
+	}
+	if r.Unfinished(ctx, wt) {
+		t.Fatal("the rebase did not finish")
+	}
+	for file, want := range map[string]string{"a.txt": "one\nTWO from main and from item\nthree\n", "test.txt": "test fixed for main\n"} {
+		if got := g(t, wt, "show", "HEAD:"+file); got+"\n" != want {
+			t.Fatalf("%s at HEAD = %q, want %q", file, got, want)
+		}
+	}
+}
