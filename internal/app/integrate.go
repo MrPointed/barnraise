@@ -242,7 +242,7 @@ func (s *Service) tryIntegrate(ctx context.Context, p *Project, items []*domain.
 	type origin struct{ dir, branch, head string }
 	var origins []origin
 	var reapplied []string // files whose conflicts git resolved from a recorded resolution
-	onPR := false // the combined commit is on the pull request: it is the item's state now
+	onPR := false          // the combined commit is on the pull request: it is the item's state now
 	defer func() {
 		if ok || onPR {
 			return
