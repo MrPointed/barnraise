@@ -19,14 +19,21 @@ func (s *Service) rebaseItem(ctx context.Context, p *Project, it *domain.Item, d
 	// rebase ("local changes would be overwritten") and the item went back to
 	// its agent for rework it could not do. They go back to the branch's
 	// copy; after the rebase, keepMainFiles gives them main's.
-	if err := g.RestorePaths(ctx, dir, "HEAD", ".barnraise"); err != nil {
-		s.d.Log.Debug("put .barnraise/ back before the rebase", "item", it.ID, "err", err)
-	}
+	s.resetBarnraiseFiles(ctx, p, it.ID, dir, nil)
 	rr, ok := g.(ports.ReusingRebaser)
 	if !ok {
 		return nil, g.Rebase(ctx, dir, onto)
 	}
 	out, err := rr.RebaseReusing(ctx, dir, onto)
+	if files := onlyBarnraiseFilesInTheWay(err); len(files) > 0 {
+		// Something of Barnraise's wrote its own files between the reset and
+		// the rebase: they are never the item's work, so they go back to the
+		// branch's copy and the rebase runs once more, instead of a rework
+		// round the agent cannot do (one-more-bastion I-139, twice in three
+		// minutes, on .barnraise/map.md and .barnraise/memory/notes.jsonl).
+		s.resetBarnraiseFiles(ctx, p, it.ID, dir, files)
+		out, err = rr.RebaseReusing(ctx, dir, onto)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -61,4 +68,47 @@ func reappliedHint(files []string) string {
 	}
 	return "; the conflicts in " + strings.Join(files, ", ") +
 		" were resolved by Barnraise (a resolution recorded earlier with git rerere, or both sides' additions kept, main's first): if that resolution is wrong, rebase on main, run `git rerere forget <file>` when it was recorded, resolve again and continue"
+}
+
+// resetBarnraiseFiles puts Barnraise's own files in dir back to the branch's
+// commit (files, or all of .barnraise/) and removes the untracked ones there.
+func (s *Service) resetBarnraiseFiles(ctx context.Context, p *Project, itemID, dir string, files []string) {
+	g := p.Ports().Git
+	paths := files
+	if len(paths) == 0 {
+		paths = []string{".barnraise"}
+	}
+	if err := g.RestorePaths(ctx, dir, "HEAD", paths...); err != nil {
+		s.d.Log.Warn("put .barnraise/ back before the rebase", "item", itemID, "err", err)
+	}
+	if c, ok := g.(interface {
+		CleanUntracked(ctx context.Context, dir string, paths ...string) error
+	}); ok {
+		_ = c.CleanUntracked(ctx, dir, ".barnraise")
+	}
+}
+
+// onlyBarnraiseFilesInTheWay returns the files git listed when it refused a
+// rebase over local changes ("...would be overwritten by checkout: <files>
+// Please commit..."), when every one is under .barnraise/; nil otherwise.
+func onlyBarnraiseFilesInTheWay(err error) []string {
+	if err == nil {
+		return nil
+	}
+	msg := err.Error()
+	_, rest, ok := strings.Cut(msg, "would be overwritten by checkout:")
+	if !ok {
+		return nil
+	}
+	if before, _, found := strings.Cut(rest, "Please commit"); found {
+		rest = before
+	}
+	var files []string
+	for _, f := range strings.Fields(rest) {
+		if !strings.HasPrefix(f, ".barnraise/") {
+			return nil // a file of the item's own is in the way: not ours to reset
+		}
+		files = append(files, f)
+	}
+	return files
 }

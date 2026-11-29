@@ -184,3 +184,26 @@ func TestFileBudgetRefusesAGiantFile(t *testing.T) {
 		t.Fatalf("the check step let it through: %+v", got.Rework)
 	}
 }
+
+// verify says whether the branch lands on main, so no agent rebases or merges
+// main itself to find out (a note taught agents a workaround for that).
+func TestVerifySaysWhetherTheBranchLandsOnMain(t *testing.T) {
+	e := newEnv(t, withGit(), withCfg(partsCfg), withFiles(map[string]string{"a.txt": "one\ntwo\nthree\n"}))
+	it := e.ready("simple", "lands", "web")
+	e.start(it.ID)
+	e.workspace(it.ID, map[string]string{"a.txt": "one\nTWO from item\nthree\n"})
+	a := agent("implementer", it.ID, "implement")
+	v, err := e.svc.Verify(e.ctx, "demo", a, it.ID)
+	if err != nil || !strings.Contains(v.Text, "lands on main as it is") {
+		t.Fatalf("verify = %q %v", v.Text, err)
+	}
+	e.repo.PushToMain(t, "main edit", map[string]string{"a.txt": "one\nTWO from main\nthree\n"})
+	if err := e.repo.Git.Fetch(e.ctx); err != nil {
+		t.Fatal(err)
+	}
+	testkit.WriteFile(t, e.svc.WorktreeDir("demo", it.ID), "b.txt", "touch\n")
+	v, err = e.svc.Verify(e.ctx, "demo", a, it.ID)
+	if err != nil || !strings.Contains(v.Text, "conflicts with main in a.txt") || !strings.Contains(v.Text, "Do not rebase or merge main yourself") {
+		t.Fatalf("verify = %q %v", v.Text, err)
+	}
+}

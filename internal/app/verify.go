@@ -182,6 +182,7 @@ func (s *Service) verify(ctx context.Context, project string, a Actor, itemID st
 	if ran == 0 && !round.pending {
 		b.WriteString(" (Nothing ran: the change needs no check, or every pass was reused.)")
 	}
+	b.WriteString("\n" + s.mergeWithMain(ctx, p, in.main, in.head))
 	out.Text = b.String()
 	return out, nil
 }
@@ -280,4 +281,24 @@ func nextCheckStep(p *Project, it *domain.Item) (domain.StepDef, bool) {
 		}
 	}
 	return domain.StepDef{}, false
+}
+
+// mergeWithMain says in one line whether the branch lands on main as it is:
+// agents rebased or merged main themselves to find out (it breaks halfway in
+// their sandbox) and kept a note on how to work around it. Barnraise rebases
+// the branch itself in the merge queue, settling what needs no judgement.
+func (s *Service) mergeWithMain(ctx context.Context, p *Project, main, head string) string {
+	col, ok := p.Ports().Git.(ports.Collider)
+	if !ok || main == "" || head == "" {
+		return ""
+	}
+	left, err := col.Collisions(ctx, main, head)
+	switch {
+	case err != nil:
+		return ""
+	case len(left) == 0:
+		return "Main: this branch lands on main as it is (Barnraise rebases it in the merge queue). Do not rebase or merge main yourself."
+	default:
+		return "Main: conflicts with main in " + strings.Join(left, ", ") + ". Do not rebase or merge main yourself: deliver, and if the merge queue cannot settle them it sends the item back with the branch already rebased and only those conflicts left to resolve."
+	}
 }

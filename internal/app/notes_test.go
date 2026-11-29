@@ -217,6 +217,23 @@ func TestNotesLandWithTheWorkAndReachTheNextAgent(t *testing.T) {
 	if prompt := e.svc.notesPrompt(e.ctx, e.p, e.item(later.ID), "", ""); !strings.Contains(prompt, newID) {
 		t.Fatalf("a restored note is given again:\n%s", prompt)
 	}
+	// The owner retires it on their word (a workaround agents rate well):
+	// it stops being given at once, with the reason recorded.
+	if err := e.svc.RetireNote(e.ctx, "demo", owner(), newID, "a workaround Barnraise no longer needs"); err != nil {
+		t.Fatal(err)
+	}
+	if st := e.p.Snapshot().NoteStats[newID]; !st.Retired || st.RetiredWhy != "a workaround Barnraise no longer needs" {
+		t.Fatalf("stat after the owner retired it %+v", st)
+	}
+	if prompt := e.svc.notesPrompt(e.ctx, e.p, e.item(later.ID), "", ""); strings.Contains(prompt, newID) {
+		t.Fatalf("a note the owner retired is still given:\n%s", prompt)
+	}
+	if err := e.svc.RetireNote(e.ctx, "demo", agent("implementer", later.ID, "implement"), newID, ""); err == nil {
+		t.Fatal("an agent retired a note")
+	}
+	if err := e.svc.RestoreNote(e.ctx, "demo", owner(), newID); err != nil {
+		t.Fatal(err)
+	}
 	// The next integration writes the restored note active again in the
 	// file, for the clusters that do not share this state.
 	wt := e.workspace(next.ID, nil)

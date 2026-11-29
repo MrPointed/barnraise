@@ -772,3 +772,9 @@ func (r *Repo) RemoteBranches(ctx context.Context, prefix string) (map[string]st
 	}
 	return out, nil
 }
+
+// CleanUntracked removes the untracked files under paths in dir.
+func (r *Repo) CleanUntracked(ctx context.Context, dir string, paths ...string) error {
+	_, err := r.git(ctx, dir, append([]string{"clean", "-fdq", "--"}, paths...)...)
+	return err
+}

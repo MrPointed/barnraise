@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -170,5 +171,22 @@ func TestVerifyDuringAStoppedRebaseKeepsTheResolution(t *testing.T) {
 	}
 	if got := testkit.RunGit(t, dir, "show", "HEAD:b.txt"); got != "b fixed while resolving" {
 		t.Fatalf("b.txt at HEAD = %q", got)
+	}
+}
+
+// git refused the merge queue's rebase over Barnraise's own files (I-139,
+// twice): those are reset and the rebase runs again; a file of the item's
+// own in the way is never reset.
+func TestOnlyBarnraiseFilesInTheWay(t *testing.T) {
+	ours := errors.New("git rebase --quiet --no-autostash 48754fd2: error: Your local changes to the following files would be overwritten by checkout:\n\t.barnraise/map.md\n\t.barnraise/memory/notes.jsonl\nPlease commit your changes or stash them before you switch branches.\nAborting\nerror: could not detach HEAD (exit 1)")
+	if got := onlyBarnraiseFilesInTheWay(ours); !slices.Equal(got, []string{".barnraise/map.md", ".barnraise/memory/notes.jsonl"}) {
+		t.Fatalf("got %v", got)
+	}
+	mixed := errors.New("error: Your local changes to the following files would be overwritten by checkout:\n\t.barnraise/map.md\n\tbastion.gd\nPlease commit your changes")
+	if got := onlyBarnraiseFilesInTheWay(mixed); got != nil {
+		t.Fatalf("the item's own file was taken for ours: %v", got)
+	}
+	if onlyBarnraiseFilesInTheWay(errors.New("CONFLICT (content)")) != nil || onlyBarnraiseFilesInTheWay(nil) != nil {
+		t.Fatal("an unrelated error was read as files in the way")
 	}
 }

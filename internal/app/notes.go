@@ -618,6 +618,29 @@ func (s *Service) RestoreNote(ctx context.Context, project string, a Actor, note
 	return err
 }
 
+// RetireNote takes a note out of what agents are given, on the owner's
+// word: a note that teaches a workaround keeps good ratings from the very
+// agents it misleads, so their ratings alone never retire it.
+func (s *Service) RetireNote(ctx context.Context, project string, a Actor, noteID, why string) error {
+	p, err := s.Project(project)
+	if err != nil {
+		return err
+	}
+	if err := a.Require(ScopeApprove, p.Name); err != nil {
+		return err
+	}
+	id := domain.NormalizeNoteID(noteID)
+	if !strings.HasPrefix(id, "M-") {
+		return fmt.Errorf("%w: %q is not a note id (M-…)", ErrInvalid, noteID)
+	}
+	why = strings.TrimSpace(why)
+	if why == "" {
+		why = "retired by the owner"
+	}
+	_, err = s.emit(ctx, p, domain.EvKnowledgeRetired, id, actorName(a), domain.Payload{Knowledge: &domain.KnowledgeEvent{NoteID: id, Why: why}, Note: why})
+	return err
+}
+
 // recallLimit bounds the notes one recall gives.
 const recallLimit = 4
 

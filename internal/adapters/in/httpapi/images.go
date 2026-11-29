@@ -19,6 +19,7 @@ func (s *Server) routeImages() {
 	s.mux.Handle("GET /v1/other-work", s.auth(s.guardHTTP("OtherWork", http.HandlerFunc(s.handleOtherWork))))
 	s.mux.Handle("GET /v1/knowledge", s.auth(s.guardHTTP("Knowledge", http.HandlerFunc(s.handleKnowledge))))
 	s.mux.Handle("POST /v1/knowledge/{id}/restore", s.auth(s.guardHTTP("RestoreNote", http.HandlerFunc(s.handleRestoreNote))))
+	s.mux.Handle("POST /v1/knowledge/{id}/retire", s.auth(s.guardHTTP("RetireNote", http.HandlerFunc(s.handleRetireNote))))
 	s.mux.Handle("POST /v1/items/verify", s.auth(http.HandlerFunc(s.handleVerifyItem)))
 	s.mux.Handle("POST /v1/other-work/{id}/adopt", s.auth(s.guardHTTP("AdoptWork", http.HandlerFunc(s.handleAdopt))))
 }
@@ -60,6 +61,15 @@ func (s *Server) handleVerifyItem(w http.ResponseWriter, r *http.Request) {
 // handleRestoreNote brings a retired note back.
 func (s *Server) handleRestoreNote(w http.ResponseWriter, r *http.Request) {
 	if err := s.svc.RestoreNote(r.Context(), r.URL.Query().Get("project"), actorFrom(r.Context()), r.PathValue("id")); err != nil {
+		writeAppErr(w, err)
+		return
+	}
+	writeJSON(w, map[string]bool{"ok": true})
+}
+
+// handleRetireNote takes a note out of what agents are given.
+func (s *Server) handleRetireNote(w http.ResponseWriter, r *http.Request) {
+	if err := s.svc.RetireNote(r.Context(), r.URL.Query().Get("project"), actorFrom(r.Context()), r.PathValue("id"), r.URL.Query().Get("why")); err != nil {
 		writeAppErr(w, err)
 		return
 	}

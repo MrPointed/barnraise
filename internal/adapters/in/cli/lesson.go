@@ -105,5 +105,39 @@ func (e *env) lessonCall(ctx context.Context, method, path string, q url.Values,
 		}
 		return fmt.Errorf("daemon answered %s", res.Status)
 	}
+	if out == nil {
+		return nil
+	}
 	return json.Unmarshal(body, out)
+}
+
+// noteCmd retires a note of the project's memory on the owner's word.
+func (e *env) noteCmd() *cobra.Command {
+	c := &cobra.Command{Use: "note", Aliases: []string{"notes"}, Short: "The project's memory notes: retire or restore one"}
+	var why string
+	retire := &cobra.Command{Use: "retire <M-id>", Short: "Stop giving a note to agents (a workaround, a wrong or outdated note)", Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx, cancel := e.ctx()
+			defer cancel()
+			q := url.Values{}
+			q.Set("why", why)
+			if err := e.lessonCall(ctx, http.MethodPost, "/v1/knowledge/"+url.PathEscape(args[0])+"/retire", q, nil); err != nil {
+				return err
+			}
+			fmt.Fprintf(e.out, "Retired %s: agents are no longer given it.\n", args[0])
+			return nil
+		}}
+	retire.Flags().StringVar(&why, "why", "", "why it goes (recorded with it)")
+	restore := &cobra.Command{Use: "restore <M-id>", Short: "Give a retired note to agents again", Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx, cancel := e.ctx()
+			defer cancel()
+			if err := e.lessonCall(ctx, http.MethodPost, "/v1/knowledge/"+url.PathEscape(args[0])+"/restore", url.Values{}, nil); err != nil {
+				return err
+			}
+			fmt.Fprintf(e.out, "Restored %s.\n", args[0])
+			return nil
+		}}
+	c.AddCommand(retire, restore)
+	return c
 }
