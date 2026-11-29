@@ -1,5 +1,67 @@
 # Changelog
 
+## v0.8.0 — 2026-11-29
+
+### Novidades
+- feat(checks): file_budget.since spares the items created before the budget, whose plans were made without it (7b3d73c)
+- feat(checks): a file budget keeps a project's files small: a delivery fails when a file passes the line limit or a file already over it grows past the few lines that wire a new file in (c77785b)
+- feat(checks): agents verify through Barnraise and the delivery reuses the pass, sessions compact at 150k instead of growing to 350k, and a command lasts what the checks really take here plus 20% (e737e9d)
+- feat(memory): agents recall the project's notes when they need them, mid-step (4e009ca)
+- feat(memory): a note learns where it helps instead of retiring at the first doubts (a2dbb04)
+- feat(daemon): restart on a newer binary installed over this one once nothing is in flight, and count checks as work in flight (53761b4)
+- feat(checks): a check may write folders besides the item's worktree (checks.<name>.writable) (eb50c87)
+- feat(daemon): SIGUSR1 writes every goroutine's stack to a file and the daemon goes on (12b6c41)
+- feat(memory): notes are kept as JSON lines for agents, and a step cannot end before it rates the notes it got (e6cbf02)
+- feat(panel): an item's Knowledge tab shows the memory its steps consulted, and empty states line up (fea428d)
+- feat(panel): pick the project on the Knowledge page when the scope is every project (5f78f2a)
+- feat(memory): agents rate the notes they get, notes rise or retire by their use, and the panel shows the knowledge graph live (a5c05bd)
+- feat(memory): rank notes over the code graph with BM25, and index GDScript (85c00d1)
+- feat(memory): agents record notes that land in the repository with their work, and the next agents get the few that concern their files (cd59294)
+- feat(standby): a project can be in standby on one machine only (cd091b7)
+- feat(cluster): adopt another cluster's stalled item, and the cluster that held it stops and closes its own (0786172)
+
+### Correções
+- fix(git,outfilter): lines one side added next to a line the other changed are merged, and a failing check script shows its failures instead of its last ok lines (b42393a)
+- fix(items): code moved verbatim counts once against items.max_change, so splitting a big file is not refused as twice its size (8a2689e)
+- fix(trust): a newer barnraise installed over the running one gives no item away while the daemon waits to restart on it (736ed89)
+- fix(git): merge setup removes the empty read-only config.lock a stopped session's sandbox leaves in the repository, instead of failing to set the structural merge driver (ed04c8d)
+- fix(git): a list element one side wrapped onto a new line is still merged with the other side's element (442e2eb)
+- fix(git): conflicts that need no judgement are resolved block by block, both in the merge queue and before an agent sees them, and two items adding an element to the same list keep both (87a848a)
+- fix(checks): verify during a stopped rebase finishes it when the conflicts are resolved and otherwise says what is left, instead of undoing the agent's resolution and reporting a pass (bcc7577)
+- fix(daemon): a binary installed by replacing the file (mv, install) is seen and the daemon restarts on it, instead of reading its own path as '(deleted)' and refusing sessions forever (cdfe478)
+- fix(git): a stopped rebase keeps the agent's edits to files that were not in conflict, instead of git refusing --continue and Barnraise undoing the whole resolution (d6afca4)
+- fix(outfilter): a make failure that shows only make's own Error line keeps the end of the output, so an agent sees which stage of the project's script failed (9a5d0d3)
+- fix(checks): a red check on main waits for the work its repair item was closed as a duplicate of, instead of opening the same repair again (08be87c)
+- fix(checks): the delivery's check step waits for the item's running verify and reuses its passes, instead of a second run of the same checks on the same commit (1fd37e4)
+- fix(queue): a rebase is no longer refused by Barnraise's own .barnraise/ files, and a conflict that only adds lines on both sides keeps both instead of sending the item back to its agent (c1d286f)
+- fix(cluster): a daemon that just started reports what it keeps every ten seconds for two minutes, so peers that missed its first report learn of it at once (d185571)
+- fix(checks): verify is an MCP tool, since the agent's shell sandbox cannot reach the daemon's socket, and an MCP call waits as long as the checks (b01cc8f)
+- fix(checks): a step waiting for the repair of main no longer reruns its check every two minutes, a merged repair hands its items over, and a pass on the same commit is reused (cfb519b)
+- fix(tracker): an issue split into parts is read once per title edit, instead of sending every dependent item to triage on each tracker read (ae235e7)
+- fix(worktree): pnpm's store stays out of the worktrees, so a delivery no longer scans 77 000 package files and times out; a secret note names ten findings and counts the rest (8063a0b)
+- fix(build): barnraise builds for windows again, CI vets it, and domain and app are back above the coverage floor (27af491)
+- fix(daemon): a binary read while it was being installed is read again, and a local update drains for ten minutes at most (ef724e1)
+- fix(conversation): no more settings error in the chat, accounts show their latest usage, and the advisor creates the items the owner asks for (5feb151)
+- fix(memory): notes retire on agents' ratings only, a session rates only the notes its own prompt got, and a retired note can come back (5e6bb03)
+- fix(checks): a check that fails on the branch runs once on main, and two failures alike end the retries (aa40e48)
+- fix(daemon): take the toolchains from the owner's login shell, and count a machine that can boot an emulator (6d7d60e)
+- fix(questions): a question the autopilot left to the owner is not decided by default (1e6d86a)
+- fix(knowledge): read the code graph's file links once per reindex, not per file while a session starts (d7f37f7)
+- fix(scheduler): items that ask for screenshots go to a machine with a virtual display (ab4be23)
+- fix(integrate): files an item cannot write keep main's content when it lands (210053c)
+- fix(accounts): a limit check that goes through clears the windows it found full (b2134b5)
+- fix(accounts): ask the provider again about a limited account, so an early reset or a bigger plan frees it (f6959ed)
+- fix(merge): a project's merge rule for one file wins over the structural pattern (e8b3c1b)
+- fix(review): a conflict of the reviewed branch with main is no proposal (4d45caf)
+- fix(github): a label that exists under another spelling takes the repository's (c77fad7)
+- fix(cluster): the cluster's duty lease sits beside the shared one, not under it (e0d7e91)
+
+### Outros
+- style(app): gofmt the report intervals (2415536)
+- perf(checks): a bug's reproduction runs only its tests when the check has a focus command (5750590)
+- perf(runtime): renew leases a few at a time, and read other people's work off the pass (96a0df9)
+
+
 ## v0.7.7 — 2026-11-28
 
 ### Novidades
