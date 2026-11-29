@@ -306,6 +306,7 @@ type rawConfig struct {
 			Lines  int      `yaml:"lines"`
 			Grow   *int     `yaml:"grow"`
 			Exempt []string `yaml:"exempt"`
+			Since  string   `yaml:"since"`
 		} `yaml:"file_budget"`
 		Egress struct {
 			Inspect   []string `yaml:"inspect"`
@@ -659,6 +660,13 @@ func (r *rawConfig) compile(root, tmpl string) (*domain.ProjectConfig, error) {
 			grow = *fb.Grow
 		}
 		c.FileBudget = domain.FileBudget{Lines: fb.Lines, Grow: grow, Exempt: fb.Exempt}
+		if fb.Since != "" {
+			since, err := parseSince(fb.Since)
+			if err != nil {
+				return nil, fmt.Errorf("policy.file_budget.since: %w", err)
+			}
+			c.FileBudget.Since = since
+		}
 	}
 	if c.Egress, err = egressDef(r.Policy.AllowHosts, r.Policy.Egress.Inspect, r.Policy.Egress.RepoScope); err != nil {
 		return nil, err
@@ -1248,4 +1256,12 @@ func worktreePath(d string) (string, error) {
 		return "", fmt.Errorf("%q belongs to git or to Barnraise", d)
 	}
 	return clean, nil
+}
+
+// parseSince reads a date (2026-11-29, local midnight) or a moment (RFC 3339).
+func parseSince(v string) (time.Time, error) {
+	if t, err := time.Parse(time.RFC3339, v); err == nil {
+		return t, nil
+	}
+	return time.ParseInLocation("2006-01-02", v, time.Local)
 }

@@ -3,6 +3,7 @@ package domain
 import (
 	"fmt"
 	"strings"
+	"time"
 )
 
 // FileBudget keeps a project's files small enough for an agent to read
@@ -14,6 +15,14 @@ type FileBudget struct {
 	Lines  int      `json:"lines,omitempty"`
 	Grow   int      `json:"grow,omitempty"`
 	Exempt []string `json:"exempt,omitempty"`
+	// Since spares the items created before the budget was set: their
+	// plans were made without it, and sending them back costs a session.
+	Since time.Time `json:"since,omitzero"`
+}
+
+// Applies reports whether the budget binds an item created at created.
+func (b FileBudget) Applies(created time.Time) bool {
+	return b.Lines > 0 && (b.Since.IsZero() || !created.Before(b.Since))
 }
 
 // budgetExempt are files that are data, not code an agent reads whole.

@@ -3,6 +3,7 @@ package domain
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestFileBudgetBreaks(t *testing.T) {
@@ -31,5 +32,17 @@ func TestFileBudgetBreaks(t *testing.T) {
 	}
 	if (FileBudget{Lines: 10, Exempt: []string{"docs/**"}}).Breaks("docs/a.md", 0, 50) != "" {
 		t.Fatal("an exempt path broke")
+	}
+}
+
+// Items created before the budget was set keep the plan they were given.
+func TestFileBudgetSince(t *testing.T) {
+	since := time.Date(2026, 11, 29, 11, 0, 0, 0, time.UTC)
+	b := FileBudget{Lines: 600, Since: since}
+	if b.Applies(since.Add(-time.Minute)) || !b.Applies(since) || !b.Applies(since.Add(time.Hour)) {
+		t.Fatal("since is not where the budget starts")
+	}
+	if !(FileBudget{Lines: 600}).Applies(time.Time{}) || (FileBudget{Since: since}).Applies(since) {
+		t.Fatal("without since every item, without lines none")
 	}
 }

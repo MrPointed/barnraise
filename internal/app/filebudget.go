@@ -3,6 +3,8 @@ package app
 import (
 	"bytes"
 	"context"
+
+	"github.com/leandrodaf/barnraise/internal/domain"
 )
 
 // budgetBreaks lists, one sentence each, the files of the branch that break
@@ -10,10 +12,10 @@ import (
 // over it that grew by more than the few lines that wire a new file in.
 // Big files cost every agent that reads them and are where two items meet
 // in a rebase conflict; the budget keeps new code in files of its own.
-func (s *Service) budgetBreaks(ctx context.Context, p *Project, main, head string, files []string) []string {
+func (s *Service) budgetBreaks(ctx context.Context, p *Project, it *domain.Item, main, head string, files []string) []string {
 	b := p.Cfg().FileBudget
 	g := p.Ports().Git
-	if b.Lines <= 0 || g == nil || main == "" || head == "" {
+	if !b.Applies(it.CreatedAt) || g == nil || main == "" || head == "" {
 		return nil
 	}
 	var out []string

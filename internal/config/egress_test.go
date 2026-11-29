@@ -49,6 +49,13 @@ func TestPolicyFileBudget(t *testing.T) {
 	if c, _ := Compile(t.TempDir(), []byte("policy:\n  file_budget: { lines: 400, grow: 0 }\n")); c.FileBudget.Grow != 0 {
 		t.Fatalf("grow 0 was not kept: %+v", c.FileBudget)
 	}
+	c, err = Compile(t.TempDir(), []byte("policy:\n  file_budget: { lines: 600, since: \"2026-11-29T11:00:00-03:00\" }\n"))
+	if err != nil || c.FileBudget.Since.IsZero() {
+		t.Fatalf("since: %+v %v", c.FileBudget, err)
+	}
+	if _, err := Compile(t.TempDir(), []byte("policy:\n  file_budget: { lines: 600, since: yesterday }\n")); err == nil {
+		t.Fatal("a since that is no date was accepted")
+	}
 	if c, _ := Compile(t.TempDir(), []byte("language: en\n")); c.FileBudget.Lines != 0 {
 		t.Fatal("on without being asked")
 	}
