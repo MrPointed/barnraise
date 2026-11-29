@@ -162,3 +162,25 @@ func TestCheckStepWaitsForTheRunningVerify(t *testing.T) {
 	<-waited
 	e.svc.waitVerify(e.ctx, "demo", "I-999") // none running: returns at once
 }
+
+// A project with a file budget: verify and the delivery's check step
+// refuse a file past the limit, in one sentence, before any check runs.
+func TestFileBudgetRefusesAGiantFile(t *testing.T) {
+	e := newEnv(t, withGit(), withCfg(partsCfg), withCfg(func(c *domain.ProjectConfig) {
+		c.FileBudget = domain.FileBudget{Lines: 5, Grow: 1}
+	}))
+	it := e.ready("simple", "Grows a file", "web")
+	e.start(it.ID)
+	e.workspace(it.ID, map[string]string{"backend/types.go": "package backend\n\n// 1\n// 2\n// 3\n// 4\n// 5\n"})
+	a := agent("implementer", it.ID, "implement")
+	v, err := e.svc.Verify(e.ctx, "demo", a, it.ID)
+	if err != nil || v.Passed || !strings.Contains(v.Text, "backend/types.go has 7 lines, over the 5-line budget") || ranChecks(e) != "" {
+		t.Fatalf("verify %+v %v ran %q", v, err, ranChecks(e))
+	}
+	e.mustDeliver(it.ID, domain.Delivery{})
+	e.drive(it.ID)
+	got := e.item(it.ID)
+	if len(got.Rework) == 0 || !strings.Contains(got.Rework[len(got.Rework)-1].Reason, "file budget") {
+		t.Fatalf("the check step let it through: %+v", got.Rework)
+	}
+}

@@ -623,6 +623,11 @@ func (s *Service) runCheckStep(ctx context.Context, p *Project, it *domain.Item,
 			Reason: "existing tests, references or check scripts were changed (they are locked; add new tests instead): " + strings.Join(locked, ", ")})
 		return err
 	}
+	if over := s.budgetBreaks(ctx, p, main, head, lockFiles); len(over) > 0 {
+		_, _, err := s.finishStep(ctx, p, stepOutcome{Item: it.ID, Step: st.Name, Outcome: domain.OutcomeFail, Actor: "checks",
+			Reason: "file budget: " + strings.Join(over, "; ")})
+		return err
+	}
 	if st.Require == "failing_test_now_passes" {
 		if ok, reason := s.reproductionHolds(ctx, p, it, names); !ok {
 			_, _, err := s.finishStep(ctx, p, stepOutcome{Item: it.ID, Step: st.Name, Outcome: domain.OutcomeFail, Reason: reason, Actor: "checks"})

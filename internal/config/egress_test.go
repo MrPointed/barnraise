@@ -35,3 +35,21 @@ func TestPolicyEgress(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// file_budget turns on the line budget; grow defaults to the few lines
+// that wire a new file in.
+func TestPolicyFileBudget(t *testing.T) {
+	c, err := Compile(t.TempDir(), []byte("policy:\n  file_budget: { lines: 600, exempt: [\"docs/**\"] }\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b := c.FileBudget; b.Lines != 600 || b.Grow != 15 || len(b.Exempt) != 1 {
+		t.Fatalf("budget %+v", b)
+	}
+	if c, _ := Compile(t.TempDir(), []byte("policy:\n  file_budget: { lines: 400, grow: 0 }\n")); c.FileBudget.Grow != 0 {
+		t.Fatalf("grow 0 was not kept: %+v", c.FileBudget)
+	}
+	if c, _ := Compile(t.TempDir(), []byte("language: en\n")); c.FileBudget.Lines != 0 {
+		t.Fatal("on without being asked")
+	}
+}

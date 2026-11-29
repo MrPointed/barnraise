@@ -146,6 +146,10 @@ func (s *Service) verify(ctx context.Context, project string, a Actor, itemID st
 		out.Text = "Not verified: your change edits locked files (existing tests, references or check scripts), and the delivery fails for that alone. Put them back and add new tests instead: " + strings.Join(locked, ", ")
 		return out, nil
 	}
+	if over := s.budgetBreaks(ctx, p, in.main, in.head, in.lockFiles); len(over) > 0 {
+		out.Text = "Not verified: the delivery fails the file budget: " + strings.Join(over, "; ")
+		return out, nil
+	}
 	started := s.d.Clock.Now()
 	round, err := s.runChecksFor(ctx, p, it, dir, s.checkNames(p, st), in, st.Scope == "all")
 	if err != nil {

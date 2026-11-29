@@ -300,7 +300,14 @@ type rawConfig struct {
 		// VirtualDisplay lets sessions start a virtual X server (Xvfb) for
 		// screenshots: the sandbox then lets them write in /tmp.
 		VirtualDisplay bool `yaml:"virtual_display"`
-		Egress         struct {
+		// FileBudget keeps files small: a delivery fails when a file passes
+		// lines, or a file already over it grows by more than grow.
+		FileBudget struct {
+			Lines  int      `yaml:"lines"`
+			Grow   *int     `yaml:"grow"`
+			Exempt []string `yaml:"exempt"`
+		} `yaml:"file_budget"`
+		Egress struct {
 			Inspect   []string `yaml:"inspect"`
 			RepoScope *bool    `yaml:"repo_scope"`
 		} `yaml:"egress"`
@@ -646,6 +653,13 @@ func (r *rawConfig) compile(root, tmpl string) (*domain.ProjectConfig, error) {
 		DenyCommands: r.Policy.DenyCommands, AllowHosts: r.Policy.AllowHosts, MainBranch: c.MainBranch,
 	})
 	c.Policy.VirtualDisplay = r.Policy.VirtualDisplay
+	if fb := r.Policy.FileBudget; fb.Lines > 0 {
+		grow := 15
+		if fb.Grow != nil {
+			grow = *fb.Grow
+		}
+		c.FileBudget = domain.FileBudget{Lines: fb.Lines, Grow: grow, Exempt: fb.Exempt}
+	}
 	if c.Egress, err = egressDef(r.Policy.AllowHosts, r.Policy.Egress.Inspect, r.Policy.Egress.RepoScope); err != nil {
 		return nil, err
 	}

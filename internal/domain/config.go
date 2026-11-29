@@ -492,6 +492,7 @@ type ProjectConfig struct {
 	SelfApproves    string                  `json:"self_approves"`
 	Models          ModelRouter             `json:"models"`
 	Policy          Policy                  `json:"policy"`
+	FileBudget      FileBudget              `json:"file_budget,omitempty"`
 	Egress          EgressDef               `json:"egress"`
 	Merge           MergeDef                `json:"merge"`
 	Review          ReviewDef               `json:"review,omitzero"`
