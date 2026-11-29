@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/leandrodaf/barnraise/internal/ports"
@@ -135,5 +136,47 @@ func TestStoppedRebaseKeepsTheAgentsOtherEdits(t *testing.T) {
 		if got := g(t, wt, "show", "HEAD:"+file); got+"\n" != want {
 			t.Fatalf("%s at HEAD = %q, want %q", file, got, want)
 		}
+	}
+}
+
+// The rebase Barnraise stops for an agent resolves the blocks that need no
+// judgement first: the agent gets only the file whose conflict needs it, and
+// in it only that block, with the base between the two sides.
+func TestStoppedRebaseLeavesTheAgentOnlyRealConflicts(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	f := newFixture(t)
+	r := New(f.c1, "origin", "main")
+	write(t, f.c1, "kinds.gd", "enum Kind { IMP, HOUND }\n")
+	write(t, f.c1, "test.gd", "a\ncheck(count == 17)\nb\n")
+	g(t, f.c1, "add", "-A")
+	g(t, f.c1, "commit", "-q", "-m", "kinds")
+	main0 := g(t, f.c1, "rev-parse", "HEAD")
+	if err := r.EnsureBranch(ctx, "b", main0); err != nil {
+		t.Fatal(err)
+	}
+	wt := filepath.Join(t.TempDir(), "wt")
+	if err := r.AddWorktree(ctx, wt, "b"); err != nil {
+		t.Fatal(err)
+	}
+	write(t, wt, "kinds.gd", "enum Kind { IMP, HOUND, BARKSHIELD }\n")
+	write(t, wt, "test.gd", "a\ncheck(count == 14)\nb\n")
+	if _, _, err := r.CommitAll(ctx, wt, "barkshield"); err != nil {
+		t.Fatal(err)
+	}
+	write(t, f.c1, "kinds.gd", "enum Kind { IMP, HOUND, MATINTA }\n")
+	write(t, f.c1, "test.gd", "a\ncheck(count == 16)\nb\n")
+	g(t, f.c1, "commit", "-q", "-am", "matinta")
+	onto := g(t, f.c1, "rev-parse", "HEAD")
+
+	left, err := r.StartRebase(ctx, wt, onto, ports.RebaseSides{})
+	if err != nil || !slices.Equal(left, []string{"test.gd"}) {
+		t.Fatalf("start = %v %v, want only test.gd left", left, err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(wt, "kinds.gd")); string(got) != "enum Kind { IMP, HOUND, MATINTA, BARKSHIELD }\n" {
+		t.Fatalf("kinds.gd = %q", got)
+	}
+	if got, _ := os.ReadFile(filepath.Join(wt, "test.gd")); !strings.Contains(string(got), "||||||| ") {
+		t.Fatalf("test.gd has no base section for the agent:\n%s", got)
 	}
 }

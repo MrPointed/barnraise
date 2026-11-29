@@ -15,7 +15,7 @@ var _ ports.ConflictRebaser = (*Repo)(nil)
 // StartRebase rebases the branch in dir onto onto and stops at the first
 // conflict nobody but a person or an agent can resolve.
 func (r *Repo) StartRebase(ctx context.Context, dir, onto string, sides ports.RebaseSides) ([]string, error) {
-	_, err := r.git(ctx, dir, r.withIdentity(ctx, "rebase", "--quiet", "--no-autostash", onto)...)
+	_, err := r.git(ctx, dir, r.withIdentity(ctx, diff3("rebase", "--quiet", "--no-autostash", onto)...)...)
 	return r.driveRebase(ctx, dir, err, sides)
 }
 
@@ -70,11 +70,27 @@ func (r *Repo) driveRebase(ctx context.Context, dir string, err error, sides por
 // continueOnce runs rebase --continue, skipping a commit the resolution
 // left without a change of its own.
 func (r *Repo) continueOnce(ctx context.Context, dir string) error {
-	_, err := r.git(ctx, dir, r.withIdentity(ctx, "rebase", "--continue")...)
+	_, err := r.git(ctx, dir, r.withIdentity(ctx, diff3("rebase", "--continue")...)...)
 	if err != nil && r.rebaseInProgress(ctx, dir) && r.nothingStaged(ctx, dir) {
-		_, err = r.git(ctx, dir, r.withIdentity(ctx, "rebase", "--skip")...)
+		_, err = r.git(ctx, dir, r.withIdentity(ctx, diff3("rebase", "--skip")...)...)
 	}
 	return err
+}
+
+// diff3 has git write each conflict with the base between the two sides,
+// whatever the repository's style: resolveMechanical needs the base to
+// tell an insertion from a change, and the agent reads what both changed.
+func diff3(args ...string) []string {
+	return append([]string{"-c", "merge.conflictStyle=diff3"}, args...)
+}
+
+// writeKeepingMode rewrites path with text and its mode unchanged.
+func writeKeepingMode(path, text string) error {
+	mode := os.FileMode(0o644)
+	if st, err := os.Stat(path); err == nil {
+		mode = st.Mode().Perm()
+	}
+	return os.WriteFile(path, []byte(text), mode)
 }
 
 func (r *Repo) unmerged(ctx context.Context, dir string) []string {
@@ -104,7 +120,16 @@ func (r *Repo) stageResolved(ctx context.Context, dir string, files []string, si
 				continue
 			}
 		default:
-			if data, err := os.ReadFile(filepath.Join(r.dir(dir), f)); err == nil && !hasMarkers(data) {
+			path := filepath.Join(r.dir(dir), f)
+			data, err := os.ReadFile(path)
+			if err == nil && hasMarkers(data) {
+				// The blocks that need no judgement are resolved here, so
+				// the agent reads only the conflicts that do.
+				if text, resolved, _ := resolveMechanical(string(data)); resolved > 0 && writeKeepingMode(path, text) == nil {
+					data = []byte(text)
+				}
+			}
+			if err == nil && !hasMarkers(data) {
 				if _, err := r.git(ctx, dir, "add", "--", f); err == nil {
 					continue
 				}

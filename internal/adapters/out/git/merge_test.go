@@ -390,3 +390,41 @@ func TestUnionLeavesChangesToThePerson(t *testing.T) {
 		t.Fatalf("%q", got)
 	}
 }
+
+// Two items each add a new enemy to the same enum and the same dictionary
+// (one-more-bastion's Matinta and Barkshield): both elements are kept. A
+// block that changed the base on both sides stays for the agent, as it was.
+func TestResolveMechanicalKeepsBothListElements(t *testing.T) {
+	in := "x\n" +
+		"<<<<<<< HEAD\nenum Kind { IMP, HOUND, SAPPER, MATINTA }\n||||||| parent\nenum Kind { IMP, HOUND, SAPPER }\n=======\nenum Kind { IMP, HOUND, SAPPER, BARKSHIELD }\n>>>>>>> item\n" +
+		"<<<<<<< HEAD\nconst P := {Kind.IMP: 1, Kind.SAPPER: 4, Kind.MATINTA: 4}\n||||||| parent\nconst P := {Kind.IMP: 1, Kind.SAPPER: 4}\n=======\nconst P := {Kind.IMP: 1, Kind.SAPPER: 4, Kind.BARKSHIELD: 3}\n>>>>>>> item\n" +
+		"<<<<<<< HEAD\n\tcheck(count == 16)\n||||||| parent\n\tcheck(count == 17)\n=======\n\tcheck(count == 14)\n>>>>>>> item\n" +
+		"y\n"
+	got, resolved, left := resolveMechanical(in)
+	if resolved != 2 || left != 1 {
+		t.Fatalf("resolved %d left %d:\n%s", resolved, left, got)
+	}
+	for _, want := range []string{
+		"enum Kind { IMP, HOUND, SAPPER, MATINTA, BARKSHIELD }\n",
+		"const P := {Kind.IMP: 1, Kind.SAPPER: 4, Kind.MATINTA: 4, Kind.BARKSHIELD: 3}\n",
+		"<<<<<<< HEAD\n\tcheck(count == 16)\n||||||| parent\n\tcheck(count == 17)\n=======\n\tcheck(count == 14)\n>>>>>>> item\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in:\n%s", want, got)
+		}
+	}
+	for base, sides := range map[string][2]string{
+		"f(a)\n":    {"f(a, b)\n", "f(a, b)\n"},     // the same element twice: one change, not two
+		"x = 1\n":   {"x = 12\n", "x = 13\n"},       // not list elements
+		"[a, b]\n":  {"[a, b, c]\n", "[a, d, b]\n"}, // different places
+		"call(a)\n": {"call(a, b)\n", "call(c)\n"},  // one side changed the base
+	} {
+		if _, ok := unionListAppend(base, sides[0], sides[1]); ok {
+			t.Errorf("%q + %q / %q was merged", base, sides[0], sides[1])
+		}
+	}
+	// No base section (a two-way conflict): nothing is guessed.
+	if _, resolved, _ := resolveMechanical("<<<<<<< a\nA\n=======\nB\n>>>>>>> b\n"); resolved != 0 {
+		t.Fatal("a two-way block was resolved")
+	}
+}

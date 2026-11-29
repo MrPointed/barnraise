@@ -115,12 +115,20 @@ func (r *Repo) unionAdditions(ctx context.Context, dir, file string) bool {
 	return err == nil
 }
 
-// unionInsertions keeps both sides of every conflict block of a diff3
-// merge whose base part is empty; false when a block changed the base, or
-// when there is no conflict to resolve.
+// unionInsertions resolves every conflict block of a diff3 merge that is
+// mechanical (resolveBlock); false when a block is not, or when there is no
+// conflict to resolve.
 func unionInsertions(merged string) (string, bool) {
+	text, resolved, left := resolveMechanical(merged)
+	return text, resolved > 0 && left == 0
+}
+
+// resolveMechanical rewrites the conflict blocks of a diff3 (or zdiff3)
+// text that need no judgement and keeps every other block as it was, so an
+// agent only meets the conflicts that do. It returns the text and how many
+// blocks it resolved and left.
+func resolveMechanical(merged string) (text string, resolved, left int) {
 	var b strings.Builder
-	blocks := 0
 	lines := strings.SplitAfter(merged, "\n")
 	for i := 0; i < len(lines); i++ {
 		l := lines[i]
@@ -128,13 +136,16 @@ func unionInsertions(merged string) (string, bool) {
 			b.WriteString(l)
 			continue
 		}
+		raw := []string{l}
 		var ours, base, theirs []string
 		part := &ours
-		closed := false
+		closed, hasBase := false, false
 		for i++; i < len(lines); i++ {
-			switch t := lines[i]; {
+			t := lines[i]
+			raw = append(raw, t)
+			switch {
 			case strings.HasPrefix(t, "||||||| "):
-				part = &base
+				part, hasBase = &base, true
 			case t == "=======\n" || t == "=======":
 				part = &theirs
 			case strings.HasPrefix(t, ">>>>>>> "):
@@ -146,14 +157,79 @@ func unionInsertions(merged string) (string, bool) {
 				break
 			}
 		}
-		if !closed || len(base) > 0 {
-			return "", false
+		if !closed {
+			return merged, 0, 1
 		}
-		blocks++
-		b.WriteString(strings.Join(ours, ""))
-		b.WriteString(strings.Join(theirs, ""))
+		if out, ok := resolveBlock(ours, base, theirs, hasBase); ok {
+			resolved++
+			b.WriteString(strings.Join(out, ""))
+			continue
+		}
+		left++
+		b.WriteString(strings.Join(raw, ""))
 	}
-	return b.String(), blocks > 0
+	return b.String(), resolved, left
+}
+
+// resolveBlock resolves one conflict block when it is mechanical:
+//   - both sides inserted lines where the base had none: both are kept, the
+//     rebased-onto side first (two entries of a catalog, two functions);
+//   - both sides appended an element at the same place of the same list on
+//     one line (enum Kind { A, B, C } + D and + E, a dictionary, an array):
+//     both elements are kept, the rebased-onto side first.
+//
+// Without the base (a two-way conflict) nothing is known: false.
+func resolveBlock(ours, base, theirs []string, hasBase bool) ([]string, bool) {
+	if !hasBase {
+		return nil, false
+	}
+	if len(base) == 0 {
+		return append(append([]string{}, ours...), theirs...), true
+	}
+	if len(base) == 1 && len(ours) == 1 && len(theirs) == 1 {
+		if line, ok := unionListAppend(base[0], ours[0], theirs[0]); ok {
+			return []string{line}, true
+		}
+	}
+	return nil, false
+}
+
+// unionListAppend merges one line where each side only inserted text at the
+// same position of the base, and both insertions are list elements (they
+// begin or end with a comma). Anything else is a change to judge.
+func unionListAppend(base, ours, theirs string) (string, bool) {
+	po, io, ok1 := insertion(base, ours)
+	pt, it, ok2 := insertion(base, theirs)
+	if !ok1 || !ok2 || po != pt || io == it {
+		return "", false
+	}
+	listy := func(s string) bool {
+		t := strings.TrimSpace(s)
+		return strings.HasPrefix(t, ",") || strings.HasSuffix(t, ",")
+	}
+	if !listy(io) || !listy(it) {
+		return "", false
+	}
+	return base[:po] + io + it + base[po:], true
+}
+
+// insertion reports where side inserted text into base and what, when side
+// is base with exactly one run of text added and nothing removed. Both
+// sides are read the same way (the longest common prefix), so the same
+// place of two insertions compares equal.
+func insertion(base, side string) (pos int, text string, ok bool) {
+	if len(side) <= len(base) {
+		return 0, "", false
+	}
+	p := 0
+	for p < len(base) && base[p] == side[p] {
+		p++
+	}
+	n := len(side) - len(base)
+	if side[p+n:] != base[p:] {
+		return 0, "", false
+	}
+	return p, side[p : p+n], true
 }
 
 // abortRebase aborts the rebase in progress and returns the conflict error.
