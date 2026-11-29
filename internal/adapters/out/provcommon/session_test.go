@@ -20,7 +20,7 @@ func (errLineParser) Parse(line []byte) []ports.ProviderEvent {
 	return nil
 }
 func (errLineParser) Finish(int, string) []ports.ProviderEvent { return nil }
-func (errLineParser) Result() ports.SessionResult            { return ports.SessionResult{} }
+func (errLineParser) Result() ports.SessionResult              { return ports.SessionResult{} }
 
 // A CLI that streams JSON says why it failed in its output, with nothing on
 // stderr: the error names that reason instead of "exit code 1: " (the
