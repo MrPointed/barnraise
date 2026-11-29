@@ -476,7 +476,10 @@ func (s *Service) CloseItem(ctx context.Context, project string, a Actor, id, re
 	s.retireQuestions(ctx, p, a, id, "closed: "+reason)
 	// Nothing uses a closed item's worktrees again; the branch keeps what was
 	// committed. Their pre_remove hook, teardown and compose project go first.
-	s.dropItemWorkspaces(ctx, p, id)
+	// The cleanup outlives the request that closed the item (an agent's
+	// close_item call ends as soon as it is answered, and its context
+	// cancelled git worktree prune halfway).
+	s.dropItemWorkspaces(context.WithoutCancel(ctx), p, id)
 	if p.Ports().CodeHost != nil && it.PR != "" {
 		go func() {
 			msg := "Closed by Barnraise: " + reason

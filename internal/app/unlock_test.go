@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"testing"
 
 	"github.com/leandrodaf/barnraise/internal/domain"
@@ -45,5 +46,25 @@ func TestApprovedPlanUnlocksTheLockedFilesItNames(t *testing.T) {
 	got := e.item(it.ID).Unlocked
 	if len(got) != 1 || got[0] != "tests/curve_test.go" {
 		t.Fatalf("unlocked %v, want only the test the plan names", got)
+	}
+}
+
+// An agent's close_item call ends as soon as it is answered: the cleanup of
+// the closed item's checkout still runs to the end (one-more-bastion I-162's
+// git worktree prune was cancelled halfway).
+func TestClosingAnItemCleansUpPastTheRequest(t *testing.T) {
+	e := newEnv(t, withGit())
+	it := e.ready("simple", "obsolete draft", "x")
+	dir := e.svc.WorktreeDir("demo", "_refine-"+it.ID)
+	if err := e.repo.Git.AddDetachedWorktree(e.ctx, dir, "HEAD"); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(e.ctx)
+	cancel()
+	if _, err := e.svc.CloseItem(ctx, "demo", owner(), it.ID, "obsolete", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if pathExists(dir) {
+		t.Fatal("the refine checkout of a closed item stayed")
 	}
 }
