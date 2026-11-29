@@ -298,6 +298,11 @@ func runDaemon(ctx context.Context, opts cli.DaemonOptions) error {
 			go func() { errc <- srv.ServeTLS(ctx, tl, opts.TLSCert, opts.TLSKey) }()
 		}
 	}
+	// Checks a previous daemon left running (a restart, a crash) hold what
+	// the project runs one at a time; the checks asked again would wait.
+	if ended := svc.SweepOrphans(daemonStarted, killGroup); len(ended) > 0 {
+		log.Warn("ended work a previous daemon left running", "processes", ended)
+	}
 	log.Info("barnraise daemon up", "machine", df.Machine, "socket", paths.Socket(), "listen", df.Listen, "projects", svc.Projects(), "version", version)
 	if df.Standby {
 		// Before the first pass: a machine left in standby starts nothing.
