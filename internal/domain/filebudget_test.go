@@ -46,3 +46,20 @@ func TestFileBudgetSince(t *testing.T) {
 		t.Fatal("without since every item, without lines none")
 	}
 }
+
+// Godot's .uid and .import files beside a test are never the test: deleting
+// an orphan one (one-more-bastion I-164) is not a locked change.
+func TestIsLockedLeavesGeneratedCompanionsOut(t *testing.T) {
+	globs := []string{"**/tests/**", "scripts/check*"}
+	for f, want := range map[string]bool{
+		"tests/plan_packing.gd":     true,
+		"tests/plan_packing.gd.uid": false,
+		"art/x.png.import":          false,
+		"scripts/check.sh":          true,
+		"src/app.go":                false,
+	} {
+		if got := IsLocked(globs, f); got != want {
+			t.Errorf("IsLocked(%q) = %v, want %v", f, got, want)
+		}
+	}
+}

@@ -42,11 +42,8 @@ func (s *Service) protectedChanges(ctx context.Context, p *Project, it *domain.I
 			}
 		}
 		if !denied && !slices.Contains(unlocked, f) {
-			for _, gl := range pol.LockExisting {
-				if domain.MatchGlob(gl, f) && g.ExistsAt(ctx, main, f) {
-					denied = true
-					break
-				}
+			if domain.IsLocked(pol.LockExisting, f) && g.ExistsAt(ctx, main, f) {
+				denied = true
 			}
 		}
 		if denied {

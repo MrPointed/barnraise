@@ -758,11 +758,8 @@ func (s *Service) lockedChanges(ctx context.Context, p *Project, main string, to
 		if unlocked[f] {
 			continue
 		}
-		for _, g := range p.Cfg().Policy.LockExisting {
-			if domain.MatchGlob(g, f) && p.Ports().Git.ExistsAt(ctx, main, f) {
-				out = append(out, f)
-				break
-			}
+		if domain.IsLocked(p.Cfg().Policy.LockExisting, f) && p.Ports().Git.ExistsAt(ctx, main, f) {
+			out = append(out, f)
 		}
 	}
 	return out

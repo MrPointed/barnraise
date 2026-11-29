@@ -263,14 +263,7 @@ func (s *Service) unlockedFor(ctx context.Context, p *Project, it *domain.Item) 
 	return out
 }
 
-func matchesAny(globs []string, f string) bool {
-	for _, g := range globs {
-		if domain.MatchGlob(g, f) {
-			return true
-		}
-	}
-	return false
-}
+func matchesAny(globs []string, f string) bool { return domain.IsLocked(globs, f) }
 
 // unlockPlannedFiles unlocks for the item the locked files its approved
 // plan names: the plan says which existing test changes and how, and its
