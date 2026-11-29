@@ -64,9 +64,7 @@ func (s *Service) prepareRebase(ctx context.Context, p *Project, it *domain.Item
 		}
 		return left
 	}
-	if !sentBackForConflict(it, step) {
-		return nil
-	}
+	sentBack := sentBackForConflict(it, step)
 	g := p.Ports().Git
 	if err := g.Fetch(ctx); err != nil {
 		s.d.Log.Debug("fetch before a rebase for the agent", "err", err)
@@ -79,8 +77,12 @@ func (s *Service) prepareRebase(ctx context.Context, p *Project, it *domain.Item
 	if err != nil || head == "" {
 		return nil
 	}
-	if base, err := g.MergeBase(ctx, head, main); err == nil && base == main {
+	base, err := g.MergeBase(ctx, head, main)
+	if err == nil && base == main {
 		return nil // already on main
+	}
+	if !sentBack && (err != nil || !s.mainMovedUnder(ctx, p, base, main, head)) {
+		return nil
 	}
 	// What the last session left uncommitted rides on the branch first.
 	if _, err := s.commitStep(ctx, p, it.ID, "chore("+it.ID+"): pending changes before a rebase on main"); err != nil {
@@ -110,6 +112,35 @@ func (s *Service) pushRebased(ctx context.Context, p *Project, it *domain.Item, 
 	if err := p.Ports().Git.Push(ctx, dir, it.Branch); err != nil {
 		s.d.Log.Debug("push after a rebase for the agent", "item", it.ID, "err", err)
 	}
+}
+
+// mainMovedUnder reports whether main, since the branch left it at base,
+// changed files the branch changes, or the branch changes nothing yet: its
+// session then starts on main as it is now. An agent cannot rebase in its
+// sandbox; left on an old main it worked on stale code, or copied main's
+// files into its worktree and the step's commit took them for its own work
+// (one-more-bastion I-157: 109 files past the size limit, three rounds, the
+// owner asked to rebase "outside the sandbox", which nobody does).
+func (s *Service) mainMovedUnder(ctx context.Context, p *Project, base, main, head string) bool {
+	g := p.Ports().Git
+	mine, err := g.ChangedFiles(ctx, base, head)
+	if err != nil {
+		return false
+	}
+	var own []string
+	for _, f := range mine {
+		if !domain.Contains(ItemFiles, f) && !strings.HasPrefix(f, ".barnraise/") {
+			own = append(own, f)
+		}
+	}
+	if len(own) == 0 {
+		return true
+	}
+	theirs, err := g.ChangedFiles(ctx, base, main)
+	if err != nil {
+		return false
+	}
+	return domain.FilesOverlap(own, theirs)
 }
 
 // rebaseBrief tells the agent what Barnraise did with its branch.

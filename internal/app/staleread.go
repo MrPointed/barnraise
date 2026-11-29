@@ -285,7 +285,7 @@ func staleText(w *StaleRead, cause string) string {
 	case w.Conflict != "":
 		b.WriteString("An early rebase did not apply (" + w.Conflict + "): read these files again, keep your change compatible with main, and expect the merge queue to rebase it.")
 	default:
-		b.WriteString("Read them again before relying on them; the merge queue rebases your branch on main when it lands.")
+		b.WriteString("Read them again before relying on them. Barnraise puts your branch on this main before your next session (and the merge queue rebases it when it lands): never copy main's files into your worktree or rebase yourself.")
 	}
 	return b.String()
 }

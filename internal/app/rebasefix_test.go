@@ -218,3 +218,34 @@ func TestRebaseGoesThroughAnAgentsSkipWorktreeMark(t *testing.T) {
 		t.Fatalf("a skip-worktree mark stayed:\n%s", marks)
 	}
 }
+
+// A session starts on main as it is when main changed the files the item
+// changes (or the item has no change of its own yet): an agent cannot rebase
+// in its sandbox, and one-more-bastion I-157 copied main's files into its
+// worktree instead. Main moving elsewhere leaves the branch alone.
+func TestSessionStartsOnMainWhenMainMovedUnderTheItem(t *testing.T) {
+	e := newEnv(t, withGit(), withFiles(map[string]string{"a.txt": "one\n", "b.txt": "b\n"}))
+	it := e.ready("simple", "behind main", "x")
+	e.start(it.ID)
+	dir := e.workspace(it.ID, map[string]string{"a.txt": "one item\n"})
+	if _, err := e.svc.commitStep(e.ctx, e.p, it.ID, "item work"); err != nil {
+		t.Fatal(err)
+	}
+	onMain := func() bool {
+		main, _ := e.repo.Git.MainHead(e.ctx)
+		return testkit.RunGit(t, dir, "merge-base", "HEAD", main) == main
+	}
+	// Main changes another file: no rebase.
+	e.repo.PushToMain(t, "main elsewhere", map[string]string{"b.txt": "b main\n"})
+	if left := e.svc.prepareRebase(e.ctx, e.p, e.item(it.ID), "implement", dir); len(left) != 0 || onMain() {
+		t.Fatalf("rebased though main did not touch the item's files (left %v)", left)
+	}
+	// Main changes the item's file next to its change: rebased before the session.
+	e.repo.PushToMain(t, "main under the item", map[string]string{"a.txt": "zero\none\n"})
+	if left := e.svc.prepareRebase(e.ctx, e.p, e.item(it.ID), "implement", dir); len(left) != 0 || !onMain() {
+		t.Fatalf("not on main after main changed the item's file (left %v)", left)
+	}
+	if got := testkit.RunGit(t, dir, "show", "HEAD:a.txt"); !strings.Contains(got, "item") {
+		t.Fatalf("the item's change was lost: %q", got)
+	}
+}
