@@ -479,10 +479,11 @@ const barnraiseConventions = `
   (type(scope): subject — imperative, lower case, no final period), whatever language the item is written in.
   Barnraise writes the changelog from ` + "`change`" + `; never edit the changelog file. The header (type, scope and
   subject) fits in 72 characters: the detail goes in the body.
-- Existing tests, references and check scripts are locked: only the owner (or the autopilot for the owner) lets an
-  item change them. When the item replaces what a locked test checks (new art for a placeholder, a removed feature),
-  name those files in plan.md and ask the owner for them with ask_owner during the plan step, with the change each
-  needs: the answer then comes before the work instead of after a review sends it back.
+- Existing tests, references and check scripts are locked. When the item must change one (it replaces what the test
+  checks: new art for a placeholder, a removed feature, a list of exceptions the item empties), name the file in
+  plan.md with the exact change: approving the plan unlocks it for the item. The tests that the items this one
+  depends on created are already open to it. Do not ask the owner for either; ask only for a locked file the
+  approved plan did not name.
 - A conflict of the branch with main is the merge queue's: it rebases the branch and sends it back if a conflict
   remains. Never a finding, a proposal or a reason to send the item back.
 - A ` + "`docs(map)`" + ` commit that changes ` + "`" + domain.RepoMapFile + "`" + ` on a branch is Barnraise's own (it refreshes the map):
