@@ -612,6 +612,8 @@ func (r *Runtime) start(ctx context.Context, p *Project, slot Slot, a *Assignmen
 	// agent only resolves (rebasefix.go).
 	var conflicts []string
 	if attempt != "b" && a.Step.Name != RefineStep {
+		// What the item waited for, landed, is on the branch before the agent starts.
+		s.catchUpWithDeps(ctx, p, p.Snapshot().Items[a.Item.ID], dir)
 		conflicts = s.prepareRebase(ctx, p, p.Snapshot().Items[a.Item.ID], a.Step.Name, dir)
 	}
 	// A .barnraise/ file left stale by an earlier session is put back before it is judged.
