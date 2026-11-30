@@ -425,6 +425,8 @@ type CheckSpec struct {
 	// failure lines of those logs to its summary, since the agent cannot
 	// read them outside its sandbox.
 	LogRoots []string `json:"log_roots,omitempty"`
+	// Urgent runs (the merge queue's) pass the machine's other waiting runs.
+	Urgent bool `json:"urgent,omitempty"`
 }
 
 // CheckRunner runs a check, or dispatches it and reports pending.

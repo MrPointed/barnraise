@@ -75,6 +75,9 @@ type Options struct {
 	// Builtin runs the built-in check kinds (default: dependencies and
 	// ast-grep), by runs_on.
 	Builtin map[string]Builtin
+	// Turns, shared by every project's runner on the machine, bounds the
+	// local runs at once (nil = no bound).
+	Turns *Turns
 }
 
 // Runner implements ports.CheckRunner.
@@ -381,7 +384,12 @@ func (r *Runner) once(ctx context.Context, spec ports.CheckSpec, dir string, onM
 			return runOutcome{}, fmt.Errorf("check %s: sandbox: %w", def.Name, err)
 		}
 	}
+	release, err := r.o.Turns.Acquire(ctx, spec.Urgent)
+	if err != nil {
+		return runOutcome{}, fmt.Errorf("check %s: %w", def.Name, err)
+	}
 	res, err := r.o.Exec.Run(ctx, cmd)
+	release()
 	timedOut := errors.Is(err, execx.ErrTimeout)
 	if err != nil && !timedOut {
 		return runOutcome{}, fmt.Errorf("check %s: %w", def.Name, err)

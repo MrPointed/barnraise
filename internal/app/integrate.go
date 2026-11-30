@@ -554,7 +554,7 @@ func (s *Service) runQueueChecksWith(ctx context.Context, p *Project, dir, head 
 		def.Scope = "all" // the selection above already decided
 		s.queueState(p, items, "working", "running check "+name+" on the combined result")
 		res, pending, err := s.d.Checks.Run(ctx, ports.CheckSpec{Def: def, ItemID: items[0].ID, Commit: head, Dir: dir, Touched: touched,
-			Env: s.worktreeCmdEnv(p, items[0].ID, dir)})
+			Env: s.worktreeCmdEnv(p, items[0].ID, dir), Urgent: true})
 		if err != nil {
 			return false, fmt.Sprintf("check %s could not run: %v", name, err)
 		}
