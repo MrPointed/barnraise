@@ -634,6 +634,13 @@ func (r *Runtime) start(ctx context.Context, p *Project, slot Slot, a *Assignmen
 	if class == "auto" {
 		class = "normal"
 	}
+	if proseOnly(conflicts) {
+		// Merging two sentences of a document needs no strong model: these
+		// rounds cost $2.30-2.60 on opus each (one-more-bastion's refactoring
+		// items, one per landing, all on one sentence of
+		// concept/state-ownership.md).
+		class = "cheap"
+	}
 	avoidFamily, avoidModel := "", ""
 	if d := a.Step.DifferentFrom(); d != "" && it.Runs != nil {
 		if prev, ok := it.Runs[d]; ok {

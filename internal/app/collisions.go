@@ -73,3 +73,8 @@ func codeOnly(files []string) []string {
 	}
 	return out
 }
+
+// proseOnly reports conflicts that are all in prose files (none: false).
+func proseOnly(files []string) bool {
+	return len(files) > 0 && len(codeOnly(files)) == 0
+}

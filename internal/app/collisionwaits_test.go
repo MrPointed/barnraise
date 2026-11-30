@@ -86,3 +86,9 @@ func TestWithLiveItemsSkipsItemsWithASessionHere(t *testing.T) {
 	delete(r.running, "implementer-2")
 	r.mu.Unlock()
 }
+
+func TestProseOnlyConflicts(t *testing.T) {
+	if !proseOnly([]string{"concept/state-ownership.md"}) || proseOnly(nil) || proseOnly([]string{"a.md", "bastion.gd"}) {
+		t.Fatal("proseOnly")
+	}
+}
