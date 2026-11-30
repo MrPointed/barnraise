@@ -163,22 +163,26 @@ type Item struct {
 	// Adopted marks an item that came from an entry people wrote in the
 	// tracker. Barnraise keeps its state and labels current there, and never
 	// rewrites its title or text: they are the author's.
-	Adopted         bool               `json:"adopted,omitempty"`
-	Risky           bool               `json:"risky,omitempty"`
-	Parked          bool               `json:"parked,omitempty"` // waits for a focus to end
-	ClosedReason    string             `json:"closed_reason,omitempty"`
-	ClosedBy        string             `json:"closed_by,omitempty"`
-	WaitingQuestion string             `json:"waiting_question,omitempty"`
-	ValidatedAt     time.Time          `json:"validated_at,omitzero"`
-	CreatedAt       time.Time          `json:"created_at,omitzero"`
-	UpdatedAt       time.Time          `json:"updated_at,omitzero"`
-	StepStartedAt   time.Time          `json:"step_started_at,omitzero"`
-	IntegratedAt    time.Time          `json:"integrated_at,omitzero"`
-	MergeCommit     string             `json:"merge_commit,omitempty"`
-	FilesTouched    []string           `json:"files_touched,omitempty"`
-	Runs            map[string]StepRun `json:"runs,omitempty"`     // last run per step
-	Attempts        int                `json:"attempts,omitempty"` // runs of the current step without a delivery
-	Alt             *AltAttempt        `json:"alt,omitempty"`
+	Adopted         bool      `json:"adopted,omitempty"`
+	Risky           bool      `json:"risky,omitempty"`
+	Parked          bool      `json:"parked,omitempty"` // waits for a focus to end
+	ClosedReason    string    `json:"closed_reason,omitempty"`
+	ClosedBy        string    `json:"closed_by,omitempty"`
+	WaitingQuestion string    `json:"waiting_question,omitempty"`
+	ValidatedAt     time.Time `json:"validated_at,omitzero"`
+	CreatedAt       time.Time `json:"created_at,omitzero"`
+	UpdatedAt       time.Time `json:"updated_at,omitzero"`
+	StepStartedAt   time.Time `json:"step_started_at,omitzero"`
+	IntegratedAt    time.Time `json:"integrated_at,omitzero"`
+	MergeCommit     string    `json:"merge_commit,omitempty"`
+	// Plan is the item's plan.md as it landed: the file never goes to main
+	// and its worktree is removed, so a later item (the next slice of a
+	// split) read it nowhere and an agent searched the whole disk for it.
+	Plan         string             `json:"plan,omitempty"`
+	FilesTouched []string           `json:"files_touched,omitempty"`
+	Runs         map[string]StepRun `json:"runs,omitempty"`     // last run per step
+	Attempts     int                `json:"attempts,omitempty"` // runs of the current step without a delivery
+	Alt          *AltAttempt        `json:"alt,omitempty"`
 	// Change is how the item's work is described on main: the header of its
 	// commit and its line in the changelog. Set by the delivery.
 	Change *ChangeNote `json:"change,omitempty"`

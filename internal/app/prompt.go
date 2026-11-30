@@ -486,6 +486,8 @@ const barnraiseConventions = `
   approved plan did not name.
 - A conflict of the branch with main is the merge queue's: it rebases the branch and sends it back if a conflict
   remains. Never a finding, a proposal or a reason to send the item back.
+- What an earlier item planned or changed (the previous slice of a split): ` + "`get`" + ` its id; its plan.md is kept
+  there. Never search the disk for another item's files.
 - A ` + "`docs(map)`" + ` commit that changes ` + "`" + domain.RepoMapFile + "`" + ` on a branch is Barnraise's own (it refreshes the map):
   never a finding against the item.
 - The item's own changes are ` + "`git diff origin/main...HEAD`" + ` (three dots: from where the branch left the remote's

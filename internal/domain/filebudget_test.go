@@ -2,6 +2,7 @@ package domain
 
 import (
 	"encoding/json"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -79,5 +80,29 @@ func TestCriterionReadsTextAndObject(t *testing.T) {
 	if len(c) != 3 || c[0].Text != "WHEN a horde starts, THE SYSTEM SHALL send Blugs" || c[0].Check != "tests/blug.gd" ||
 		c[1].Text != "WHEN x, THE SYSTEM SHALL y" || c[1].Check != "" || c[2].ID != "C3" || !c[2].Met {
 		t.Fatalf("%+v", c)
+	}
+}
+
+// An agent may search its worktree, never the whole disk from /.
+func TestAgentsMayNotSearchTheWholeDisk(t *testing.T) {
+	p := DefaultPolicy()
+	denied := func(cmd string) bool {
+		for _, rx := range p.DenyCommands {
+			if regexp.MustCompile(rx).MatchString(cmd) {
+				return true
+			}
+		}
+		return false
+	}
+	for cmd, want := range map[string]bool{
+		"find / -path '*I-172*plan.md'": true,
+		"bfs / -name plan.md":           true,
+		"find . -name plan.md":          false,
+		"find /home/u/wt -name x":       false,
+		"find src/ -name '*.go'":        false,
+	} {
+		if got := denied(cmd); got != want {
+			t.Errorf("%q denied=%v, want %v", cmd, got, want)
+		}
 	}
 }

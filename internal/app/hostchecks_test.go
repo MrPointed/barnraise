@@ -241,3 +241,17 @@ func TestWaitingForTheHostsCIKeepsThePullRequestOnTheQueuedCommit(t *testing.T) 
 	}
 	e.wantStatus(it.ID, domain.StatusIntegrated, "integrate")
 }
+
+// An integrated item keeps its plan.md: it never lands on main and its
+// worktree goes, and a later slice's agent searched the whole disk for it.
+func TestIntegratedItemKeepsItsPlan(t *testing.T) {
+	e := newEnv(t, withGit())
+	it := e.toQueue("Slice one", map[string]string{"app/one.txt": "one\n", "plan.md": "# plan\nstate owners: keeper, horde\n"})
+	if n, err := e.svc.ProcessQueue(e.ctx, "demo"); n != 1 || err != nil {
+		t.Fatal(n, err)
+	}
+	got := e.wantStatus(it.ID, domain.StatusIntegrated, "integrate")
+	if !strings.Contains(got.Plan, "state owners: keeper, horde") {
+		t.Fatalf("plan kept: %q", got.Plan)
+	}
+}

@@ -266,6 +266,7 @@ func (s *Service) tryIntegrate(ctx context.Context, p *Project, items []*domain.
 		if h, err := g.Head(ctx, dir); err == nil {
 			origins = append(origins, origin{dir: dir, branch: it.Branch, head: h})
 		}
+		s.keepPlan(ctx, p, it, dir)
 		again, err := s.rebaseItem(ctx, p, it, dir, head)
 		reapplied = append(reapplied, again...)
 		if err != nil {
@@ -623,4 +624,23 @@ func (s *Service) markIntegrated(ctx context.Context, p *Project, it *domain.Ite
 	}
 	s.unblockDependents(ctx, p)
 	s.syncTracker(p, it.ID, false)
+}
+
+// keepPlan records the item's plan.md on the item before the queue builds
+// the commit that lands, which leaves the file out: once the worktree goes,
+// "barnraise get <id>" is the only place a later item reads it (an agent of
+// the next slice searched the whole disk for an integrated item's plan).
+func (s *Service) keepPlan(ctx context.Context, p *Project, it *domain.Item, dir string) {
+	plan, err := os.ReadFile(filepath.Join(dir, "plan.md"))
+	if err != nil || len(plan) == 0 {
+		return
+	}
+	text := truncate(string(plan), 20000)
+	if text == it.Plan {
+		return
+	}
+	_, _ = s.mutateItem(ctx, p, it.ID, domain.EvItemUpdated, "merge-queue", func(x *domain.Item) error {
+		x.Plan = text
+		return nil
+	}, domain.Payload{})
 }

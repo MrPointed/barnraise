@@ -87,6 +87,10 @@ func DefaultPolicy() Policy {
 			// skip-worktree to merge main by hand; every later rebase of the
 			// merge queue then failed over it, round after round).
 			`\bgit\s+update-index\b.*\s--(skip-worktree|assume-unchanged)\b`,
+			// Searching the whole disk from / (an agent looked for an
+			// integrated item's plan.md for minutes at full CPU): what an
+			// item left is in "barnraise get <id>".
+			`\b(find|bfs)\s+/(\s|$)`,
 			`\bgit\s+update-ref\b.*refs/barnraise`,
 			`\bgit\s+push\b.*refs/barnraise`,
 			`\bsudo\b`,
