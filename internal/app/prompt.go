@@ -491,8 +491,10 @@ const barnraiseConventions = `
 - The item's own changes are ` + "`git diff origin/main...HEAD`" + ` (three dots: from where the branch left the remote's
   main; use the project's main branch name if it is not main). Never judge an item by ` + "`git diff main`" + ` or two dots:
   that shows main's own newer commits as if the item made them, and sends good work back.
-- Waiting: run a long command in the foreground with a timeout (one Bash call may take ten minutes). To wait for
-  one running in the background, use a single call such as ` + "`timeout 600 sh -c 'until [ -s <file> ]; do sleep 10; done'`" + `;
+- Waiting: run a long command in the foreground as ` + "`barnraise filter --idle 3m -- <command>`" + `, without
+  ` + "`timeout N`" + `: it stops the command only once it is stuck (no output and no CPU for 3 minutes), never because it
+  is slow on a loaded machine, and a guessed ` + "`timeout`" + ` either waits long after a hang or kills a slow test. To
+  wait for one running in the background, use a single call such as ` + "`timeout 600 sh -c 'until [ -s <file> ]; do sleep 10; done'`" + `;
   never ` + "`sleep N; <command>`" + `, which the CLI refuses. The Monitor tool must be loaded with ToolSearch first.
 - MCP servers that run jobs (image generation, for one) have few job slots, shared by every agent of every machine:
   start a few jobs, wait for yours to finish, then start more. When one answers that the slots are full or the rate

@@ -28,18 +28,32 @@ func outputsDir() string {
 }
 
 func (e *env) filterCmd() *cobra.Command {
-	return &cobra.Command{Use: "filter [--raw] -- <command…>", Short: "Run a noisy command and print only the errors and summaries, with a handle to the full output", Args: cobra.MinimumNArgs(1),
+	return &cobra.Command{Use: "filter [--raw] [--idle 3m] -- <command…>", Short: "Run a noisy command and print only the errors and summaries, with a handle to the full output; --idle stops it only once it is stuck (no output, no CPU)", Args: cobra.MinimumNArgs(1),
 		DisableFlagParsing: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			raw := false
+			var idle time.Duration
 			for len(args) > 0 && args[0] != "--" && strings.HasPrefix(args[0], "--") {
-				switch args[0] {
-				case "--raw":
+				switch {
+				case args[0] == "--raw":
 					raw = true
-				case "--help", "-h":
+				case args[0] == "--idle" || strings.HasPrefix(args[0], "--idle="):
+					v, rest := strings.TrimPrefix(args[0], "--idle="), args[1:]
+					if args[0] == "--idle" {
+						if len(rest) == 0 {
+							return fmt.Errorf("--idle needs a duration, such as 3m")
+						}
+						v, rest = rest[0], rest[1:]
+					}
+					d, err := time.ParseDuration(v)
+					if err != nil || d <= 0 {
+						return fmt.Errorf("--idle %q: a duration such as 3m", v)
+					}
+					idle, args = d, append([]string{""}, rest...)
+				case args[0] == "--help" || args[0] == "-h":
 					return cmd.Help()
 				default:
-					return fmt.Errorf("unknown flag %s: usage: barnraise filter [--raw] -- <command>", args[0])
+					return fmt.Errorf("unknown flag %s: usage: barnraise filter [--raw] [--idle 3m] -- <command>", args[0])
 				}
 				args = args[1:]
 			}
@@ -54,7 +68,7 @@ func (e *env) filterCmd() *cobra.Command {
 			}
 			res, err := outfilter.RunCommand(context.Background(), args, outfilter.Options{
 				Store: outfilter.StoreFromEnv(outputsDir()), Delegate: outfilter.DelegateFromEnv(),
-				Run: os.Getenv(domain.EnvRun), Raw: raw, Stdin: os.Stdin,
+				Run: os.Getenv(domain.EnvRun), Raw: raw, Stdin: os.Stdin, Idle: idle,
 			})
 			if err != nil {
 				return err

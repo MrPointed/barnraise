@@ -37,6 +37,9 @@ type Options struct {
 	Raw bool
 	// Stdin is the command's input (nil: none).
 	Stdin io.Reader
+	// Idle stops the command once it made no progress for this long: no
+	// output and no CPU time in its process tree (0: never).
+	Idle time.Duration
 }
 
 // Result of RunCommand.
@@ -137,9 +140,14 @@ type keptOutput struct {
 	truncated bool
 	exit      int
 	werr      error
+	watch     *stallWatch // nil without Options.Idle
+	stalled   bool
 }
 
 func (k *keptOutput) Write(p []byte) (int, error) {
+	if k.watch != nil {
+		k.watch.output()
+	}
 	k.total += int64(len(p))
 	k.lines += bytes.Count(p, []byte{'\n'})
 	_, _ = k.tail.Write(p)
@@ -198,6 +206,13 @@ func runKept(ctx context.Context, argv []string, o Options) (*keptOutput, error)
 		return nil, err
 	}
 	k := &keptOutput{file: f, tail: execx.NewTailBuffer(keepTail), exit: -1}
+	parent := ctx
+	var stop context.CancelFunc = func() {}
+	if o.Idle > 0 {
+		k.watch = newStallWatch(o.Idle)
+		ctx, stop = context.WithCancel(ctx)
+	}
+	defer stop()
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
 	cmd.Stdout = k
 	cmd.Stderr = k
@@ -206,9 +221,17 @@ func runKept(ctx context.Context, argv []string, o Options) (*keptOutput, error)
 	if err := cmd.Start(); err != nil {
 		return k, fmt.Errorf("start %s: %w", argv[0], err)
 	}
+	if k.watch != nil {
+		go k.watch.run(ctx, cmd.Process.Pid, stop)
+	}
 	waitErr := cmd.Wait()
 	if cmd.ProcessState != nil {
 		k.exit = cmd.ProcessState.ExitCode()
+	}
+	if k.watch != nil && k.watch.stalled.Load() && parent.Err() == nil {
+		k.stalled, k.exit = true, StalledExit
+		_, _ = fmt.Fprintf(k, "\nbarnraise: stopped after %s with no output and no CPU use: the command was stuck, not slow\n", o.Idle)
+		return k, k.finish()
 	}
 	ferr := k.finish()
 	switch {
