@@ -158,6 +158,10 @@ type Project struct {
 
 // Service is the application.
 type Service struct {
+	// repairMu makes finding and creating an item that repairs main one
+	// step: two checks red on main seconds apart each created one (nobira
+	// I-106 and I-107, both for check device).
+	repairMu sync.Mutex
 	// timings are the learned durations of each project's checks (checkTimings).
 	timingsMu sync.Mutex
 	timings   map[string]timingsAt

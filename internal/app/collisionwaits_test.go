@@ -1,6 +1,7 @@
 package app
 
 import (
+	"sync"
 	"testing"
 
 	"github.com/leandrodaf/barnraise/internal/domain"
@@ -90,5 +91,25 @@ func TestWithLiveItemsSkipsItemsWithASessionHere(t *testing.T) {
 func TestProseOnlyConflicts(t *testing.T) {
 	if !proseOnly([]string{"concept/state-ownership.md"}) || proseOnly(nil) || proseOnly([]string{"a.md", "bastion.gd"}) {
 		t.Fatal("proseOnly")
+	}
+}
+
+// nobira I-106 and I-107: two checks red on main seconds apart each made a
+// repair item. Concurrent calls now agree on one.
+func TestMainRepairItemIsOneUnderConcurrency(t *testing.T) {
+	e := newEnv(t)
+	ids := make(chan string, 8)
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Go(func() { ids <- e.svc.mainRepairItem(e.ctx, e.p, "device", "I-4", "red") })
+	}
+	wg.Wait()
+	close(ids)
+	seen := map[string]bool{}
+	for id := range ids {
+		seen[id] = true
+	}
+	if len(seen) != 1 || seen[""] {
+		t.Fatalf("repair items %v", seen)
 	}
 }

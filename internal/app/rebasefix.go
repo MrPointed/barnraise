@@ -293,6 +293,8 @@ func (s *Service) repairsMainItself(p *Project, it *domain.Item, check string) b
 // waits for that one item, instead of each agent repairing main on its own.
 func (s *Service) mainRepairItem(ctx context.Context, p *Project, check, seenOn, summary string) string {
 	title := mainRepairTitle(check)
+	s.repairMu.Lock()
+	defer s.repairMu.Unlock()
 	p.mu.Lock()
 	if id := openMainRepair(p.state.ItemList(), p.state.Items, title); id != "" {
 		p.mu.Unlock()
