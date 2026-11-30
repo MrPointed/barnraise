@@ -572,6 +572,9 @@ func (s *Service) Redo(ctx context.Context, project string, a Actor, id, step, w
 		x.Step = step
 		x.StepStartedAt = s.d.Clock.Now().UTC()
 		x.WaitingQuestion = ""
+		// A wait for a colliding item is the step's own finding: the step
+		// runs again and finds it anew under the current order.
+		dropCollisionWaits(x, x.CollisionWaits)
 		if x.Claim != nil {
 			x.Status = domain.StatusInProgress
 		} else {

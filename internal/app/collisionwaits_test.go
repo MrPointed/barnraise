@@ -1,0 +1,60 @@
+package app
+
+import (
+	"testing"
+
+	"github.com/leandrodaf/barnraise/internal/domain"
+)
+
+func TestCollisionWaitsFollowTheOrderAndRedo(t *testing.T) {
+	e := newEnv(t)
+	first := e.ready("simple", "first", "x")
+	second := e.ready("simple", "second", "x")
+	planned := e.ready("simple", "planned", "x")
+	e.start(second.ID)
+	e.p.mu.Lock()
+	it := e.p.state.Items[second.ID]
+	it.Deps = []string{planned.ID, first.ID}
+	it.CollisionWaits = []string{first.ID}
+	e.p.mu.Unlock()
+
+	// The older one still goes first: nothing changes.
+	e.svc.reweighCollisionWaits(e.ctx, e.p)
+	if got := e.p.Snapshot().Items[second.ID]; len(got.CollisionWaits) != 1 {
+		t.Fatalf("waits dropped while the other still goes first: %+v", got.Deps)
+	}
+	// The waiting one becomes P0: it goes first, the planned dep stays.
+	e.p.mu.Lock()
+	e.p.state.Items[second.ID].Priority = domain.P0
+	e.p.state.Items[first.ID].Priority = domain.P2
+	e.p.mu.Unlock()
+	e.svc.reweighCollisionWaits(e.ctx, e.p)
+	got := e.p.Snapshot().Items[second.ID]
+	if len(got.CollisionWaits) != 0 || len(got.Deps) != 1 || got.Deps[0] != planned.ID {
+		t.Fatalf("deps %v, collision waits %v", got.Deps, got.CollisionWaits)
+	}
+
+	// A redo drops the collision waits, never the planned deps.
+	e.p.mu.Lock()
+	e.p.state.Items[second.ID].Deps = []string{planned.ID, first.ID}
+	e.p.state.Items[second.ID].CollisionWaits = []string{first.ID}
+	e.p.state.Items[second.ID].Priority = domain.P2
+	e.p.mu.Unlock()
+	red, err := e.svc.Redo(e.ctx, "demo", owner(), second.ID, "implement", "")
+	if err != nil || len(red.CollisionWaits) != 0 || len(red.Deps) != 1 || red.Deps[0] != planned.ID {
+		t.Fatal(red.Deps, red.CollisionWaits, err)
+	}
+	dropCollisionWaits(red, nil)
+}
+
+func TestCollisionBlockRecordsItsWait(t *testing.T) {
+	e := newEnv(t)
+	other := e.ready("simple", "other", "x")
+	it := e.ready("simple", "it", "x")
+	e.start(it.ID)
+	got, _, err := e.svc.finishStep(e.ctx, e.p, stepOutcome{Item: it.ID, Step: e.p.Snapshot().Items[it.ID].Step, Outcome: domain.OutcomeBlocked,
+		Actor: "checks", Reason: "collides", WaitsFor: []string{other.ID}, Collision: true})
+	if err != nil || len(got.CollisionWaits) != 1 || got.CollisionWaits[0] != other.ID {
+		t.Fatal(got, err)
+	}
+}

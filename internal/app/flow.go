@@ -24,6 +24,9 @@ type stepOutcome struct {
 	Change   *domain.ChangeNote
 	// WaitsFor, with a block, are the items the step waits for.
 	WaitsFor []string
+	// Collision says WaitsFor comes from changes to the same lines, not
+	// from planned order (Item.CollisionWaits).
+	Collision bool
 }
 
 // waitsFor keeps the items a blocked step may wait for: known, not the
@@ -161,6 +164,9 @@ func (s *Service) finishStep(ctx context.Context, p *Project, o stepOutcome) (*d
 		case domain.TransBlocked:
 			if len(waits) > 0 {
 				it.Deps = domain.Dedupe(append(it.Deps, waits...))
+				if o.Collision {
+					it.CollisionWaits = domain.Dedupe(append(it.CollisionWaits, waits...))
+				}
 				it.StepStartedAt = now // the same step, once they land
 				break
 			}

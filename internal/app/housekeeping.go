@@ -134,6 +134,7 @@ func (r *Runtime) housekeeping(ctx context.Context, p *Project, m domain.Machine
 	}
 	s.decideOverdueQuestions(ctx, p, now)
 	s.takeOverDeadItems(ctx, p)
+	s.reweighCollisionWaits(ctx, p)
 	s.retireStaleQuestions(ctx, p)
 	if n := s.expireProposals(ctx, p); n > 0 {
 		s.d.Log.Info("proposals expired", "project", p.Name, "count", n)

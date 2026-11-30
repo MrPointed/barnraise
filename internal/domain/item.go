@@ -140,17 +140,21 @@ type Item struct {
 	Unlocked []string `json:"unlocked,omitempty"`
 	// Notes are the notes its agents proposed for the project's memory; they
 	// land in .barnraise/memories with its work (note.go).
-	Notes      []NoteProposal `json:"notes,omitempty"`
-	Deps       []string       `json:"deps,omitempty"`
-	Tweaks     []string       `json:"tweaks,omitempty"`
-	Checklist  []string       `json:"checklist,omitempty"`
-	PastRework []ReworkRecord `json:"past_rework,omitempty"` // out of the rework budget (owner corrections, reset rounds); lessons still to learn
-	Rework     []ReworkRecord `json:"rework,omitempty"`
-	Tier       int            `json:"tier"` // 0 = class default; +1 per escalation
-	Claim      *Claim         `json:"claim,omitempty"`
-	Branch     string         `json:"branch,omitempty"`
-	PR         string         `json:"pr,omitempty"`
-	TrackerRef string         `json:"tracker_ref,omitempty"`
+	Notes []NoteProposal `json:"notes,omitempty"`
+	Deps  []string       `json:"deps,omitempty"`
+	// CollisionWaits are the deps a step added because the two items change
+	// the same lines (not planned order): they are weighed again when the
+	// order between the two changes, and a redo drops them.
+	CollisionWaits []string       `json:"collision_waits,omitempty"`
+	Tweaks         []string       `json:"tweaks,omitempty"`
+	Checklist      []string       `json:"checklist,omitempty"`
+	PastRework     []ReworkRecord `json:"past_rework,omitempty"` // out of the rework budget (owner corrections, reset rounds); lessons still to learn
+	Rework         []ReworkRecord `json:"rework,omitempty"`
+	Tier           int            `json:"tier"` // 0 = class default; +1 per escalation
+	Claim          *Claim         `json:"claim,omitempty"`
+	Branch         string         `json:"branch,omitempty"`
+	PR             string         `json:"pr,omitempty"`
+	TrackerRef     string         `json:"tracker_ref,omitempty"`
 	// TrackerTitle is the issue's title when Barnraise last read it: an
 	// edit is a title different from this one, not from the item's (the
 	// parts of a split issue never carry its title).
@@ -341,6 +345,7 @@ func (it *Item) Clone() *Item {
 	c.Preserve = append([]string(nil), it.Preserve...)
 	c.Clarifications = append([]string(nil), it.Clarifications...)
 	c.Deps = append([]string(nil), it.Deps...)
+	c.CollisionWaits = append([]string(nil), it.CollisionWaits...)
 	c.Tweaks = append([]string(nil), it.Tweaks...)
 	c.Checklist = append([]string(nil), it.Checklist...)
 	c.Rework = append([]ReworkRecord(nil), it.Rework...)

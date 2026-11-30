@@ -627,7 +627,7 @@ func (s *Service) runCheckStep(ctx context.Context, p *Project, it *domain.Item,
 	// this one spends its checks and a rework round on a conflict.
 	if other, files := s.olderCollision(ctx, p, it, head, lockFiles); other != "" {
 		_, _, err := s.finishStep(ctx, p, stepOutcome{Item: it.ID, Step: st.Name, Outcome: domain.OutcomeBlocked, Actor: "checks",
-			Reason: collisionReason(other, files), WaitsFor: []string{other}})
+			Reason: collisionReason(other, files), WaitsFor: []string{other}, Collision: true})
 		return err
 	}
 	// Existing tests and check scripts are locked: an item that changed one fails.
