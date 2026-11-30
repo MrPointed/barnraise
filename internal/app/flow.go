@@ -230,7 +230,8 @@ func (s *Service) finishStep(ctx context.Context, p *Project, o stepOutcome) (*d
 			s.analyzeExhaustedRework(ctx, p, it)
 		}
 	}
-	if o.Outcome == domain.OutcomePass {
+	// A plan approval ends as approve (or pass, from the owner's command).
+	if o.Outcome == domain.OutcomeApprove || o.Outcome == domain.OutcomePass {
 		if st, ok := f.Step(o.Step); ok && st.Type == domain.StepApproval && approvalWhat(p, cur, st) == "plan" {
 			s.unlockPlannedFiles(ctx, p, it)
 		}

@@ -72,3 +72,42 @@ func TestClosingAnItemCleansUpPastTheRequest(t *testing.T) {
 		t.Fatalf("git still lists the closed item's checkout:\n%s", list)
 	}
 }
+
+// Through the real approval of a plan (it ends as "approve", not "pass"),
+// the locked file the plan names is unlocked: one-more-bastion I-186's plan
+// named tests/architecture_kinds.gd, was approved, and its delivery was sent
+// back for changing that test anyway.
+func TestPlanApprovalUnlocksWhatThePlanNames(t *testing.T) {
+	e := newEnv(t, withGit(), withFiles(map[string]string{"tests/kinds_test.go": "allowed\n"}), withCfg(func(c *domain.ProjectConfig) {
+		c.Policy.LockExisting = []string{"tests/**"}
+	}))
+	it := e.ready("planned", "empty the allowlist", "core")
+	e.next("implementer", it.ID)
+	e.workspace(it.ID, map[string]string{"plan.md": "## Locked tests\n- tests/kinds_test.go: drop the emptied allowlist.\n"})
+	e.mustDeliver(it.ID, domain.Delivery{})
+	e.drive(it.ID)
+	if err := e.svc.Approve(e.ctx, "demo", owner(), it.ID, "plan", true, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.item(it.ID).Unlocked; len(got) != 1 || got[0] != "tests/kinds_test.go" {
+		t.Fatalf("unlocked %v after the plan was approved", got)
+	}
+}
+
+// An item already past its plan's approval (one-more-bastion I-186, approved
+// before the unlock fired on "approve") is not refused for the locked file
+// its plan names; one its plan does not name stays locked.
+func TestPastPlanApprovalThePlannedLockedFileIsOpen(t *testing.T) {
+	e := newEnv(t, withGit(), withFiles(map[string]string{"tests/kinds_test.go": "allowed\n", "tests/other_test.go": "x\n"}), withCfg(func(c *domain.ProjectConfig) {
+		c.Policy.LockExisting = []string{"tests/**"}
+	}))
+	it := e.ready("planned", "empty the allowlist", "core")
+	e.next("implementer", it.ID)
+	e.workspace(it.ID, map[string]string{"plan.md": "- tests/kinds_test.go: drop the emptied allowlist.\n"})
+	e.mutate(it.ID, func(x *domain.Item) { x.Step, x.Unlocked = "implement", nil })
+	main, _ := e.repo.Git.MainHead(e.ctx)
+	got := e.svc.lockedChanges(e.ctx, e.p, main, []string{"tests/kinds_test.go", "tests/other_test.go"}, it.ID)
+	if len(got) != 1 || got[0] != "tests/other_test.go" {
+		t.Fatalf("locked %v, want only the test the plan does not name", got)
+	}
+}
