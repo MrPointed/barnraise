@@ -68,3 +68,21 @@ func TestCodeOnlyDropsProse(t *testing.T) {
 		t.Fatal("prose alone makes no collision")
 	}
 }
+
+func TestWithLiveItemsSkipsItemsWithASessionHere(t *testing.T) {
+	e := newEnv(t)
+	r := e.svc.runtime
+	r.mu.Lock()
+	r.running["implementer-1"] = &liveSession{agent: "implementer-1", project: "demo", itemID: "I-216"}
+	r.running["implementer-2"] = &liveSession{agent: "implementer-2", project: "other", itemID: "I-9"}
+	r.mu.Unlock()
+	skip := map[string]bool{"I-3": true}
+	got := r.withLiveItems("demo", skip)
+	if !got["I-216"] || !got["I-3"] || got["I-9"] || len(skip) != 1 {
+		t.Fatalf("got %v, skip %v", got, skip)
+	}
+	r.mu.Lock()
+	delete(r.running, "implementer-1")
+	delete(r.running, "implementer-2")
+	r.mu.Unlock()
+}

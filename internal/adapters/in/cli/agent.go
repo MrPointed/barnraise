@@ -241,7 +241,7 @@ func (e *env) hookCmd() *cobra.Command {
 				return nil // not a Barnraise session
 			default:
 				bin, _ := os.Executable()
-				res = hooks.PreTool(in, pol, hooks.ExistsOnMain(pol.Worktree, pol.MainBranch), bin)
+				res = hooks.PreToolUnlocking(in, pol, hooks.ExistsOnMain(pol.Worktree, pol.MainBranch), bin, e.itemUnlocks)
 			}
 			_ = hooks.Write(e.out, res.Output)
 			if !res.Decision.Allow {
@@ -426,4 +426,20 @@ func (e *env) mcpCmd() *cobra.Command {
 					return strings.TrimSpace(v.Text), v.Passed, err
 				}})
 		}}
+}
+
+// itemUnlocks asks the daemon for the locked files the session's item may
+// change now; nil when it cannot tell (the lock then holds).
+func (e *env) itemUnlocks() []string {
+	item := os.Getenv("BARNRAISE_ITEM")
+	if item == "" || os.Getenv("BARNRAISE_TOKEN") == "" {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	res, err := e.client().GetItem(ctx, req(&pb.ItemRef{Project: os.Getenv("BARNRAISE_PROJECT"), Id: item}))
+	if err != nil {
+		return nil
+	}
+	return res.Msg.GetItem().GetUnlocked()
 }

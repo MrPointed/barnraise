@@ -421,7 +421,7 @@ func (r *Runtime) fillSlots(ctx context.Context, p *Project, m domain.Machine) {
 // was refused for provenance, which is the item's matter and not the
 // slot's or the machine's.
 func (r *Runtime) fillSlot(ctx context.Context, p *Project, slot Slot, failed, untrusted map[string]bool) bool {
-	a, err := r.s.nextWorkSkipping(ctx, p.Name, slot, untrusted)
+	a, err := r.s.nextWorkSkipping(ctx, p.Name, slot, r.withLiveItems(p.Name, untrusted))
 	if err != nil {
 		// No authorized work: the agent records nothing and ends its turn.
 		return false
@@ -1635,5 +1635,27 @@ func renewAll(ctx context.Context, a ports.Arbiter, leases map[string]ports.Leas
 
 func asStrings(v any) []string {
 	out, _ := v.([]string)
+	return out
+}
+
+// withLiveItems adds to skip the items of project with a session running
+// here. An agent that asks the owner keeps its session open, waiting for
+// the answer; the answer put the item back to ready and another slot took
+// it: its start rewrote the shared .barnraise-session/policy.json, and the
+// first session's hook, holding the old hash, refused every call, deliver
+// included, until it ended (one-more-bastion I-216, twice in five minutes,
+// 8.6M tokens).
+func (r *Runtime) withLiveItems(project string, skip map[string]bool) map[string]bool {
+	out := make(map[string]bool, len(skip))
+	for k, v := range skip {
+		out[k] = v
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, ls := range r.running {
+		if ls.project == project && ls.itemID != "" {
+			out[ls.itemID] = true
+		}
+	}
 	return out
 }
