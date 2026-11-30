@@ -159,9 +159,7 @@ func (s *Service) itemText(p *Project, it *domain.Item, withPlan bool) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Kind: %s · Priority: %s · Area: %s · Size: %s · Step: %s\n", it.Kind, it.Priority, def(it.Area, "-"), def(it.Size, p.Cfg().TargetSize), it.Step)
 	b.WriteString(maxChangeNote(p.Cfg().MaxChange))
-	if it.GoalID != "" {
-		fmt.Fprintf(&b, "Goal: %s\n", it.GoalID)
-	}
+	b.WriteString(goalLine(p, it.GoalID))
 	b.WriteString(areaBrief(p.Cfg(), it))
 	b.WriteString(focusBrief(p.Cfg(), it))
 	if typical, slow := verifyEstimate(p.Cfg(), it, s.checkTimings(context.Background(), p)); typical > 0 {

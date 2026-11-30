@@ -11,12 +11,15 @@ import (
 
 // NewItem is the input to create an item.
 type NewItem struct {
-	Title      string             `json:"title"`
-	Body       string             `json:"body,omitempty"`
-	Kind       string             `json:"kind,omitempty"`
-	Priority   string             `json:"priority,omitempty"`
-	Area       string             `json:"area,omitempty"`
-	GoalID     string             `json:"goal_id,omitempty"`
+	Title    string `json:"title"`
+	Body     string `json:"body,omitempty"`
+	Kind     string `json:"kind,omitempty"`
+	Priority string `json:"priority,omitempty"`
+	Area     string `json:"area,omitempty"`
+	GoalID   string `json:"goal_id,omitempty"`
+	// NoGoal keeps a feature out of the active goal (its proposal did not
+	// name the goal).
+	NoGoal     bool               `json:"no_goal,omitempty"`
 	Size       string             `json:"size,omitempty"`
 	Class      string             `json:"class,omitempty"`
 	Criteria   []domain.Criterion `json:"criteria,omitempty"`
@@ -114,7 +117,7 @@ func (s *Service) CreateItem(ctx context.Context, project string, a Actor, in Ne
 	lane := domain.Lane(in.Lane)
 	if lane == "" {
 		g := p.state.ActiveGoal()
-		inGoal := goalID != "" || (g != nil && in.Kind != "bug" && in.Kind != "improvement" && in.Kind != "self_improvement")
+		inGoal := goalID != "" || (g != nil && !in.NoGoal && in.Kind != "bug" && in.Kind != "improvement" && in.Kind != "self_improvement")
 		if inGoal && goalID == "" && g != nil {
 			goalID = g.ID
 		}

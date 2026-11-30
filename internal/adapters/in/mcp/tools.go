@@ -459,7 +459,7 @@ func proposeTool() *tool {
 			"impact":    str("What gets better, and for whom, if it is done."),
 			"size":      str("Estimate such as 1h, 2h-6h or 2d."),
 			"area":      str("Area of the project it touches."),
-			"goal_link": str("How it serves the current goal, or 'none' with why it still matters."),
+			"goal_link": str("Name the goal's id (G-4) only when this work moves the goal's done-when; the item then counts for the goal. Otherwise say what it serves, or 'none' with why it still matters."),
 			"kind":      enum("Kind of change. self_improvement changes how the agents work.", "feature", "improvement", "bug", "self_improvement"),
 			"priority":  integer("0 (highest) to 3. Defaults to 2.", 0, 3),
 			"blocks":    boolean("true only when your item cannot be delivered without this change: it becomes an item now, for your item to wait for."),

@@ -176,8 +176,9 @@ func (s *Service) DecideProposal(ctx context.Context, project string, a Actor, i
 		if derr != nil {
 			s.d.Log.Warn("item document", "proposal", pr.ID, "err", derr)
 		}
+		goalID, noGoal := proposalGoal(p.Snapshot().ActiveGoal(), pr.GoalLink)
 		res, err := s.CreateItem(ctx, p.Name, Owner(actorName(a)), NewItem{Title: pr.Title, Kind: kind, Priority: pr.Priority.String(), Area: pr.Area, Size: pr.Size,
-			Body: strings.TrimSpace(body)})
+			Body: strings.TrimSpace(body), GoalID: goalID, NoGoal: noGoal})
 		if err != nil {
 			return nil, err
 		}

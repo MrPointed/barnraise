@@ -510,7 +510,7 @@ func (e *env) proposeCmd() *cobra.Command {
 	f.StringVar(&p.Impact, "impact", "", "impact")
 	f.StringVar(&p.Size, "size", "", "size")
 	f.StringVar(&p.Area, "area", "", "area")
-	f.StringVar(&p.GoalLink, "goal-link", "", "relation to the goal")
+	f.StringVar(&p.GoalLink, "goal-link", "", "relation to the goal: name its id (G-4) only when the work moves its done-when, the item then counts for the goal")
 	f.StringVar(&p.Kind, "kind", "improvement", "feature, improvement, bug, self_improvement")
 	f.Int32Var(&prio, "priority", 2, "0 to 3")
 	return c
