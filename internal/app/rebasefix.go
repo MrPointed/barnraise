@@ -81,7 +81,7 @@ func (s *Service) prepareRebase(ctx context.Context, p *Project, it *domain.Item
 	if err == nil && base == main {
 		return nil // already on main
 	}
-	if !sentBack && (err != nil || !s.mainMovedUnder(ctx, p, base, main, head)) {
+	if !sentBack && (err != nil || writesNoCode(p, it, step) || !s.mainMovedUnder(ctx, p, base, main, head)) {
 		return nil
 	}
 	// What the last session left uncommitted rides on the branch first.
@@ -363,4 +363,16 @@ func (s *Service) catchUpWithDeps(ctx context.Context, p *Project, it *domain.It
 	}
 	s.pushRebased(ctx, p, it, dir)
 	_, _ = s.emit(ctx, p, domain.EvItemUpdated, it.ID, "barnraise", domain.Payload{Note: "Barnraise put the branch on main " + short(main) + " before the check: the items it waited for have landed"})
+}
+
+// writesNoCode reports whether the step's agent only reviews: a rebase that
+// stops at conflicts is never left to a reviewer, who does not resolve them
+// and sends the item back for them (one-more-bastion I-185's quick-look).
+func writesNoCode(p *Project, it *domain.Item, step string) bool {
+	f, err := p.Cfg().FlowOf(it.Kind, it.Area)
+	if err != nil {
+		return true
+	}
+	st, ok := f.Step(step)
+	return !ok || st.Review || st.Type != domain.StepAgent
 }

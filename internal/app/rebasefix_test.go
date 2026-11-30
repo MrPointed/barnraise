@@ -277,3 +277,26 @@ func TestCheckRunsOnTheRepairItWaitedFor(t *testing.T) {
 		t.Fatalf("the item's change was lost: %q", got)
 	}
 }
+
+// A rebase that may stop at conflicts is never started for a reviewer's
+// session: one-more-bastion I-185's quick-look got a branch stopped at a
+// conflict and sent the item back for it. The implementer's session gets it.
+func TestNoStoppedRebaseForAReview(t *testing.T) {
+	e := newEnv(t, withGit(), withFiles(map[string]string{"a.txt": "one\ntwo\nthree\n"}))
+	it := e.ready("simple", "under review", "x")
+	e.start(it.ID)
+	dir := e.workspace(it.ID, map[string]string{"a.txt": "one\nTWO item\nthree\n"})
+	if _, err := e.svc.commitStep(e.ctx, e.p, it.ID, "item work"); err != nil {
+		t.Fatal(err)
+	}
+	e.repo.PushToMain(t, "main edit", map[string]string{"a.txt": "one\nTWO main\nthree\n"})
+	if left := e.svc.prepareRebase(e.ctx, e.p, e.item(it.ID), "quick-look", dir); len(left) != 0 {
+		t.Fatalf("a review session got a rebase stopped at %v", left)
+	}
+	if conflictRebaser(e.p).Unfinished(e.ctx, dir) {
+		t.Fatal("a rebase is left halfway for the reviewer")
+	}
+	if left := e.svc.prepareRebase(e.ctx, e.p, e.item(it.ID), "implement", dir); len(left) != 1 {
+		t.Fatalf("the implementer's session did not get the conflict to resolve: %v", left)
+	}
+}
