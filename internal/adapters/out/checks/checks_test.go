@@ -437,3 +437,22 @@ func TestRunsOnMainAreSharedPerCommit(t *testing.T) {
 		t.Fatalf("a new main commit did not run again (%d runs)", checkouts)
 	}
 }
+
+// one-more-bastion I-220: the same failures, printed by a parallel pool in
+// another order each run, are one failure, not chance.
+func TestFailureSignatureIgnoresOrderAndPassingLines(t *testing.T) {
+	run1 := "FAIL tests/fixture_paths.gd (exit 1, 6s)\nok   tests/frontispiece.gd (2s)\nFAIL tests/golden_replay.gd (exit 1, 142s)\nok   tests/waves.gd (3s)"
+	run2 := "ok   tests/waves.gd (4s)\nFAIL tests/golden_replay.gd (exit 1, 91s)\nFAIL tests/fixture_paths.gd (exit 1, 5s)\nok   tests/frontispiece.gd (1s)"
+	if failureSignature(run1) != failureSignature(run2) {
+		t.Fatalf("%q\n%q", failureSignature(run1), failureSignature(run2))
+	}
+	if failureSignature(run1) == failureSignature("FAIL tests/other.gd (exit 1, 2s)") {
+		t.Fatal("different failures matched")
+	}
+	if changingFailures([]string{run1, run2}, []bool{true}) != "" {
+		t.Fatal("the same failures in another order were called chance")
+	}
+	if failureSignature("build broke at step 4") != "build broke at step #" {
+		t.Fatal("no failure lines: the whole summary")
+	}
+}

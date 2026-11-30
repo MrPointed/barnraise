@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -478,9 +479,23 @@ func (r *Runner) postWebhook(ctx context.Context, spec ports.CheckSpec) error {
 var digitsRe = regexp.MustCompile(`[0-9]+`)
 
 // failureSignature is a failure's summary without what changes from run to
-// run (times, counts, temporary names), "" when there is none.
+// run (times, counts, temporary names, the order a parallel pool finishes
+// in), "" when there is none: the set of its failure lines when it has
+// any. one-more-bastion I-220 failed the same two tests on three runs, but
+// the pool printed its lines in another order each time, and the agent was
+// told its change brought in chance.
 func failureSignature(summary string) string {
-	return strings.TrimSpace(digitsRe.ReplaceAllString(summary, "#"))
+	var lines []string
+	for l := range strings.SplitSeq(summary, "\n") {
+		if t := strings.TrimSpace(l); failLineRe.MatchString(t) {
+			lines = append(lines, digitsRe.ReplaceAllString(t, "#"))
+		}
+	}
+	if len(lines) == 0 {
+		return strings.TrimSpace(digitsRe.ReplaceAllString(summary, "#"))
+	}
+	slices.Sort(lines)
+	return strings.Join(slices.Compact(lines), "\n")
 }
 
 // changingFailures says, when the branch failed every run but not the same
