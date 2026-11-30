@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"sort"
 	"strings"
 
@@ -40,7 +41,7 @@ func (s *Service) olderCollision(ctx context.Context, p *Project, it *domain.Ite
 	for _, o := range others {
 		for _, ref := range []string{o.Branch, "origin/" + o.Branch} {
 			if left, err := col.Collisions(ctx, ref, head); err == nil {
-				if len(left) > 0 {
+				if left = codeOnly(left); len(left) > 0 {
 					return o.ID, left
 				}
 				break
@@ -54,4 +55,21 @@ func (s *Service) olderCollision(ctx context.Context, p *Project, it *domain.Ite
 func collisionReason(other string, files []string) string {
 	return fmt.Sprintf("its changes collide with %s, which goes first (higher priority or started earlier) and is not on main yet, in %s: it waits for %s to land, then this step runs again and the merge queue settles the rest",
 		other, strings.Join(files, ", "), other)
+}
+
+// docExt are prose files: two items rewriting one sentence of a document
+// resolve it in a minute at the rebase, while waiting held one-more-bastion's
+// I-238 for hours behind I-234 behind I-231 (still being written) over a
+// sentence of concept/state-ownership.md every refactoring item edits.
+var docExt = map[string]bool{".md": true, ".txt": true, ".rst": true, ".adoc": true}
+
+// codeOnly drops the prose files from a collision: only code makes an item wait.
+func codeOnly(files []string) []string {
+	var out []string
+	for _, f := range files {
+		if !docExt[strings.ToLower(filepath.Ext(f))] {
+			out = append(out, f)
+		}
+	}
+	return out
 }
