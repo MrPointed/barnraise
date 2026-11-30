@@ -21,3 +21,25 @@ func TestGoesFirstPriorityThenAge(t *testing.T) {
 		t.Fatal("same priority and age: the id decides, one way only")
 	}
 }
+
+func TestProposalsOnDifferentFilesAreNotDuplicates(t *testing.T) {
+	a := &Proposal{ID: "P-2", Area: "arena", Title: "Narrow run_flow.gd and horde_march.gd to their state groups",
+		Problem: "run_flow.gd and horde_march.gd take the whole Arena. Mark them in concept/state-ownership.md."}
+	b := &Proposal{ID: "P-1", Area: "arena", Status: ProposalOpen, Title: "Narrow keeper_combat.gd and field_militia.gd to their state groups",
+		Problem: "keeper_combat.gd and field_militia.gd take the whole Arena. Mark them in concept/state-ownership.md."}
+	if m, dup := FindDuplicate(a, []*Proposal{b}, nil); dup {
+		t.Fatalf("different scripts matched %v", m)
+	}
+	c := &Proposal{ID: "P-3", Area: "arena", Title: "Narrow keeper_combat.gd and field_militia.gd to state groups",
+		Problem: "keeper_combat.gd and field_militia.gd take the whole Arena. Mark them in concept/state-ownership.md."}
+	if _, dup := FindDuplicate(c, []*Proposal{b}, nil); !dup {
+		t.Fatal("the same scripts and words must still match")
+	}
+	it := &Item{ID: "I-1", Area: "arena", Status: StatusReady, Title: "Narrow keeper_combat.gd and field_militia.gd to state groups", Body: b.Problem}
+	if _, dup := FindDuplicate(a, nil, []*Item{it}); dup {
+		t.Fatal("an item on other scripts matched")
+	}
+	if !apartFiles("fix a.gd", "fix b.gd") || apartFiles("no files", "fix b.gd") {
+		t.Fatal("apartFiles")
+	}
+}

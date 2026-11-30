@@ -3,6 +3,7 @@ package domain
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -185,7 +186,11 @@ func FindDuplicate(p *Proposal, proposals []*Proposal, items []*Item) (Match, bo
 		if o.Status != ProposalOpen && o.Status != ProposalLater && o.Status != ProposalApproved {
 			continue
 		}
-		if s := Similarity(text, o.Title+" "+o.Problem); s > best.Score {
+		other := o.Title + " " + o.Problem
+		if apartFiles(text, other) {
+			continue
+		}
+		if s := Similarity(text, other); s > best.Score {
 			best = Match{ID: o.ID, Score: s}
 		}
 	}
@@ -193,7 +198,11 @@ func FindDuplicate(p *Proposal, proposals []*Proposal, items []*Item) (Match, bo
 		if it.Status.Terminal() || AreaName(it.Area) != AreaName(p.Area) {
 			continue
 		}
-		if s := Similarity(text, it.Title+" "+it.Body); s > best.Score {
+		other := it.Title + " " + it.Body
+		if apartFiles(text, other) {
+			continue
+		}
+		if s := Similarity(text, other); s > best.Score {
 			best = Match{ID: it.ID, Score: s}
 		}
 	}
@@ -386,3 +395,36 @@ type Message struct {
 
 // MaxMessageLen keeps messages short.
 const MaxMessageLen = 2000
+
+// fileRe finds the file names a text cites (keeper_combat.gd, docs/a.md).
+var fileRe = regexp.MustCompile(`[A-Za-z0-9_./-]+\.[a-z][a-z0-9]{0,4}\b`)
+
+// apartFiles reports two texts that both cite files and share few of them:
+// they are about different code, however alike the wording. Proposals
+// written from one template ("Narrow X to their state groups") matched
+// each other on the template and one became a comment on the other,
+// though they named different scripts (one-more-bastion P-314, P-315).
+func apartFiles(a, b string) bool {
+	fa, fb := citedFiles(a), citedFiles(b)
+	if len(fa) == 0 || len(fb) == 0 {
+		return false
+	}
+	inter := 0
+	for f := range fa {
+		if fb[f] {
+			inter++
+		}
+	}
+	return float64(inter)/float64(len(fa)+len(fb)-inter) < DuplicateThreshold
+}
+
+func citedFiles(s string) map[string]bool {
+	out := map[string]bool{}
+	for _, f := range fileRe.FindAllString(s, -1) {
+		f = strings.TrimSuffix(f, ".")
+		if strings.Contains(f, "/") || strings.Count(f, ".") == 1 {
+			out[strings.ToLower(f)] = true
+		}
+	}
+	return out
+}
