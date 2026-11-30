@@ -897,3 +897,18 @@ func TestMergeQueueWaitIsNotACheckInFlight(t *testing.T) {
 		t.Fatalf("%d, want the running check", n)
 	}
 }
+
+// A check an agent runs through verify is work in flight: a restart waits
+// for it instead of leaving it orphaned (one-more-bastion I-187).
+func TestVerifyIsWorkInFlight(t *testing.T) {
+	e := newEnv(t)
+	if e.svc.WorkInFlight() != 0 || e.svc.ChecksInFlight() != 0 {
+		t.Fatal("work in flight on an idle daemon")
+	}
+	e.svc.verifyMu.Lock()
+	e.svc.verifying = map[string]*verifyCall{"demo/I-1": {done: make(chan struct{})}}
+	e.svc.verifyMu.Unlock()
+	if e.svc.WorkInFlight() != 1 || e.svc.ChecksInFlight() != 1 {
+		t.Fatalf("a running verify: work %d, checks %d", e.svc.WorkInFlight(), e.svc.ChecksInFlight())
+	}
+}
