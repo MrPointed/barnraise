@@ -477,3 +477,18 @@ func (c *Criterion) UnmarshalJSON(data []byte) error {
 	*c = Criterion(p)
 	return nil
 }
+
+// GoesFirst orders two items whose changes collide: the higher priority
+// first, then the older. A P0 that repairs the checks every item runs
+// waited behind a P2 that waited behind an item still being written
+// (one-more-bastion I-232 behind I-231 behind I-218). The order is total,
+// so two items never wait for each other.
+func GoesFirst(a, b *Item) bool {
+	if a.Priority != b.Priority {
+		return a.Priority < b.Priority
+	}
+	if !a.CreatedAt.Equal(b.CreatedAt) {
+		return a.CreatedAt.Before(b.CreatedAt)
+	}
+	return a.ID < b.ID
+}

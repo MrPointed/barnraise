@@ -10,9 +10,10 @@ import (
 	"github.com/leandrodaf/barnraise/internal/ports"
 )
 
-// olderCollision finds the item, older than it and not on main yet, whose
-// branch cannot land together with head: the two change the same lines.
-// The older one goes first and this one waits for it, instead of both
+// olderCollision finds the item that goes before it (domain.GoesFirst: the
+// higher priority, then the older) and is not on main yet, whose branch
+// cannot land together with head: the two change the same lines. That one
+// goes first and this one waits for it, instead of both
 // going on and the later one being sent back round after round to resolve
 // against each new state of the other (one-more-bastion I-124 lost hours
 // to items that kept changing its files). Mechanical conflicts do not count.
@@ -27,15 +28,15 @@ func (s *Service) olderCollision(ctx context.Context, p *Project, it *domain.Ite
 		if o.ID == it.ID || o.Branch == "" || (o.Status != domain.StatusInProgress && o.Status != domain.StatusQueued && o.Status != domain.StatusBlocked) {
 			continue
 		}
-		if !o.CreatedAt.Before(it.CreatedAt) || domain.Contains(o.Deps, it.ID) {
-			continue // the newer one waits; never two items waiting for each other
+		if !domain.GoesFirst(o, it) || domain.Contains(o.Deps, it.ID) {
+			continue // one order for all: never two items waiting for each other
 		}
 		if len(o.FilesTouched) > 0 && !domain.FilesOverlap(files, o.FilesTouched) {
 			continue // what it delivered so far touches none of these files
 		}
 		others = append(others, o)
 	}
-	sort.Slice(others, func(i, j int) bool { return others[i].CreatedAt.Before(others[j].CreatedAt) })
+	sort.Slice(others, func(i, j int) bool { return domain.GoesFirst(others[i], others[j]) })
 	for _, o := range others {
 		for _, ref := range []string{o.Branch, "origin/" + o.Branch} {
 			if left, err := col.Collisions(ctx, ref, head); err == nil {
@@ -51,6 +52,6 @@ func (s *Service) olderCollision(ctx context.Context, p *Project, it *domain.Ite
 
 // collisionReason is the blocked step's reason, one sentence.
 func collisionReason(other string, files []string) string {
-	return fmt.Sprintf("its changes collide with %s, which started earlier and is not on main yet, in %s: it waits for %s to land, then this step runs again and the merge queue settles the rest",
+	return fmt.Sprintf("its changes collide with %s, which goes first (higher priority or started earlier) and is not on main yet, in %s: it waits for %s to land, then this step runs again and the merge queue settles the rest",
 		other, strings.Join(files, ", "), other)
 }
