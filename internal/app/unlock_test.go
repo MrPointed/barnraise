@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -109,5 +111,23 @@ func TestPastPlanApprovalThePlannedLockedFileIsOpen(t *testing.T) {
 	got := e.svc.lockedChanges(e.ctx, e.p, main, []string{"tests/kinds_test.go", "tests/other_test.go"}, it.ID)
 	if len(got) != 1 || got[0] != "tests/other_test.go" {
 		t.Fatalf("locked %v, want only the test the plan does not name", got)
+	}
+}
+
+// The runner's hooks: main's commit for sharing runs on main, and the
+// folders whose logs a failing check may quote.
+func TestCheckRunnerHooks(t *testing.T) {
+	e := newEnv(t, withGit())
+	main, _ := e.repo.Git.MainHead(e.ctx)
+	if got := e.svc.MainHeadOf(e.ctx, "demo"); got == "" || got != main {
+		t.Fatalf("MainHeadOf = %q, want %q", got, main)
+	}
+	if e.svc.MainHeadOf(e.ctx, "nope") != "" {
+		t.Fatal("an unknown project has a main")
+	}
+	roots := e.svc.checkLogRoots(e.p, domain.CheckDef{Writable: []string{"state/logs", " ", "/abs/out"}}, "/wt/I-1")
+	want := []string{"/wt/I-1", filepath.Join(e.p.Cfg().Root, "state/logs"), "/abs/out"}
+	if !slices.Equal(roots, want) {
+		t.Fatalf("roots %v, want %v", roots, want)
 	}
 }
