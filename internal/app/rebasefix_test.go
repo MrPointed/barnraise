@@ -249,3 +249,31 @@ func TestSessionStartsOnMainWhenMainMovedUnderTheItem(t *testing.T) {
 		t.Fatalf("the item's change was lost: %q", got)
 	}
 }
+
+// nobira I-6 waited for I-73, the repair of its device check; I-73 landed and
+// the check ran again on I-6's old branch, failing on the line I-73 fixed.
+// Before the check, the branch now holds what it waited for.
+func TestCheckRunsOnTheRepairItWaitedFor(t *testing.T) {
+	e := newEnv(t, withGit(), withFiles(map[string]string{"build.sh": "source x\n", "a.txt": "one\n"}))
+	it := e.ready("simple", "app screen", "x")
+	e.start(it.ID)
+	dir := e.workspace(it.ID, map[string]string{"a.txt": "one item\n"})
+	if _, err := e.svc.commitStep(e.ctx, e.p, it.ID, "item work"); err != nil {
+		t.Fatal(err)
+	}
+	fixed := e.repo.PushToMain(t, "fix(build): run under bash", map[string]string{"build.sh": "exec bash x\n"})
+	repair := e.ready("simple", "repair the build", "y")
+	e.mutate(repair.ID, func(x *domain.Item) { x.Status, x.MergeCommit = domain.StatusIntegrated, fixed })
+	e.mutate(it.ID, func(x *domain.Item) { x.Deps = []string{repair.ID} })
+
+	e.svc.catchUpWithDeps(e.ctx, e.p, e.item(it.ID), dir)
+	if base := testkit.RunGit(t, dir, "merge-base", "HEAD", fixed); base != fixed {
+		t.Fatal("the branch does not hold the repair it waited for")
+	}
+	if got := testkit.RunGit(t, dir, "show", "HEAD:build.sh"); got != "exec bash x" {
+		t.Fatalf("build.sh = %q", got)
+	}
+	if got := testkit.RunGit(t, dir, "show", "HEAD:a.txt"); got != "one item" {
+		t.Fatalf("the item's change was lost: %q", got)
+	}
+}

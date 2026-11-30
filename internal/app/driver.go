@@ -619,6 +619,7 @@ func (s *Service) runCheckStep(ctx context.Context, p *Project, it *domain.Item,
 	if err != nil {
 		return err
 	}
+	s.catchUpWithDeps(ctx, p, it, dir)
 	names := s.checkNames(p, st)
 	in := s.checkInputs(ctx, p, it, dir)
 	head, main, touched, lockFiles := in.head, in.main, in.touched, in.lockFiles

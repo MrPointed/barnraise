@@ -314,3 +314,53 @@ func (s *Service) mainRepairItem(ctx context.Context, p *Project, check, seenOn,
 	}
 	return res.Item.ID
 }
+
+// catchUpWithDeps puts the branch on main before a check when an item it
+// waited for has landed and the branch does not hold it yet: the wait was
+// for what that item brings. nobira I-6 waited for I-73, the repair of its
+// device check; I-73 landed, and the check ran again on I-6's old branch,
+// failed on the very line I-73 fixed, and went back to I-6's agent. A clean
+// rebase is pushed; one that conflicts is undone and the check runs as before.
+func (s *Service) catchUpWithDeps(ctx context.Context, p *Project, it *domain.Item, dir string) {
+	cr := conflictRebaser(p)
+	g := p.Ports().Git
+	if cr == nil || it == nil || len(it.Deps) == 0 {
+		return
+	}
+	head, err := g.Head(ctx, dir)
+	if err != nil || head == "" {
+		return
+	}
+	snap := p.Snapshot()
+	behind := false
+	for _, id := range it.Deps {
+		d := snap.Items[id]
+		if d == nil || d.Status != domain.StatusIntegrated || d.MergeCommit == "" {
+			continue
+		}
+		if base, err := g.MergeBase(ctx, d.MergeCommit, head); err != nil || base != d.MergeCommit {
+			behind = true
+			break
+		}
+	}
+	if !behind {
+		return
+	}
+	if err := g.Fetch(ctx); err != nil {
+		s.d.Log.Debug("fetch before catching up with landed dependencies", "err", err)
+	}
+	main, err := g.MainHead(ctx)
+	if err != nil || main == "" {
+		return
+	}
+	if _, err := s.commitStep(ctx, p, it.ID, "chore("+it.ID+"): pending changes before catching up with main"); err != nil {
+		return
+	}
+	left, err := cr.StartRebase(ctx, dir, main, rebaseSides())
+	if err != nil || len(left) > 0 {
+		_ = cr.AbortUnfinished(ctx, dir)
+		return
+	}
+	s.pushRebased(ctx, p, it, dir)
+	_, _ = s.emit(ctx, p, domain.EvItemUpdated, it.ID, "barnraise", domain.Payload{Note: "Barnraise put the branch on main " + short(main) + " before the check: the items it waited for have landed"})
+}
