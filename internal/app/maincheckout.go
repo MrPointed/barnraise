@@ -39,3 +39,17 @@ func (s *Service) MainCheckout(ctx context.Context, project string, spec ports.C
 	}
 	return dir, done
 }
+
+// MainHeadOf is the project's main commit now, "" when unknown: the check
+// runner shares one run of a check per main commit among the items asking.
+func (s *Service) MainHeadOf(ctx context.Context, project string) string {
+	p, err := s.Project(project)
+	if err != nil || p.Ports().Git == nil {
+		return ""
+	}
+	h, err := p.Ports().Git.MainHead(ctx)
+	if err != nil {
+		return ""
+	}
+	return h
+}

@@ -382,3 +382,58 @@ func TestFailingCheckQuotesTheLogItPointsAt(t *testing.T) {
 		t.Fatalf("a log outside the check's folders was read:\n%s", res.Summary)
 	}
 }
+
+// Several items failing the same check at once each ran it on main: nobira
+// queued four Android builds of one main commit for hours. One run per check
+// and main commit serves them all; a new main commit runs again.
+func TestRunsOnMainAreSharedPerCommit(t *testing.T) {
+	var mu sync.Mutex
+	checkouts := 0
+	head := "aaaa1111"
+	mainDir := t.TempDir()
+	r := newRunner(t, Options{
+		MainDir: func(ports.CheckSpec) (string, func()) {
+			mu.Lock()
+			checkouts++
+			mu.Unlock()
+			return mainDir, nil
+		},
+		MainHead: func() string { mu.Lock(); defer mu.Unlock(); return head },
+	})
+	failing := func() ports.CheckSpec {
+		s := spec(t.TempDir(), `if [ -n "$BARNRAISE_MAIN" ]; then sleep 0.2; exit 1; fi; exit 1`)
+		s.Def.FlakyRetries = 1
+		return s
+	}
+	var wg sync.WaitGroup
+	results := make([]domain.CheckResult, 4)
+	for i := range results {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			res, _, err := r.Run(context.Background(), failing())
+			if err != nil {
+				t.Error(err)
+			}
+			results[i] = res
+		}()
+	}
+	wg.Wait()
+	if checkouts != 1 {
+		t.Fatalf("%d runs on main for one main commit, want 1", checkouts)
+	}
+	for _, res := range results {
+		if !res.MainRed {
+			t.Fatalf("an item did not get main's result: %+v", res)
+		}
+	}
+	mu.Lock()
+	head = "bbbb2222"
+	mu.Unlock()
+	if _, _, err := r.Run(context.Background(), failing()); err != nil {
+		t.Fatal(err)
+	}
+	if checkouts != 2 {
+		t.Fatalf("a new main commit did not run again (%d runs)", checkouts)
+	}
+}

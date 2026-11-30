@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/leandrodaf/barnraise/internal/adapters/out/execx"
@@ -38,6 +39,9 @@ type Options struct {
 	// MainDir returns a checkout of main to tell a failure of the item from
 	// one main has too ("" = none), and what to call once done with it.
 	MainDir func(spec ports.CheckSpec) (string, func())
+	// MainHead is main's commit now, "" when unknown: runs of one check on
+	// one main commit are shared.
+	MainHead func() string
 	// AreaOf resolves a touched file to its area ("" = no area).
 	AreaOf func(file string) string
 	// Remote dispatches a check to a machine with the label.
@@ -74,7 +78,25 @@ type Options struct {
 }
 
 // Runner implements ports.CheckRunner.
-type Runner struct{ o Options }
+type Runner struct {
+	o Options
+
+	mainMu   sync.Mutex
+	mainRuns map[string]*mainRun // check and main commit -> its run on main
+}
+
+// mainRun is one run of a check on a main commit, shared by the items that
+// ask for it while it runs and for mainReuse after.
+type mainRun struct {
+	done chan struct{}
+	out  runOutcome
+	ran  bool
+	err  error
+	at   time.Time
+}
+
+// mainReuse is how long a check's result on a main commit is reused.
+const mainReuse = 6 * time.Hour
 
 var _ ports.CheckRunner = (*Runner)(nil)
 
@@ -235,15 +257,24 @@ func (r *Runner) runLocal(ctx context.Context, spec ports.CheckSpec, res *domain
 		mainSpec := spec
 		mainSpec.Main = true
 		// Once on main is enough: red there too says the item is not at
-		// fault; green says it is.
-		if dir, done := r.o.MainDir(mainSpec); dir != "" {
-			out, err := r.once(ctx, mainSpec, dir, true, 1)
+		// fault; green says it is. One run per check and main commit serves
+		// every item that asks (several items failing the same check each
+		// ran their own: nobira queued four Android builds of one main).
+		out, ran, err := r.onMain(r.mainKey(def), func() (runOutcome, bool, error) {
+			dir, done := r.o.MainDir(mainSpec)
+			if dir == "" {
+				return runOutcome{}, false, nil
+			}
 			if done != nil {
-				done()
+				defer done()
 			}
-			if err != nil {
-				return err
-			}
+			o, err := r.once(ctx, mainSpec, dir, true, 1)
+			return o, err == nil, err
+		})
+		if err != nil {
+			return err
+		}
+		if ran {
 			total += out.duration
 			main = append(main, out.passed)
 		}
@@ -564,4 +595,57 @@ func readTail(path string, n int64) ([]byte, error) {
 		}
 	}
 	return io.ReadAll(f)
+}
+
+// mainKey names a check's run on main as it is now; "" when main is unknown.
+func (r *Runner) mainKey(def domain.CheckDef) string {
+	if r.o.MainHead == nil {
+		return ""
+	}
+	h := r.o.MainHead()
+	if h == "" {
+		return ""
+	}
+	return def.Name + "\x00" + def.Fingerprint() + "\x00" + h
+}
+
+// onMain runs fn once per key: a caller that comes while it runs waits for
+// it, one that comes after reuses it for mainReuse. An empty key runs fn.
+func (r *Runner) onMain(key string, fn func() (runOutcome, bool, error)) (runOutcome, bool, error) {
+	if key == "" {
+		return fn()
+	}
+	r.mainMu.Lock()
+	if r.mainRuns == nil {
+		r.mainRuns = map[string]*mainRun{}
+	}
+	for k, m := range r.mainRuns { // forget old runs
+		select {
+		case <-m.done:
+			if time.Since(m.at) > mainReuse {
+				delete(r.mainRuns, k)
+			}
+		default:
+		}
+	}
+	if m, ok := r.mainRuns[key]; ok {
+		r.mainMu.Unlock()
+		<-m.done
+		if m.err == nil && m.ran {
+			return m.out, true, nil
+		}
+		return fn() // the shared run failed to start: try on our own
+	}
+	m := &mainRun{done: make(chan struct{})}
+	r.mainRuns[key] = m
+	r.mainMu.Unlock()
+	m.out, m.ran, m.err = fn()
+	m.at = time.Now()
+	close(m.done)
+	if m.err != nil || !m.ran {
+		r.mainMu.Lock()
+		delete(r.mainRuns, key)
+		r.mainMu.Unlock()
+	}
+	return m.out, m.ran, m.err
 }

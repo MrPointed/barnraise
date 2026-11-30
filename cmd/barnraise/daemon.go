@@ -930,6 +930,12 @@ func (d *daemon) newRunner(cfg *domain.ProjectConfig, ch ports.CodeHost) *checks
 			}
 			return d.svc.MainCheckout(context.Background(), project, spec)
 		},
+		MainHead: func() string {
+			if d.svc == nil {
+				return ""
+			}
+			return d.svc.MainHeadOf(context.Background(), project)
+		},
 		Plugin: func(ctx context.Context, name string, spec ports.CheckSpec) (domain.CheckResult, bool, error) {
 			h, err := d.pluginOf(project, name)
 			if err != nil {
