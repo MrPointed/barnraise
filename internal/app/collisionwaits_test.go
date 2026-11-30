@@ -60,7 +60,7 @@ func TestCollisionBlockRecordsItsWait(t *testing.T) {
 }
 
 func TestCodeOnlyDropsProse(t *testing.T) {
-	got := codeOnly([]string{"concept/state-ownership.md", "bastion.gd", "NOTES.TXT"})
+	got := codeOnly([]string{"concept/state-ownership.md", "bastion.gd", "GUIDE.MD"})
 	if len(got) != 1 || got[0] != "bastion.gd" {
 		t.Fatal(got)
 	}

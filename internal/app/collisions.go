@@ -61,7 +61,7 @@ func collisionReason(other string, files []string) string {
 // resolve it in a minute at the rebase, while waiting held one-more-bastion's
 // I-238 for hours behind I-234 behind I-231 (still being written) over a
 // sentence of concept/state-ownership.md every refactoring item edits.
-var docExt = map[string]bool{".md": true, ".txt": true, ".rst": true, ".adoc": true}
+var docExt = map[string]bool{".md": true, ".rst": true, ".adoc": true}
 
 // codeOnly drops the prose files from a collision: only code makes an item wait.
 func codeOnly(files []string) []string {
