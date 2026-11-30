@@ -180,3 +180,51 @@ func TestStoppedRebaseLeavesTheAgentOnlyRealConflicts(t *testing.T) {
 		t.Fatalf("test.gd has no base section for the agent:\n%s", got)
 	}
 }
+
+// One-more-bastion I-232: the item's first commit conflicted on one file and
+// a later one on another. The rebase for the agent stops once, with both.
+func TestStartRebaseStopsOnceWithEveryCommitsConflicts(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	f := newFixture(t)
+	r := New(f.c1, "origin", "main")
+	write(t, f.c1, "a.txt", "a\n")
+	write(t, f.c1, "b.txt", "b\n")
+	g(t, f.c1, "add", "-A")
+	g(t, f.c1, "commit", "-q", "-m", "two files")
+	main0 := g(t, f.c1, "rev-parse", "HEAD")
+	if err := r.EnsureBranch(ctx, "b", main0); err != nil {
+		t.Fatal(err)
+	}
+	wt := filepath.Join(t.TempDir(), "wt")
+	if err := r.AddWorktree(ctx, wt, "b"); err != nil {
+		t.Fatal(err)
+	}
+	write(t, wt, "a.txt", "a from item\n")
+	if _, _, err := r.CommitAll(ctx, wt, "first\n\nBarnraise-Item: I-9"); err != nil {
+		t.Fatal(err)
+	}
+	write(t, wt, "b.txt", "b from item\n")
+	if _, _, err := r.CommitAll(ctx, wt, "second\n\nBarnraise-Item: I-9"); err != nil {
+		t.Fatal(err)
+	}
+	write(t, f.c1, "a.txt", "a from main\n")
+	write(t, f.c1, "b.txt", "b from main\n")
+	g(t, f.c1, "commit", "-q", "-am", "main edits")
+	onto := g(t, f.c1, "rev-parse", "HEAD")
+
+	left, err := r.StartRebase(ctx, wt, onto, ports.RebaseSides{})
+	slices.Sort(left)
+	if err != nil || !slices.Equal(left, []string{"a.txt", "b.txt"}) {
+		t.Fatalf("start = %v %v, want one stop at a.txt and b.txt", left, err)
+	}
+	write(t, wt, "a.txt", "a from both\n")
+	write(t, wt, "b.txt", "b from both\n")
+	if left, err := r.ContinueRebase(ctx, wt, ports.RebaseSides{}); err != nil || len(left) != 0 || r.Unfinished(ctx, wt) {
+		t.Fatalf("continue = %v %v", left, err)
+	}
+	msg := g(t, wt, "log", "-1", "--format=%B")
+	if !strings.Contains(msg, "- first") || !strings.Contains(msg, "- second") || strings.Count(msg, "Barnraise-Item: I-9") != 1 {
+		t.Fatalf("message %q", msg)
+	}
+}

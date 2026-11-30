@@ -15,6 +15,9 @@ var _ ports.ConflictRebaser = (*Repo)(nil)
 // StartRebase rebases the branch in dir onto onto and stops at the first
 // conflict nobody but a person or an agent can resolve.
 func (r *Repo) StartRebase(ctx context.Context, dir, onto string, sides ports.RebaseSides) ([]string, error) {
+	if err := r.squashBeforeRebase(ctx, dir, onto); err != nil {
+		return nil, err
+	}
 	_, err := r.git(ctx, dir, r.withIdentity(ctx, diff3("rebase", "--quiet", "--no-autostash", onto)...)...)
 	return r.driveRebase(ctx, dir, err, sides)
 }
