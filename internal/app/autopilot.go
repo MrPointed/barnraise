@@ -150,12 +150,7 @@ func (s *Service) autopilotWork(ctx context.Context, p *Project) (decisions []au
 	now := s.d.Clock.Now()
 	// What the advisor left to the owner stands until main moves: an item
 	// that lands afterwards is often what the decision was waiting for.
-	var landed time.Time
-	for _, it := range snap.Items {
-		if it.IntegratedAt.After(landed) {
-			landed = it.IntegratedAt
-		}
-	}
+	landed := lastLanded(snap)
 	left := func(thread string, since time.Time) bool {
 		for _, m := range snap.Discussions[thread] {
 			if m.LeftToOwner && !m.At.Before(since) && !landed.After(m.At) {
@@ -184,7 +179,7 @@ func (s *Service) autopilotWork(ctx context.Context, p *Project) (decisions []au
 		}
 	}
 	sort.Slice(decisions, func(i, j int) bool { return decisions[i].since.Before(decisions[j].since) })
-	return decisions, hasOpenProposal(snap)
+	return decisions, hasOpenProposal(snap, now)
 }
 
 // autopilotDue reports whether the autopilot should run for the project now,
@@ -194,7 +189,7 @@ func (s *Service) autopilotDue(p *Project, now time.Time) bool {
 	if !snap.Autopilot || p.Ports().Advisor == nil {
 		return false
 	}
-	if snap.Paused && !hasOpenProposal(snap) {
+	if snap.Paused && !hasOpenProposal(snap, now) {
 		// A pause starts nothing; the open proposals are still weighed, so
 		// they do not pile up on the owner while the project rests.
 		return false
@@ -223,10 +218,42 @@ func autopilotWeighs(p *Project) bool {
 	return p.Snapshot().Autopilot
 }
 
+// laterReweigh is how long a proposal left for later rests before the
+// autopilot weighs it again: at most once a day, so a busy main does not
+// pay the advisor for the same pile after every merge.
+const laterReweigh = 24 * time.Hour
+
+// lastLanded is when the latest item reached main.
+func lastLanded(snap *domain.State) time.Time {
+	var landed time.Time
+	for _, it := range snap.Items {
+		if it.IntegratedAt.After(landed) {
+			landed = it.IntegratedAt
+		}
+	}
+	return landed
+}
+
+// proposalWaits reports whether the autopilot should weigh the proposal now:
+// an open one always; one left for later once main has moved since, which is
+// most often what it waited for ("open it when I-120 lands"), and a day has
+// passed. Without this a later proposal is never looked at again and the
+// pile only grows until each one expires.
+func proposalWaits(pr *domain.Proposal, landed, now time.Time) bool {
+	switch pr.Status {
+	case domain.ProposalOpen:
+		return true
+	case domain.ProposalLater:
+		return landed.After(pr.DecidedAt) && now.Sub(pr.DecidedAt) >= laterReweigh
+	}
+	return false
+}
+
 // hasOpenProposal reports whether a proposal waits for a decision.
-func hasOpenProposal(snap *domain.State) bool {
+func hasOpenProposal(snap *domain.State, now time.Time) bool {
+	landed := lastLanded(snap)
 	for _, pr := range snap.Proposals {
-		if pr.Status == domain.ProposalOpen {
+		if proposalWaits(pr, landed, now) {
 			return true
 		}
 	}
@@ -278,7 +305,8 @@ func (s *Service) runAutopilot(ctx context.Context, p *Project) int {
 	if proposals && autopilotWeighs(p) {
 		s.autopilotStep(p, "proposals", true)
 		defer s.autopilotStep(p, "proposals", false)
-		verdicts, err := s.triage(ctx, p, func(pr *domain.Proposal) bool { return pr.Status == domain.ProposalOpen })
+		landed, now := lastLanded(p.Snapshot()), s.d.Clock.Now()
+		verdicts, err := s.triage(ctx, p, func(pr *domain.Proposal) bool { return proposalWaits(pr, landed, now) })
 		if err != nil {
 			s.d.Log.Warn("autopilot: the advisor gave no verdict on the proposals", "project", p.Name, "err", err)
 		}

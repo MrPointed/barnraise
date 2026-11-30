@@ -188,8 +188,12 @@ func (s *Service) DecideProposal(ctx context.Context, project string, a Actor, i
 	case "reject":
 		pr.Status = domain.ProposalRejected
 	case "later":
+		// Weighed again and left again keeps the first deadline: a proposal
+		// the autopilot keeps deferring still expires.
+		if pr.Status != domain.ProposalLater || pr.LaterUntil.IsZero() {
+			pr.LaterUntil = now.Add(7 * 24 * time.Hour)
+		}
 		pr.Status = domain.ProposalLater
-		pr.LaterUntil = now.Add(7 * 24 * time.Hour)
 	default:
 		return nil, fmt.Errorf("%w: decision must be approve, reject or later", ErrInvalid)
 	}

@@ -615,3 +615,38 @@ func TestAdvisorInstructionsAreEnglish(t *testing.T) {
 		t.Fatalf("an English project needs no language line:\n%s", en)
 	}
 }
+
+// A proposal left for later is weighed again once main has moved since and a
+// day has passed; one weighed again and left again keeps its first deadline.
+func TestAutopilotWeighsLaterProposalsAgain(t *testing.T) {
+	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
+	decided := now.Add(-48 * time.Hour)
+	later := &domain.Proposal{Status: domain.ProposalLater, DecidedAt: decided}
+	if proposalWaits(later, decided.Add(-time.Hour), now) {
+		t.Fatal("nothing landed since the deferral, yet it is weighed again")
+	}
+	if !proposalWaits(later, decided.Add(time.Hour), now) {
+		t.Fatal("main moved since the deferral, yet it is not weighed again")
+	}
+	if proposalWaits(&domain.Proposal{Status: domain.ProposalLater, DecidedAt: now.Add(-time.Hour)}, now, now) {
+		t.Fatal("weighed again within the day")
+	}
+	if proposalWaits(&domain.Proposal{Status: domain.ProposalRejected, DecidedAt: decided}, now, now) {
+		t.Fatal("a rejected proposal is weighed")
+	}
+
+	e := newEnv(t)
+	res, err := e.svc.Propose(e.ctx, "demo", owner(), prop("A faster list", "cards"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := e.svc.DecideProposal(e.ctx, "demo", owner(), res.Proposal.ID, "later", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.clock.Advance(3 * 24 * time.Hour)
+	again, err := e.svc.DecideProposal(e.ctx, "demo", owner(), res.Proposal.ID, "later", "")
+	if err != nil || !again.LaterUntil.Equal(first.LaterUntil) {
+		t.Fatalf("deadline moved: %v -> %v (%v)", first.LaterUntil, again.LaterUntil, err)
+	}
+}
