@@ -131,3 +131,43 @@ func TestCheckRunnerHooks(t *testing.T) {
 		t.Fatalf("roots %v, want %v", roots, want)
 	}
 }
+
+// one-more-bastion Q-213: the agent wrote its unlock option in prose, and
+// the owner answered it. The answer unlocked nothing (only the advisor's
+// did, and its parser sent "e" and "acrescentar" to UnlockFiles), so the
+// approved edits came back as changes to locked tests.
+func TestOwnerAnswerUnlocksTheFilesAProseOptionNames(t *testing.T) {
+	e := newEnv(t, withCfg(func(c *domain.ProjectConfig) {
+		c.Policy.LockExisting = []string{"tests/**"}
+	}))
+	it := e.ready("simple", "dust kiln", "field")
+	e.start(it.ID)
+	label := "UNLOCK tests/expedition_plan_levels.gd e UNLOCK tests/militia.gd: acrescentar a pesquisa lantern_3 ao registro de teste, sem mudar o que eles verificam"
+	q, err := e.svc.AskOwner(e.ctx, "demo", agent("implementer", it.ID, "implement"), domain.Question{ItemID: it.ID, Context: "two locked tests",
+		Decision: "Posso destravar?", Options: []domain.Option{{Label: label, Recommended: true}, {Label: "Não destravar"}}, IfNoAnswer: "waits"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.Answer(e.ctx, "demo", owner(), q.ID, "1", "approved"); err != nil {
+		t.Fatal(err)
+	}
+	got := e.item(it.ID).Unlocked
+	slices.Sort(got)
+	if !slices.Equal(got, []string{"tests/expedition_plan_levels.gd", "tests/militia.gd"}) {
+		t.Fatalf("unlocked %v", got)
+	}
+	if files, ok := unlockOption(label); !ok || len(files) != 2 {
+		t.Fatalf("parsed %v", files)
+	}
+	if got := lockedOnly(e.p, []string{"tests/a.gd", "bastion.gd"}); len(got) != 1 {
+		t.Fatalf("locked only %v", got)
+	}
+	// A non-unlock answer unlocks nothing.
+	if err := e.svc.unlockByAnswer(e.ctx, e.p, owner(), it.ID, "Não destravar", ""); err != nil {
+		t.Fatal(err)
+	}
+	// An unlock option naming no locked file unlocks nothing and does not fail.
+	if err := e.svc.unlockByAnswer(e.ctx, e.p, owner(), it.ID, "UNLOCK README.md", ""); err != nil {
+		t.Fatal(err)
+	}
+}

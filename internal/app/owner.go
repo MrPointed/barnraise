@@ -117,6 +117,11 @@ func (s *Service) Answer(ctx context.Context, project string, a Actor, qid, answ
 		it = p.state.Items[q.ItemID]
 	}
 	p.mu.Unlock()
+	if it != nil {
+		if err := s.unlockByAnswer(ctx, p, a, it.ID, choice, def(note, "the owner's answer to "+qid)); err != nil {
+			return &q, err
+		}
+	}
 	if it != nil && it.WaitingQuestion == qid {
 		if err := s.applyAnswer(ctx, p, a, it, choice, cur.ActionOf(choice), note); err != nil {
 			return &q, err

@@ -7,6 +7,8 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/leandrodaf/barnraise/internal/domain"
@@ -67,17 +69,55 @@ func (s *Service) UnlockFiles(ctx context.Context, project string, a Actor, item
 
 // unlockOption reads the advisor's "UNLOCK path, path" suggestion.
 func unlockOption(option string) ([]string, bool) {
-	rest, ok := strings.CutPrefix(strings.TrimSpace(option), "UNLOCK")
-	if !ok || (rest != "" && rest[0] != ' ' && rest[0] != ':') {
+	o := strings.TrimSpace(option)
+	if !strings.HasPrefix(o, "UNLOCK") {
 		return nil, false
 	}
 	var out []string
-	for _, f := range strings.FieldsFunc(strings.TrimLeft(rest, ": "), func(r rune) bool { return r == ',' || r == ' ' }) {
-		if f != "" {
+	for _, f := range pathRe.FindAllString(o, -1) {
+		f = strings.TrimRight(f, ".:;")
+		if f != "" && !slices.Contains(out, f) {
 			out = append(out, f)
 		}
 	}
 	return out, len(out) > 0
+}
+
+// pathRe finds the repository paths an option names. Agents write the
+// option in prose ("UNLOCK tests/a.gd e UNLOCK tests/b.gd: add one line"):
+// splitting it on spaces sent "e" and "add" to UnlockFiles, which refused
+// the whole unlock, and one-more-bastion I-216's approved edits were sent
+// back as changes to locked files.
+var pathRe = regexp.MustCompile(`[A-Za-z0-9_.-]*[A-Za-z0-9_-]/[A-Za-z0-9_./-]*[A-Za-z0-9_-]|[A-Za-z0-9_-]+\.[A-Za-z0-9]{1,6}\b`)
+
+// lockedOnly keeps the files the project's policy locks.
+func lockedOnly(p *Project, files []string) []string {
+	var out []string
+	for _, f := range files {
+		for _, g := range p.Cfg().Policy.LockExisting {
+			if domain.MatchGlob(g, path.Clean(strings.TrimPrefix(f, "./"))) {
+				out = append(out, f)
+				break
+			}
+		}
+	}
+	return out
+}
+
+// unlockByAnswer applies the unlock an answered option names: the owner's
+// answer used to record the choice and unlock nothing (only the advisor's
+// did), so an agent told "unlocked" stayed refused.
+func (s *Service) unlockByAnswer(ctx context.Context, p *Project, a Actor, itemID, choice, why string) error {
+	files, ok := unlockOption(choice)
+	if !ok || itemID == "" {
+		return nil
+	}
+	files = lockedOnly(p, files)
+	if len(files) == 0 {
+		return nil
+	}
+	_, err := s.UnlockFiles(ctx, p.Name, a, itemID, files, why)
+	return err
 }
 
 // retryOption is the option of a question that goes on with the step: the
@@ -169,6 +209,9 @@ func (s *Service) applyAdvice(ctx context.Context, p *Project, a Actor, thread, 
 		}
 		if itemID == "" {
 			return false, fmt.Errorf("%w: %s names no item to unlock files for", ErrInvalid, thread)
+		}
+		if files = lockedOnly(p, files); len(files) == 0 {
+			return false, fmt.Errorf("%w: %q names no locked file", ErrInvalid, option)
 		}
 		if _, err := s.UnlockFiles(ctx, p.Name, a, itemID, files, reason); err != nil {
 			return false, err
