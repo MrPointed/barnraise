@@ -106,7 +106,8 @@ func treeCPU(root int) (int64, bool) {
 	return sum, true
 }
 
-// readStat reads a /proc/<pid>/stat file: the parent and utime+stime.
+// readStat reads a /proc/<pid>/stat file: the parent and the CPU time of the
+// process and of its children that ended.
 func readStat(path string) (ppid int, cpu int64, ok bool) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -121,17 +122,23 @@ func parseStat(s string) (ppid int, cpu int64, ok bool) {
 		return 0, 0, false
 	}
 	f := strings.Fields(s[i+1:])
-	if len(f) < 13 {
+	if len(f) < 15 {
 		return 0, 0, false
 	}
 	ppid, err := strconv.Atoi(f[1])
 	if err != nil {
 		return 0, 0, false
 	}
-	u, err1 := strconv.ParseInt(f[11], 10, 64)
-	st, err2 := strconv.ParseInt(f[12], 10, 64)
-	if err1 != nil || err2 != nil {
-		return 0, 0, false
+	// utime, stime, and cutime, cstime: the time of children that already
+	// ended moves into their parent's c-fields. A runner that starts one
+	// short process after another (a godot per test file) shows its work
+	// only there.
+	for _, v := range f[11:15] {
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			return 0, 0, false
+		}
+		cpu += n
 	}
-	return ppid, u + st, true
+	return ppid, cpu, true
 }

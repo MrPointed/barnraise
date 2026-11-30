@@ -38,14 +38,17 @@ func TestIdleStopsAStuckCommandOnly(t *testing.T) {
 }
 
 func TestParseStatAndTreeCPU(t *testing.T) {
-	ppid, cpu, ok := parseStat("123 (my (odd) name) S 7 123 123 0 -1 4194560 100 0 0 0 40 2 0 0 20 0 1 0 5 0 0")
-	if !ok || ppid != 7 || cpu != 42 {
+	ppid, cpu, ok := parseStat("123 (my (odd) name) S 7 123 123 0 -1 4194560 100 0 0 0 40 2 5 3 20 0 1 0 5 0 0")
+	if !ok || ppid != 7 || cpu != 50 {
 		t.Fatal(ppid, cpu, ok)
 	}
 	if _, _, ok := parseStat("no paren"); ok {
 		t.Fatal("bad stat parsed")
 	}
 	if _, _, ok := parseStat("1 (x) S 1 2"); ok {
+		t.Fatal("short stat parsed")
+	}
+	if _, _, ok := parseStat("1 (x) S 1 1 1 0 -1 0 0 0 0 0 a 2 0 0 20"); ok {
 		t.Fatal("short stat parsed")
 	}
 	if _, _, ok := readStat("/nonexistent/stat"); ok {
