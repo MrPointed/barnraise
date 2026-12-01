@@ -77,7 +77,10 @@ func (s *Service) nextWorkSkipping(ctx context.Context, project string, slot Slo
 	cands := s.candidatesLocked(p, slot)
 	p.mu.Unlock()
 
-	if len(cands) == 0 && slot.Role == "analyst" {
+	// The analyst refines drafts when nothing else is there for it, and
+	// before anything less urgent than a P0 draft: an urgent draft (a
+	// broken main, a repair) no longer waits behind a P2 plan to approve.
+	if slot.Role == "analyst" && (len(cands) == 0 || (cands[0].Priority != domain.P0 && s.hasP0Draft(p))) {
 		if a := s.refineWork(p, slot); a != nil {
 			return a, nil
 		}
@@ -104,7 +107,29 @@ func (s *Service) nextWorkSkipping(ctx context.Context, project string, slot Slo
 		}
 		return a, nil
 	}
+	// Every candidate was skipped (stale before start, its claim refused):
+	// the analyst refines a draft instead of standing idle. Before, a ready
+	// item that kept being skipped held every draft back forever.
+	if slot.Role == "analyst" && len(cands) > 0 {
+		if a := s.refineWork(p, slot); a != nil {
+			return a, nil
+		}
+	}
 	return nil, ErrNoWork
+}
+
+// hasP0Draft reports a P0 draft that waits for its refine.
+func (s *Service) hasP0Draft(p *Project) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, it := range p.state.Items {
+		if it.Status == domain.StatusDraft && it.Priority == domain.P0 && it.WaitingQuestion == "" {
+			if v, ok := p.refined[it.ID]; !ok || v != it.Version {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // RefineStep is the analyst's work on draft items: EARS criteria tied to

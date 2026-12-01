@@ -367,3 +367,31 @@ func TestRefineThatNeverStartedIsTriedAgain(t *testing.T) {
 	release()
 	e.idle()
 }
+
+
+// One-more-bastion, 2026-12-01: five P0 drafts (one a broken main) waited
+// for hours while the analyst kept being offered a P2 plan to approve that
+// it skipped at every pass. A P0 draft goes before a less urgent candidate,
+// and a candidate that is skipped never holds the drafts back.
+func TestUrgentDraftIsNotHeldBehindASkippedCandidate(t *testing.T) {
+	e := newEnv(t)
+	if !e.svc.holdHousekeeping(e.ctx, e.p) {
+		t.Fatal("housekeeping")
+	}
+	plan := e.create(NewItem{Title: "plan to approve", Kind: "approved", Criteria: crit(ears), Priority: "P2"})
+	e.p.mu.Lock()
+	e.p.state.Items[plan.ID].Step = "signoff"
+	e.p.mu.Unlock()
+	draft := e.create(NewItem{Title: "main is broken", Body: "[NEEDS CLARIFICATION: what?]", Priority: "P0"})
+	a, err := e.svc.NextWork(e.ctx, "demo", slot("analyst"))
+	if err != nil || a.Item.ID != draft.ID || a.Step.Name != RefineStep {
+		t.Fatalf("the P0 draft must go first: %+v %v", a, err)
+	}
+	e.svc.doneRunning(e.p, draft.ID, "")
+
+	low := e.create(NewItem{Title: "vague", Body: "[NEEDS CLARIFICATION: what?]", Priority: "P2"})
+	a, err = e.svc.nextWorkSkipping(e.ctx, "demo", slot("analyst"), map[string]bool{plan.ID: true})
+	if err != nil || a.Item.ID != low.ID || a.Step.Name != RefineStep {
+		t.Fatalf("a skipped candidate must not hold the drafts back: %+v %v", a, err)
+	}
+}
