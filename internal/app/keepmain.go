@@ -36,7 +36,7 @@ func (s *Service) protectedChanges(ctx context.Context, p *Project, it *domain.I
 		}
 		denied := false
 		for _, gl := range pol.DenyWrite {
-			if domain.MatchGlob(gl, f) {
+			if domain.MatchGlob(gl, f) && !domain.Grantable(it.Granted, f) {
 				denied = true
 				break
 			}

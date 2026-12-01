@@ -138,6 +138,11 @@ type Item struct {
 	// scripts) that the owner, or the autopilot for the owner, let this item
 	// change.
 	Unlocked []string `json:"unlocked,omitempty"`
+	// Granted are files of the project's own deny_write the owner, a
+	// person, let this item change (never Barnraise's fixed ones:
+	// DefaultPolicy). Apart from Unlocked, which plan approvals fill and
+	// the advisor may approve.
+	Granted []string `json:"granted,omitempty"`
 	// Notes are the notes its agents proposed for the project's memory; they
 	// land in .barnraise/memories with its work (note.go).
 	Notes []NoteProposal `json:"notes,omitempty"`
@@ -345,6 +350,7 @@ func (it *Item) Clone() *Item {
 	c.Preserve = append([]string(nil), it.Preserve...)
 	c.Clarifications = append([]string(nil), it.Clarifications...)
 	c.Deps = append([]string(nil), it.Deps...)
+	c.Granted = append([]string(nil), it.Granted...)
 	c.CollisionWaits = append([]string(nil), it.CollisionWaits...)
 	c.Tweaks = append([]string(nil), it.Tweaks...)
 	c.Checklist = append([]string(nil), it.Checklist...)

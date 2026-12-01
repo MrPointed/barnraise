@@ -32,6 +32,9 @@ type Policy struct {
 	// Unlocked are the locked files this session's item may change, as the
 	// owner (or the autopilot) allowed.
 	Unlocked []string `json:"unlocked,omitempty"`
+	// Granted are deny_write files the owner let this session's item
+	// change (Item.Granted); Barnraise's fixed ones stay denied.
+	Granted  []string `json:"granted,omitempty"`
 	DenyRead []string `json:"deny_read"` // absolute or ~ globs (credentials)
 	// ReadAlso are absolute globs the session may read inside the folders
 	// deny_read closes: its own item's check logs and its worktree's git
@@ -167,7 +170,7 @@ func (p *Policy) Decide(c ToolCall, exists func(string) bool) Decision {
 			return deny("outside_worktree", "writing outside the item worktree is blocked: "+raw)
 		}
 		for _, g := range p.DenyWrite {
-			if MatchGlob(g, rel) {
+			if MatchGlob(g, rel) && !Grantable(p.Granted, rel) {
 				return deny("deny_write", "writing to "+rel+" is blocked by policy ("+g+")")
 			}
 		}
@@ -743,4 +746,19 @@ func IsLocked(globs []string, f string) bool {
 		}
 	}
 	return false
+}
+
+// Grantable reports a file the owner granted that is none of Barnraise's
+// fixed deny_write paths (workflows, barnraise.yaml, .barnraise/, secrets,
+// the session's own files), which nothing grants.
+func Grantable(granted []string, rel string) bool {
+	if !contains(granted, rel) {
+		return false
+	}
+	for _, g := range DefaultPolicy().DenyWrite {
+		if MatchGlob(g, rel) {
+			return false
+		}
+	}
+	return true
 }

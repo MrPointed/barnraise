@@ -43,3 +43,25 @@ func TestProposalsOnDifferentFilesAreNotDuplicates(t *testing.T) {
 		t.Fatal("apartFiles")
 	}
 }
+
+func TestGrantedDenyWriteFiles(t *testing.T) {
+	pol := DefaultPolicy()
+	pol.Worktree = "/wt"
+	pol.DenyWrite = append(pol.DenyWrite, "scripts/etapas-por-caminho")
+	edit := func(rel string) Decision {
+		return pol.Decide(ToolCall{Tool: "Edit", Paths: []string{"/wt/" + rel}, Write: true}, func(string) bool { return true })
+	}
+	if edit("scripts/etapas-por-caminho").Allow {
+		t.Fatal("the project's deny_write holds without a grant")
+	}
+	pol.Granted = []string{"scripts/etapas-por-caminho", "barnraise.yaml", ".github/workflows/ci.yml"}
+	if !edit("scripts/etapas-por-caminho").Allow {
+		t.Fatal("the owner's grant opens the project's own file")
+	}
+	if edit("barnraise.yaml").Allow || edit(".github/workflows/ci.yml").Allow {
+		t.Fatal("Barnraise's fixed paths stay denied whatever is granted")
+	}
+	if Grantable(nil, "x") || !Grantable([]string{"x"}, "x") || Grantable([]string{".barnraise/a"}, ".barnraise/a") {
+		t.Fatal("Grantable")
+	}
+}

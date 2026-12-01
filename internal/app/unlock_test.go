@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -169,5 +170,33 @@ func TestOwnerAnswerUnlocksTheFilesAProseOptionNames(t *testing.T) {
 	// An unlock option naming no locked file unlocks nothing and does not fail.
 	if err := e.svc.unlockByAnswer(e.ctx, e.p, owner(), it.ID, "UNLOCK README.md", ""); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// nobira I-103: the owner said yes to editing a file of the project's own
+// deny_write; only a person who owns the project can grant that.
+func TestOnlyTheOwnerGrantsAProjectDenyWriteFile(t *testing.T) {
+	e := newEnv(t, withCfg(func(c *domain.ProjectConfig) {
+		c.Policy.DenyWrite = []string{"scripts/etapas-por-caminho"}
+		c.Policy.LockExisting = []string{"tests/**"}
+	}))
+	it := e.ready("simple", "gate map", "ci")
+	if _, err := e.svc.UnlockFiles(e.ctx, "demo", advisorActor, it.ID, []string{"scripts/etapas-por-caminho"}, "advisor"); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("the advisor granted a deny_write file: %v", err)
+	}
+	got, err := e.svc.UnlockFiles(e.ctx, "demo", owner(), it.ID, []string{"scripts/etapas-por-caminho", "tests/a.gd"}, "Q-90")
+	if err != nil || len(got.Granted) != 1 || got.Granted[0] != "scripts/etapas-por-caminho" || len(got.Unlocked) != 1 {
+		t.Fatal(got, err)
+	}
+	if _, err := e.svc.UnlockFiles(e.ctx, "demo", owner(), it.ID, []string{"README.md"}, ""); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("a free file: %v", err)
+	}
+	// The owner's answer to a prose option grants it too; the advisor's does not.
+	it2 := e.ready("simple", "gate map 2", "ci")
+	if err := e.svc.unlockByAnswer(e.ctx, e.p, advisorActor, it2.ID, "UNLOCK scripts/etapas-por-caminho: one rule", ""); err != nil || len(e.item(it2.ID).Granted) != 0 {
+		t.Fatal("the advisor's answer granted", err)
+	}
+	if err := e.svc.unlockByAnswer(e.ctx, e.p, owner(), it2.ID, "UNLOCK scripts/etapas-por-caminho: one rule", ""); err != nil || len(e.item(it2.ID).Granted) != 1 {
+		t.Fatal("the owner's answer did not grant", err)
 	}
 }

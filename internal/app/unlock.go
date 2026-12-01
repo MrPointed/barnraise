@@ -32,7 +32,7 @@ func (s *Service) UnlockFiles(ctx context.Context, project string, a Actor, item
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}
-	var clean []string
+	var clean, grant []string
 	for _, f := range files {
 		f = strings.TrimSpace(strings.Trim(strings.TrimSpace(f), "`'\""))
 		if f == "" {
@@ -49,22 +49,43 @@ func (s *Service) UnlockFiles(ctx context.Context, project string, a Actor, item
 				break
 			}
 		}
-		if !locked {
-			return nil, fmt.Errorf("%w: %s is not a locked file; the agent may change it already", ErrInvalid, c)
+		if locked {
+			clean = append(clean, c)
+			continue
 		}
-		clean = append(clean, c)
+		// A file of the project's own deny_write: only a person who owns
+		// the project lets an item change it (nobira I-103: the owner said
+		// yes to editing scripts/etapas-por-caminho, and nothing could make
+		// that answer take effect).
+		if denied(p.Cfg().Policy.DenyWrite, c) {
+			if a.Kind != ActorOwner {
+				return nil, fmt.Errorf("%w: %s is in the project's deny_write; only the owner can let an item change it", ErrForbidden, c)
+			}
+			if !domain.Grantable([]string{c}, c) {
+				return nil, fmt.Errorf("%w: %s is one of Barnraise's own protected paths; nothing grants it", ErrForbidden, c)
+			}
+			grant = append(grant, c)
+			continue
+		}
+		return nil, fmt.Errorf("%w: %s is not a locked file; the agent may change it already", ErrInvalid, c)
 	}
-	if len(clean) == 0 {
+	if len(clean) == 0 && len(grant) == 0 {
 		return nil, fmt.Errorf("%w: name the locked files to unlock", ErrInvalid)
 	}
+	note := "unlocked " + strings.Join(append(append([]string(nil), clean...), grant...), ", ") + ": " + strings.TrimSpace(why)
 	return s.mutateItem(ctx, p, id, domain.EvItemUpdated, actorName(a), func(it *domain.Item) error {
 		for _, f := range clean {
 			if !domain.Contains(it.Unlocked, f) {
 				it.Unlocked = append(it.Unlocked, f)
 			}
 		}
+		for _, f := range grant {
+			if !domain.Contains(it.Granted, f) {
+				it.Granted = append(it.Granted, f)
+			}
+		}
 		return nil
-	}, domain.Payload{Note: "unlocked " + strings.Join(clean, ", ") + ": " + strings.TrimSpace(why)})
+	}, domain.Payload{Note: note})
 }
 
 // unlockOption reads the advisor's "UNLOCK path, path" suggestion.
@@ -112,11 +133,16 @@ func (s *Service) unlockByAnswer(ctx context.Context, p *Project, a Actor, itemI
 	if !ok || itemID == "" {
 		return nil
 	}
-	files = lockedOnly(p, files)
-	if len(files) == 0 {
+	var keep []string
+	for _, f := range files {
+		if len(lockedOnly(p, []string{f})) == 1 || (a.Kind == ActorOwner && denied(p.Cfg().Policy.DenyWrite, f) && domain.Grantable([]string{f}, f)) {
+			keep = append(keep, f)
+		}
+	}
+	if len(keep) == 0 {
 		return nil
 	}
-	_, err := s.UnlockFiles(ctx, p.Name, a, itemID, files, why)
+	_, err := s.UnlockFiles(ctx, p.Name, a, itemID, keep, why)
 	return err
 }
 
@@ -394,4 +420,14 @@ func (s *Service) planNamedLocked(ctx context.Context, p *Project, it *domain.It
 		}
 	}
 	return out
+}
+
+// denied reports a path one of the globs denies writing.
+func denied(globs []string, rel string) bool {
+	for _, g := range globs {
+		if domain.MatchGlob(g, rel) {
+			return true
+		}
+	}
+	return false
 }
