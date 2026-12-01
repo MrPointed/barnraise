@@ -125,6 +125,7 @@ type Project struct {
 	foreign      []foreignWork
 	foreignAt    time.Time
 	foreignWaits map[string]string
+	readyWaits   map[string]string // why a P0 or focus item that is ready does not start, per role
 	foreignBusy  atomic.Bool
 	// handoverAt is when this machine last looked for items of this
 	// cluster that another cluster adopted (adopt.go).

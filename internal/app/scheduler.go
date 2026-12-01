@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/leandrodaf/barnraise/internal/domain"
@@ -86,10 +87,16 @@ func (s *Service) nextWorkSkipping(ctx context.Context, project string, slot Slo
 			continue
 		}
 		if ok := s.validBeforeStart(ctx, p, it); !ok {
+			p.mu.Lock()
+			s.noteWaitLocked(p, it.ID, slot.Role, "the check before start found it no longer valid")
+			p.mu.Unlock()
 			continue
 		}
 		a, err := s.claim(ctx, p, it.ID, slot)
 		if errors.Is(err, ports.ErrTaken) || errors.Is(err, ErrConflict) {
+			p.mu.Lock()
+			s.noteWaitLocked(p, it.ID, slot.Role, "claim refused: "+err.Error())
+			p.mu.Unlock()
 			continue
 		}
 		if err != nil {
@@ -237,20 +244,30 @@ func (s *Service) candidatesLocked(p *Project, slot Slot) []*domain.Item {
 		if it.Status != domain.StatusReady || it.Claim != nil {
 			continue
 		}
+		watch := it.Priority == domain.P0 || (focusActive && focus.Includes(it))
+		why := func(reason string) {
+			if watch {
+				s.noteWaitLocked(p, it.ID, slot.Role, reason)
+			}
+		}
 		if len(it.HeldBy) > 0 {
+			why("a person holds its issue in the tracker")
 			continue // a person took its issue in the tracker
 		}
 		if !itemFits(p.Cfg(), it, slot.Role, slot.Machine) {
+			why("this machine lacks what it needs: " + strings.Join(itemNeeds(p.Cfg(), it), ", "))
 			continue // it needs what this machine lacks (a virtual display)
 		}
 		if it.Parked && focusActive && !focus.Includes(it) {
 			continue
 		}
 		if !it.DepsSatisfied(func(id string) *domain.Item { return p.state.Items[id] }) {
+			why("its dependencies have not landed")
 			continue
 		}
 		f, err := p.Cfg().FlowOf(it.Kind, it.Area)
 		if err != nil {
+			why("no flow: " + err.Error())
 			continue
 		}
 		start := it.Step
@@ -263,6 +280,7 @@ func (s *Service) candidatesLocked(p *Project, slot Slot) []*domain.Item {
 		}
 		role := stepRole(st)
 		if role != "" && role != slot.Role {
+			why("its step " + start + " is for the " + role)
 			continue
 		}
 		if role == "" && slot.Role != firstAgentRole(f) {
@@ -270,6 +288,7 @@ func (s *Service) candidatesLocked(p *Project, slot Slot) []*domain.Item {
 		}
 		pf := p.Cfg().Scheduling.Exclusive(domain.PredictedFiles(it))
 		overlap := false
+		overlapWith := ""
 		for _, other := range inProgressFiles {
 			// An item that waits for this one to land cannot hold its files
 			// against it: each would wait for the other forever.
@@ -278,10 +297,12 @@ func (s *Service) candidatesLocked(p *Project, slot Slot) []*domain.Item {
 			}
 			if domain.FilesOverlap(pf, other.files) {
 				overlap = true
+				overlapWith = other.it.ID
 				break
 			}
 		}
 		if overlap {
+			why("files in use by " + overlapWith)
 			continue
 		}
 		if their := s.foreignOverlapLocked(p, pf); their != "" {
@@ -643,4 +664,19 @@ func dependsOn(items map[string]*domain.Item, it *domain.Item, id string) bool {
 		}
 	}
 	return false
+}
+
+// noteWaitLocked logs once why a P0 or focus item that is ready does not
+// start for a role: without it such an item waited in silence, "ready",
+// while the whole project stood behind it.
+func (s *Service) noteWaitLocked(p *Project, itemID, role, reason string) {
+	if p.readyWaits == nil {
+		p.readyWaits = map[string]string{}
+	}
+	key := itemID + "/" + role
+	if p.readyWaits[key] == reason {
+		return
+	}
+	p.readyWaits[key] = reason
+	s.d.Log.Info("a ready item does not start", "project", p.Name, "item", itemID, "role", role, "why", reason)
 }
