@@ -221,10 +221,14 @@ func (s *Service) candidatesLocked(p *Project, slot Slot) []*domain.Item {
 	items := p.state.ItemList()
 	focus := p.state.Focus
 	focusActive := focus.Active(items, now)
-	var inProgressFiles [][]string
+	type held struct {
+		it    *domain.Item
+		files []string
+	}
+	var inProgressFiles []held
 	for _, it := range items {
 		if it.Status == domain.StatusInProgress || it.Status == domain.StatusQueued {
-			inProgressFiles = append(inProgressFiles, p.Cfg().Scheduling.Exclusive(domain.PredictedFiles(it)))
+			inProgressFiles = append(inProgressFiles, held{it, p.Cfg().Scheduling.Exclusive(domain.PredictedFiles(it))})
 		}
 	}
 	byLane := map[domain.Lane][]*domain.Item{}
@@ -267,7 +271,12 @@ func (s *Service) candidatesLocked(p *Project, slot Slot) []*domain.Item {
 		pf := p.Cfg().Scheduling.Exclusive(domain.PredictedFiles(it))
 		overlap := false
 		for _, other := range inProgressFiles {
-			if domain.FilesOverlap(pf, other) {
+			// An item that waits for this one to land cannot hold its files
+			// against it: each would wait for the other forever.
+			if dependsOn(p.state.Items, other.it, it.ID) {
+				continue
+			}
+			if domain.FilesOverlap(pf, other.files) {
 				overlap = true
 				break
 			}
@@ -612,4 +621,26 @@ func blockingCounts(items map[string]*domain.Item) map[string]int {
 		out[id] = len(seen)
 	}
 	return out
+}
+
+// dependsOn reports whether item waits, directly or through other items,
+// for the item with id to land.
+func dependsOn(items map[string]*domain.Item, it *domain.Item, id string) bool {
+	seen := map[string]bool{}
+	stack := append([]string(nil), it.Deps...)
+	for len(stack) > 0 {
+		d := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if d == id {
+			return true
+		}
+		if seen[d] {
+			continue
+		}
+		seen[d] = true
+		if dep := items[d]; dep != nil {
+			stack = append(stack, dep.Deps...)
+		}
+	}
+	return false
 }

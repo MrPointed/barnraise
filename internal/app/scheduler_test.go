@@ -116,6 +116,26 @@ func TestNextWorkOrder(t *testing.T) {
 			t.Fatalf("got %v %v, want %s (not %s)", got, err, c.ID, b.ID)
 		}
 	})
+	t.Run("an item waiting for another does not hold its files against it", func(t *testing.T) {
+		// I-258 started, then came to wait for I-259; both name tower_store.gd.
+		// I-259 must still start, or each waits for the other forever.
+		e := newEnv(t)
+		waiter := e.create(NewItem{Title: "art", Criteria: crit(ears), Anchors: domain.Anchors{Files: []string{"tower_store.gd", "art.gd"}}})
+		e.nextBusy("implementer", waiter.ID)
+		dep := e.create(NewItem{Title: "loop", Criteria: crit(ears), Anchors: domain.Anchors{Files: []string{"tower_store.gd"}}})
+		deps := []string{dep.ID}
+		if _, err := e.svc.UpdateItem(e.ctx, "demo", owner(), waiter.ID, ItemPatch{Deps: &deps}); err != nil {
+			t.Fatal(err)
+		}
+		got, err := e.svc.NextWork(e.ctx, "demo", Slot{Agent: "implementer-2", Role: "implementer"})
+		if err != nil || got.Item.ID != dep.ID {
+			t.Fatalf("got %v %v, want %s to start beside %s, which waits for it", got, err, dep.ID, waiter.ID)
+		}
+		// An unrelated item on the same file still waits.
+		e.create(NewItem{Title: "other", Criteria: crit(ears), Anchors: domain.Anchors{Files: []string{"art.gd"}}})
+		_, err = e.svc.NextWork(e.ctx, "demo", Slot{Agent: "implementer-3", Role: "implementer"})
+		wantErr(t, err, ErrNoWork)
+	})
 	t.Run("shared files do not keep two agents apart", func(t *testing.T) {
 		e := newEnv(t, withCfg(func(c *domain.ProjectConfig) { c.Scheduling.SharedFiles = []string{"bastion.gd", "tests/*.gd"} }))
 		a := e.create(NewItem{Title: "a", Criteria: crit(ears), Anchors: domain.Anchors{Files: []string{"bastion.gd", "tests/a.gd", "quarry.gd"}}})
