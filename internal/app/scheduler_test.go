@@ -368,7 +368,6 @@ func TestRefineThatNeverStartedIsTriedAgain(t *testing.T) {
 	e.idle()
 }
 
-
 // One-more-bastion, 2026-12-01: five P0 drafts (one a broken main) waited
 // for hours while the analyst kept being offered a P2 plan to approve that
 // it skipped at every pass. A P0 draft goes before a less urgent candidate,
