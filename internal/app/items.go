@@ -185,16 +185,19 @@ type ItemPatch struct {
 	Class    *string `json:"class,omitempty"`
 	// Branch makes the item continue on a branch that already exists (work
 	// started before Barnraise drove the project). Only before work starts.
-	Branch         *string             `json:"branch,omitempty"`
-	Criteria       *[]domain.Criterion `json:"criteria,omitempty"`
-	Preserve       *[]string           `json:"preserve,omitempty"`
-	Deps           *[]string           `json:"deps,omitempty"`
-	Anchors        *domain.Anchors     `json:"anchors,omitempty"`
-	Clarifications *[]string           `json:"clarifications,omitempty"`
-	Checklist      *[]string           `json:"checklist,omitempty"`
-	Risky          *bool               `json:"risky,omitempty"`
-	Kind           *string             `json:"kind,omitempty"`
-	Reason         string              `json:"reason,omitempty"`
+	Branch   *string             `json:"branch,omitempty"`
+	Criteria *[]domain.Criterion `json:"criteria,omitempty"`
+	Preserve *[]string           `json:"preserve,omitempty"`
+	Deps     *[]string           `json:"deps,omitempty"`
+	// GoalID moves the item into a goal ("G-5") or out of any ("none"):
+	// the owner's call, for a proposal written against an older goal.
+	GoalID         *string         `json:"goal_id,omitempty"`
+	Anchors        *domain.Anchors `json:"anchors,omitempty"`
+	Clarifications *[]string       `json:"clarifications,omitempty"`
+	Checklist      *[]string       `json:"checklist,omitempty"`
+	Risky          *bool           `json:"risky,omitempty"`
+	Kind           *string         `json:"kind,omitempty"`
+	Reason         string          `json:"reason,omitempty"`
 }
 
 // UpdateItem edits an item. Only analysts and the owner rewrite criteria.
@@ -227,6 +230,21 @@ func (s *Service) UpdateItem(ctx context.Context, project string, a Actor, id st
 				return fmt.Errorf("%w: %v", ErrInvalid, err)
 			}
 			it.Priority = pr
+		}
+		if patch.GoalID != nil {
+			if a.Kind != ActorOwner {
+				return fmt.Errorf("%w: only the owner moves an item into or out of a goal", ErrForbidden)
+			}
+			g := strings.ToUpper(strings.TrimSpace(*patch.GoalID))
+			if g == "NONE" || g == "" {
+				g = ""
+			} else if p.state.Goals[g] == nil {
+				return fmt.Errorf("%w: no goal %s", ErrInvalid, g)
+			}
+			it.GoalID = g
+			if it.Kind != "bug" && it.Kind != "self_improvement" {
+				it.Lane = domain.LaneFor(it.Kind, it.Priority, g != "", false)
+			}
 		}
 		if patch.Area != nil {
 			to := domain.AreaName(*patch.Area)

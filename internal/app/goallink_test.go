@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -44,5 +45,35 @@ func TestGoalLineGivesNameAndEnd(t *testing.T) {
 	res, err := e.svc.CreateItem(e.ctx, "demo", owner(), NewItem{Title: "tower", Kind: "feature", NoGoal: true})
 	if err != nil || res.Item == nil || res.Item.GoalID != "" {
 		t.Fatal(res.Item, err)
+	}
+}
+
+// one-more-bastion's stage 5-8 proposals were written against G-4: the
+// owner moves their items into G-5, or out of any goal.
+func TestOwnerMovesAnItemIntoAGoal(t *testing.T) {
+	e := newEnv(t)
+	e.p.mu.Lock()
+	if e.p.state.Goals == nil {
+		e.p.state.Goals = map[string]*domain.Goal{}
+	}
+	e.p.state.Goals["G-5"] = &domain.Goal{ID: "G-5", Name: "Towers", Active: true}
+	e.p.mu.Unlock()
+	res, err := e.svc.CreateItem(e.ctx, "demo", owner(), NewItem{Title: "brazier", Kind: "feature", NoGoal: true})
+	if err != nil || res.Item.GoalID != "" {
+		t.Fatal(res.Item, err)
+	}
+	g5, none, bad := "G-5", "none", "G-9"
+	it, err := e.svc.UpdateItem(e.ctx, "demo", owner(), res.Item.ID, ItemPatch{GoalID: &g5})
+	if err != nil || it.GoalID != "G-5" || it.Lane != domain.LaneFor("feature", it.Priority, true, false) {
+		t.Fatal(it, err)
+	}
+	if _, err := e.svc.UpdateItem(e.ctx, "demo", owner(), res.Item.ID, ItemPatch{GoalID: &bad}); !errors.Is(err, ErrInvalid) {
+		t.Fatal("unknown goal", err)
+	}
+	if _, err := e.svc.UpdateItem(e.ctx, "demo", advisorActor, res.Item.ID, ItemPatch{GoalID: &none}); err == nil {
+		t.Fatal("only the owner moves goals")
+	}
+	if it, err := e.svc.UpdateItem(e.ctx, "demo", owner(), res.Item.ID, ItemPatch{GoalID: &none}); err != nil || it.GoalID != "" {
+		t.Fatal(it, err)
 	}
 }
