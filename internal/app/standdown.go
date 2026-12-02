@@ -16,11 +16,12 @@ func (s *Service) machineDistrust(ctx context.Context, p *Project) []TrustProble
 	if err != nil {
 		return nil
 	}
-	if rt := s.Runtime(); rt != nil && rt.Draining() {
+	if rt := s.Runtime(); rt != nil && rt.UpdatePending() {
 		// A newer binary was installed and this daemon waits for the work
-		// in flight to restart on it: no session starts meanwhile anyway,
-		// and giving the items away made each one start its step again
-		// elsewhere. The binary is checked again by the restarted daemon.
+		// in flight to restart on it: the sessions of the wait already run
+		// the new hook binary, and giving the items away made each one
+		// start its step again elsewhere. The binary is checked again by
+		// the restarted daemon.
 		kept := probs[:0]
 		for _, pr := range probs {
 			if pr.Scope != "binary" {

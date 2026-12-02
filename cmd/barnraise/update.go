@@ -66,7 +66,7 @@ func (d *daemon) watchVersions(ctx context.Context, self string) {
 					d.svc.Runtime().SetDraining(true)
 					d.log.Info("a newer binary is installed; waiting for the work in flight", "version", v, "in_flight", n)
 				}
-				if time.Since(draining) < localDrainLimit || (d.svc.ChecksInFlight() > 0 && time.Since(draining) < checkDrainLimit) {
+				if d.keepWaiting(draining, localDrainLimit) {
 					continue
 				}
 			}
@@ -108,6 +108,7 @@ func (d *daemon) watchVersions(ctx context.Context, self string) {
 		if target == nil {
 			if !draining.IsZero() { // the newer machine left: work goes on here
 				d.svc.Runtime().SetDraining(false)
+				d.svc.Runtime().SetHoldChecks(false)
 				draining = time.Time{}
 			}
 			continue
@@ -121,12 +122,13 @@ func (d *daemon) watchVersions(ctx context.Context, self string) {
 				d.svc.Runtime().SetDraining(true)
 				d.log.Info("a newer version runs on the cluster; waiting for the running sessions", "from", target.Name, "version", target.Version, "sessions", n)
 			}
-			if time.Since(draining) < drainLimit || (d.svc.ChecksInFlight() > 0 && time.Since(draining) < checkDrainLimit) {
+			if d.keepWaiting(draining, drainLimit) {
 				continue
 			}
 		}
 		if err := d.selfUpdate(ctx, target); err != nil {
 			d.svc.Runtime().SetDraining(false)
+			d.svc.Runtime().SetHoldChecks(false)
 			draining = time.Time{}
 			d.log.Warn("self-update", "from", target.Name, "version", target.Version, "err", err)
 			d.svc.NoteUpdateFailed(ctx, target.Name, target.Version, err)
@@ -134,6 +136,28 @@ func (d *daemon) watchVersions(ctx context.Context, self string) {
 		}
 		return
 	}
+}
+
+// keepWaiting says whether an update that began waiting at since still
+// waits for the work in flight. Past sessionLimit only the checks running
+// keep it waiting, up to checkDrainLimit: new checks still wait, but the
+// sessions start again, as a stopped session sets back only its step. A
+// device check on main ran for hours and held every agent of the machine
+// that long, an item sent back to rework left with no implementer for two
+// hours (nobira I-106).
+func (d *daemon) keepWaiting(since time.Time, sessionLimit time.Duration) bool {
+	rt := d.svc.Runtime()
+	if time.Since(since) < sessionLimit {
+		return true
+	}
+	if d.svc.ChecksInFlight() > 0 && time.Since(since) < checkDrainLimit {
+		if rt.Draining() {
+			rt.SetHoldChecks(true)
+			rt.SetDraining(false)
+		}
+		return true
+	}
+	return false
 }
 
 // drainLimit is how long an update waits for the running sessions to end.

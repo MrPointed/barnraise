@@ -873,7 +873,18 @@ func TestDrainingStartsNoCheck(t *testing.T) {
 	if started || e.svc.ChecksInFlight() != 0 {
 		t.Fatal("a check started while draining")
 	}
+	// Past the wait for sessions, only the checks running hold the update:
+	// sessions start again, new checks still wait.
+	e.svc.runtime.SetHoldChecks(true)
 	e.svc.runtime.SetDraining(false)
+	e.svc.driveHeld(e.ctx, e.p)
+	e.p.mu.Lock()
+	_, started = e.p.running[it.ID]
+	e.p.mu.Unlock()
+	if started || !e.svc.runtime.UpdatePending() || e.svc.runtime.Draining() {
+		t.Fatal("a check started while the update holds checks")
+	}
+	e.svc.runtime.SetHoldChecks(false)
 	e.svc.driveHeld(e.ctx, e.p)
 	eventually(t, "the check once the drain ends", func() bool { return e.item(it.ID).Step != "check" })
 }

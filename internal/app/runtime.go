@@ -44,9 +44,12 @@ type Runtime struct {
 	// MaxSessions caps concurrent sessions on this machine (0 = machine slots).
 	MaxSessions int
 	// draining holds new sessions while a newer binary waits for the running ones.
-	draining  atomic.Bool
-	lastHK    map[string]time.Time
-	lastRenew map[string]time.Time
+	draining atomic.Bool
+	// holdChecks holds new checks while an update waits for the running
+	// ones; the sessions may go on meanwhile (draining off).
+	holdChecks atomic.Bool
+	lastHK     map[string]time.Time
+	lastRenew  map[string]time.Time
 	// queues counts the merge-queue passes started by Tick, which fetch and
 	// push: StopAll waits for them as it waits for sessions.
 	queues     sync.WaitGroup
@@ -230,6 +233,21 @@ func (r *Runtime) SetDraining(on bool) {
 
 // Draining reports whether new sessions wait for the running ones to end.
 func (r *Runtime) Draining() bool { return r.draining.Load() }
+
+// SetHoldChecks stops new checks from starting on this machine while an
+// update waits for the ones running; sessions follow SetDraining.
+func (r *Runtime) SetHoldChecks(on bool) {
+	if r.holdChecks.Swap(on) != on {
+		r.s.d.Log.Info("holding new checks", "on", on)
+	}
+	if !on {
+		r.Poke()
+	}
+}
+
+// UpdatePending reports whether an update waits for the work in flight:
+// new checks wait, and new sessions too unless only checks keep it waiting.
+func (r *Runtime) UpdatePending() bool { return r.draining.Load() || r.holdChecks.Load() }
 
 func (r *Runtime) isStopped() bool {
 	r.mu.Lock()
