@@ -297,13 +297,10 @@ func (s *Service) unlockedFor(ctx context.Context, p *Project, it *domain.Item) 
 	if g == nil || len(locks) == 0 {
 		return out
 	}
-	// The locked files an approved plan names (the item is past its plan's
-	// approval), whatever recorded the approval.
-	for _, f := range s.planNamedLocked(ctx, p, it) {
-		if !domain.Contains(out, f) {
-			out = append(out, f)
-		}
-	}
+	// The locked files the plan names were unlocked when the plan was
+	// approved (unlockPlannedFiles, into it.Unlocked). plan.md is never read
+	// again here: the implementer can edit it after the approval, and an
+	// edit must not unlock a test nobody approved changing.
 	if len(it.Deps) == 0 {
 		return out
 	}
@@ -380,46 +377,6 @@ func (s *Service) unlockPlannedFiles(ctx context.Context, p *Project, it *domain
 	if _, err := s.UnlockFiles(ctx, p.Name, System(), it.ID, named, "named in the approved plan"); err != nil {
 		s.d.Log.Warn("unlock the files the approved plan names", "item", it.ID, "err", err)
 	}
-}
-
-// planNamedLocked lists the locked files of main that the item's plan.md
-// names, when the item is past the approval of that plan.
-func (s *Service) planNamedLocked(ctx context.Context, p *Project, it *domain.Item) []string {
-	f, err := p.Cfg().FlowOf(it.Kind, it.Area)
-	if err != nil {
-		return nil
-	}
-	approved := false
-	cur := f.Index(it.Step)
-	for i, st := range f.Steps {
-		if st.Type == domain.StepApproval && i < cur && approvalWhat(p, it, st) == "plan" {
-			approved = true
-			break
-		}
-	}
-	if !approved {
-		return nil
-	}
-	plan, err := os.ReadFile(filepath.Join(s.WorktreeDir(p.Name, it.ID), "plan.md"))
-	if err != nil || len(plan) == 0 {
-		return nil
-	}
-	main, err := p.Ports().Git.MainHead(ctx)
-	if err != nil || main == "" {
-		return nil
-	}
-	files, err := p.Ports().Git.ListFiles(ctx, main, ".")
-	if err != nil {
-		return nil
-	}
-	text := string(plan)
-	var out []string
-	for _, f := range files {
-		if domain.IsLocked(p.Cfg().Policy.LockExisting, f) && strings.Contains(text, f) {
-			out = append(out, f)
-		}
-	}
-	return out
 }
 
 // denied reports a path one of the globs denies writing.

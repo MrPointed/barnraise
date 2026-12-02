@@ -97,21 +97,26 @@ func TestPlanApprovalUnlocksWhatThePlanNames(t *testing.T) {
 	}
 }
 
-// An item already past its plan's approval (one-more-bastion I-186, approved
-// before the unlock fired on "approve") is not refused for the locked file
-// its plan names; one its plan does not name stays locked.
-func TestPastPlanApprovalThePlannedLockedFileIsOpen(t *testing.T) {
+// The plan unlocks what it named when it was approved, never what is
+// written into plan.md afterwards: one-more-bastion I-256's implementer
+// added a locked test to plan.md mid-implement to change it.
+func TestPlanEditedAfterApprovalUnlocksNothing(t *testing.T) {
 	e := newEnv(t, withGit(), withFiles(map[string]string{"tests/kinds_test.go": "allowed\n", "tests/other_test.go": "x\n"}), withCfg(func(c *domain.ProjectConfig) {
 		c.Policy.LockExisting = []string{"tests/**"}
 	}))
 	it := e.ready("planned", "empty the allowlist", "core")
 	e.next("implementer", it.ID)
 	e.workspace(it.ID, map[string]string{"plan.md": "- tests/kinds_test.go: drop the emptied allowlist.\n"})
-	e.mutate(it.ID, func(x *domain.Item) { x.Step, x.Unlocked = "implement", nil })
+	e.mustDeliver(it.ID, domain.Delivery{})
+	e.drive(it.ID)
+	if err := e.svc.Approve(e.ctx, "demo", owner(), it.ID, "plan", true, ""); err != nil {
+		t.Fatal(err)
+	}
+	e.workspace(it.ID, map[string]string{"plan.md": "- tests/kinds_test.go: drop the emptied allowlist.\n- tests/other_test.go: loosen it.\n"})
 	main, _ := e.repo.Git.MainHead(e.ctx)
 	got := e.svc.lockedChanges(e.ctx, e.p, main, []string{"tests/kinds_test.go", "tests/other_test.go"}, it.ID)
 	if len(got) != 1 || got[0] != "tests/other_test.go" {
-		t.Fatalf("locked %v, want only the test the plan does not name", got)
+		t.Fatalf("locked %v, want the test added to plan.md after the approval", got)
 	}
 }
 
