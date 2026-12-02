@@ -327,7 +327,11 @@ func (s *Service) candidatesLocked(p *Project, slot Slot) []*domain.Item {
 			}
 		}
 		if overlap {
-			why("files in use by " + overlapWith)
+			// Said for every item, not only the watched ones: in nobira eight
+			// ready items waited in silence behind items parked at a step
+			// that touch the same hot files (docs, a generated contract); the
+			// fix is scheduling.shared_files, and the owner only finds it here.
+			s.noteWaitLocked(p, it.ID, slot.Role, "files in use by "+overlapWith+" (a file many items touch can go in scheduling.shared_files)")
 			continue
 		}
 		if their := s.foreignOverlapLocked(p, pf); their != "" {
