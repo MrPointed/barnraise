@@ -299,3 +299,22 @@ func onLocal(p *Project) []string {
 	}
 	return out
 }
+
+// nobira I-68: a choice cut short left attempt a's delivery held and the
+// item out of every slot; the driver makes the choice again.
+func TestDriverMakesAChoiceCutShort(t *testing.T) {
+	e := newEnv(t, withGit())
+	it, _ := e.risky("Risky cut short", map[string]string{"a.txt": "a\n"}, nil)
+	e.mutate(it.ID, func(x *domain.Item) {
+		x.Alt.A = &domain.Delivery{ItemID: it.ID, Step: "implement", Status: domain.DeliveryDone, Summary: "attempt a", Agent: "implementer-1"}
+		x.Alt.BEnded = true
+	})
+	e.svc.driveHeld(e.ctx, e.p)
+	deadline := time.Now().Add(5 * time.Second)
+	for e.item(it.ID).Step != "check" {
+		if time.Now().After(deadline) {
+			t.Fatalf("the held choice was never made: step %s alt %+v", e.item(it.ID).Step, e.item(it.ID).Alt)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}

@@ -553,11 +553,22 @@ func (s *Service) driveHeld(ctx context.Context, p *Project) {
 		st domain.StepDef
 	}
 	var jobs []job
+	var choices []*domain.Item
 	for _, it := range p.state.Items {
 		if it.Status != domain.StatusInProgress || it.Claim == nil || it.Claim.Machine != s.d.Machine {
 			continue
 		}
 		if _, busy := p.running[it.ID]; busy {
+			continue
+		}
+		// Both attempts ended and the choice between them is not made: a
+		// choice cut short (its call cancelled, the daemon restarted) runs
+		// again here. Nothing else starts such an item: nobira I-68 sat at
+		// implement with its delivery held and no session for hours.
+		if it.Alt != nil && it.Alt.A != nil && it.Alt.BEnded && it.Alt.Step == it.Step {
+			if _, on := s.choosing.Load(p.Name + "/" + it.ID); !on {
+				choices = append(choices, it.Clone())
+			}
 			continue
 		}
 		// A step that waits for other items (the repair of a check red on
@@ -583,6 +594,9 @@ func (s *Service) driveHeld(ctx context.Context, p *Project) {
 		jobs = append(jobs, job{it.Clone(), st})
 	}
 	p.mu.Unlock()
+	for _, it := range choices {
+		go func() { _, _ = s.chooseAttempt(context.WithoutCancel(ctx), p, it.ID, it) }()
+	}
 	for _, j := range jobs {
 		go func() {
 			defer s.doneRunning(p, j.it.ID, "driver")
