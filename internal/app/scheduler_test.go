@@ -417,3 +417,35 @@ func TestClaimTakesOverALeftoverLease(t *testing.T) {
 		t.Fatalf("claimed %+v", got)
 	}
 }
+
+// A ready item with a claim was nobody's work: the holder only ran items in
+// progress and the others only unclaimed ones (nobira I-68 changed hands
+// three times in four days and never ran). The holder runs it, and a
+// takeover leaves it unclaimed in the queue.
+func TestReadyItemWithAClaimIsNotLost(t *testing.T) {
+	e := newEnv(t)
+	it := e.ready("simple", "lock screen", "x")
+	e.mutate(it.ID, func(x *domain.Item) {
+		x.Step, x.Claim = "implement", &domain.Claim{Machine: "m1", Since: e.clock.Now()}
+	})
+	e.p.mu.Lock()
+	a := e.svc.heldWorkLocked(e.p, slot("implementer"), nil)
+	e.p.mu.Unlock()
+	if a == nil || a.Item.ID != it.ID {
+		t.Fatalf("the holder's next work %+v, want the ready item it holds", a)
+	}
+	p := e.peer("m2")
+	p.clock.Advance(p.p.Cfg().Lease.TTL + time.Second)
+	if _, err := e.arb.Claim(e.ctx, claimKey(it.ID), "m1"); err != nil {
+		t.Fatal(err)
+	}
+	p.svc.takeOverDeadItems(p.ctx, p.p)
+	p.clock.Advance(p.p.Cfg().Lease.TTL + time.Second)
+	p.svc.takeOverDeadItems(p.ctx, p.p)
+	if got := p.item(it.ID); got.Claim != nil || got.Status != domain.StatusReady {
+		t.Fatalf("after the takeover %+v %s, want ready and unclaimed", got.Claim, got.Status)
+	}
+	if b, err := p.svc.NextWork(p.ctx, "demo", slot("implementer")); err != nil || b.Item.ID != it.ID {
+		t.Fatalf("m2's next work %+v %v", b, err)
+	}
+}

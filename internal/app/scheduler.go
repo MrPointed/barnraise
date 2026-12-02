@@ -193,7 +193,9 @@ func (s *Service) heldWorkLocked(p *Project, slot Slot, skip map[string]bool) *A
 		if skip[it.ID] {
 			continue
 		}
-		if it.Status != domain.StatusInProgress || it.Claim == nil || it.Claim.Machine != s.d.Machine || it.Parked {
+		// A ready item this machine holds is its work too: no other machine
+		// may claim it, so nobody ran nobira I-68 for four days.
+		if (it.Status != domain.StatusInProgress && it.Status != domain.StatusReady) || it.Claim == nil || it.Claim.Machine != s.d.Machine || it.Parked {
 			continue
 		}
 		if _, busy := p.running[it.ID]; busy {

@@ -321,6 +321,18 @@ func (s *Service) takeOverDeadItems(ctx context.Context, p *Project) {
 			continue
 		}
 		prev := it.Claim.Machine
+		if it.Status == domain.StatusReady {
+			// A ready item has no session to carry on: it goes back to the
+			// queue unclaimed, for whichever machine can start it. Taking it
+			// as held kept it away from every machine (nobira I-68 changed
+			// hands three times in four days and never ran).
+			_, err = s.mutateItem(ctx, p, it.ID, domain.EvItemReleased, "barnraise", func(x *domain.Item) error {
+				x.Claim = nil
+				return nil
+			}, domain.Payload{Note: "claim of machine " + prev + " dropped (no renewal for " + ttl.String() + "); it waits in the queue"})
+			s.releaseLeaseValue(ctx, p, l)
+			continue
+		}
 		_, err = s.mutateItem(ctx, p, it.ID, domain.EvItemClaimed, "barnraise", func(x *domain.Item) error {
 			x.Claim = &domain.Claim{Machine: s.d.Machine, Since: s.d.Clock.Now().UTC()}
 			if x.Status == domain.StatusPaused {
