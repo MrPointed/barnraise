@@ -532,3 +532,39 @@ func TestInventoryOfMissingDirectoryIsInvalid(t *testing.T) {
 		t.Fatal(out, err)
 	}
 }
+
+// Redoing an item is the owner's answer to every open question about it:
+// nobira I-5 kept Q-93, Q-192 and Q-197 open, one per failed redo.
+func TestRedoAnswersTheItemsOpenQuestions(t *testing.T) {
+	e := newEnv(t)
+	it := e.ready("simple", "dead ends", "x")
+	e.start(it.ID)
+	ask := func() string {
+		q, err := e.svc.AskOwner(e.ctx, "demo", agent("implementer", it.ID, "implement"), domain.Question{ItemID: it.ID, Context: "came back 3 times",
+			Decision: "Como seguir?", Options: []domain.Option{{Label: "Tentar de novo", Recommended: true}, {Label: "Desistir"}}, IfNoAnswer: "waits"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return q.ID
+	}
+	q1 := ask()
+	other := e.ready("simple", "other", "y")
+	e.start(other.ID)
+	q3, err := e.svc.AskOwner(e.ctx, "demo", agent("implementer", other.ID, "implement"), domain.Question{ItemID: other.ID, Context: "c",
+		Decision: "d?", Options: []domain.Option{{Label: "a", Recommended: true}, {Label: "b"}}, IfNoAnswer: "waits"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.Redo(e.ctx, "demo", owner(), it.ID, "implement", "device fixed"); err != nil {
+		t.Fatal(err)
+	}
+	qs := e.p.Snapshot().Questions
+	for _, id := range []string{q1} {
+		if qs[id].Open() || !strings.Contains(qs[id].Answer, "redone from implement") {
+			t.Fatalf("%s after redo: %+v", id, qs[id])
+		}
+	}
+	if !qs[q3.ID].Open() {
+		t.Fatal("another item's question was closed")
+	}
+}

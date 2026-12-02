@@ -285,14 +285,13 @@ func TestAnswerPaths(t *testing.T) {
 	_, err = e.svc.Answer(e.ctx, "demo", owner(), q.ID, "maybe", "")
 	wantErr(t, err, ErrInvalid)
 
-	// An answer to a question the item no longer waits for moves nothing.
+	// The redo answers the question; a late answer to it moves nothing.
 	it, q = e.exhaust("moved on")
 	if _, err := e.svc.Redo(e.ctx, "demo", owner(), it.ID, "implement", "start over"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.svc.Answer(e.ctx, "demo", owner(), q.ID, "abandon", ""); err != nil {
-		t.Fatal(err)
-	}
+	_, err = e.svc.Answer(e.ctx, "demo", owner(), q.ID, "abandon", "")
+	wantErr(t, err, ErrConflict)
 	e.wantStatus(it.ID, domain.StatusInProgress, "implement")
 }
 

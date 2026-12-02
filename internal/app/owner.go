@@ -588,8 +588,37 @@ func (s *Service) Redo(ctx context.Context, project string, a Actor, id, step, w
 		}
 		return nil
 	}, domain.Payload{Note: why})
+	if err == nil {
+		s.closeItemQuestions(ctx, p, id, actorName(a), "redone from "+step+def0Note(why))
+	}
 	s.runtime.Poke()
 	return it, err
+}
+
+func def0Note(why string) string {
+	if strings.TrimSpace(why) == "" {
+		return ""
+	}
+	return ": " + why
+}
+
+// closeItemQuestions answers every open question about the item: the owner
+// decided by redoing it. Before, each redo that failed again left a new
+// question beside the old ones (nobira I-5 had Q-93, Q-192 and Q-197 open,
+// all "how to go on?").
+func (s *Service) closeItemQuestions(ctx context.Context, p *Project, id, by, answer string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, q := range p.state.Questions {
+		if q.ItemID != id || !q.Open() {
+			continue
+		}
+		qq := *q
+		qq.Version++
+		qq.Answer = answer
+		qq.AnsweredBy, qq.AnsweredAt = by, s.d.Clock.Now().UTC()
+		_, _ = s.emitLocked(ctx, p, domain.EvOwnerQuestionAnswer, qq.ID, by, domain.Payload{Question: &qq})
+	}
 }
 
 // SendMessage sends a short note tied to an item, always through the daemon.
