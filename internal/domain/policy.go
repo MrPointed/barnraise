@@ -125,6 +125,23 @@ func (p Policy) Merge(extra Policy) Policy {
 	return p
 }
 
+// readAlsoHint names what the session may read inside a folder it was
+// refused: an agent that lists Barnraise's logs folder to find its failed
+// check's log is told that log's path instead of only "credentials"
+// (one-more-bastion I-261 tried twice).
+func (p *Policy) readAlsoHint(abs string) string {
+	var open []string
+	for _, g := range p.ReadAlso {
+		if e := p.expand(g); strings.HasPrefix(e, strings.TrimSuffix(abs, "/")+"/") {
+			open = append(open, e)
+		}
+	}
+	if len(open) == 0 {
+		return ""
+	}
+	return ". Inside it you may read only your own item's files: " + strings.Join(open, ", ") + " (ls that pattern, not the folder)"
+}
+
 // Decide applies the policy. exists tells whether a path already exists in
 // the main branch (locked files can be created but not changed).
 func (p *Policy) Decide(c ToolCall, exists func(string) bool) Decision {
@@ -154,7 +171,7 @@ func (p *Policy) Decide(c ToolCall, exists func(string) bool) Decision {
 			}
 			absRule := strings.HasPrefix(g, "/") || strings.HasPrefix(g, "~")
 			if (!inside || !absRule) && MatchGlob(p.expand(g), abs) || (rel != "" && !absRule && MatchGlob(g, rel)) {
-				return deny("deny_read", "access to credentials and secrets is blocked: "+raw)
+				return deny("deny_read", "access to credentials and secrets is blocked: "+raw+p.readAlsoHint(abs))
 			}
 		}
 		if !c.Write {

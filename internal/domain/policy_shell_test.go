@@ -1,6 +1,9 @@
 package domain
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // Commands agents ran that the policy refused by mistake (2026-11-26), and
 // what it must still refuse.
@@ -92,5 +95,11 @@ func TestPolicyOwnLogsAndProbes(t *testing.T) {
 		if d := p.Decide(ToolCall{Tool: "Bash", Command: c}, nil); d.Allow {
 			t.Errorf("%q must stay closed", c)
 		}
+	}
+	// Listing the logs folder stays closed, and the refusal names the
+	// session's own logs (one-more-bastion I-261 tried twice).
+	d := p.Decide(ToolCall{Tool: "Bash", Command: `grep -i "I-36" -r ~/.local/share/barnraise/logs | tail -15`}, nil)
+	if d.Allow || !strings.Contains(d.Reason, "/home/u/.local/share/barnraise/logs/demo/*-I-36-*") {
+		t.Fatalf("refusal %+v, want the own logs' pattern in it", d)
 	}
 }
