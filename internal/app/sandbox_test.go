@@ -122,8 +122,15 @@ func TestCheckConfine(t *testing.T) {
 	e := newEnv(t, withIsolation(Isolation{Landlock: ll}))
 	dir := t.TempDir()
 	cf, extra, err := e.svc.CheckConfine("demo", domain.CheckDef{Name: "test", Run: "go test ./..."}, dir, map[string]string{"FOO": "1"})
-	if err != nil || cf == nil || cf.Backend != "landlock" || len(extra) != 0 {
+	if err != nil || cf == nil || cf.Backend != "landlock" || len(extra) != 5 {
 		t.Fatalf("confine: %+v %v %v", cf, extra, err)
+	}
+	// The check's git does not sign: ~/.gnupg is out of the sandbox's reach.
+	if extra["GIT_CONFIG_COUNT"] != "2" || extra["GIT_CONFIG_KEY_0"] != "commit.gpgsign" || extra["GIT_CONFIG_VALUE_0"] != "false" || extra["GIT_CONFIG_KEY_1"] != "tag.gpgsign" {
+		t.Fatalf("git signing stays off in a check: %v", extra)
+	}
+	if _, own, _ := e.svc.CheckConfine("demo", domain.CheckDef{Name: "test", Run: "x"}, dir, map[string]string{"GIT_CONFIG_COUNT": "1"}); own["GIT_CONFIG_COUNT"] != "" {
+		t.Fatalf("a project that sets git keeps its own: %v", own)
 	}
 	name, args, err := cf.Apply("sh", []string{"-c", "go test ./..."})
 	if err != nil || name != "confined-landlock" || args[0] != domain.SandboxCheck {

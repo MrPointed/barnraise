@@ -150,6 +150,16 @@ func (s *Service) CheckConfine(project string, def domain.CheckDef, dir string, 
 		extra["HTTPS_PROXY"], extra["HTTP_PROXY"], extra["https_proxy"], extra["http_proxy"] = proxy, proxy, proxy, proxy
 		extra["NO_PROXY"], extra["no_proxy"] = "localhost,127.0.0.1", "localhost,127.0.0.1"
 	}
+	// The check's git does not sign, as the agents' does not: the sandbox
+	// keeps ~/.gnupg out of reach, and an owner whose git signs every commit
+	// saw each test that makes a commit fail with "gpg: signing failed:
+	// Permission denied", on main too. A project that sets git itself keeps
+	// its own.
+	if _, set := env["GIT_CONFIG_COUNT"]; !set && os.Getenv("GIT_CONFIG_COUNT") == "" {
+		extra["GIT_CONFIG_COUNT"] = "2"
+		extra["GIT_CONFIG_KEY_0"], extra["GIT_CONFIG_VALUE_0"] = "commit.gpgsign", "false"
+		extra["GIT_CONFIG_KEY_1"], extra["GIT_CONFIG_VALUE_1"] = "tag.gpgsign", "false"
+	}
 	names := envNames(env, extra)
 	names = append(names, "BARNRAISE_ITEM", "BARNRAISE_CHECK", "BARNRAISE_TOUCHED", "BARNRAISE_TOUCHED_FILE", "BARNRAISE_AREAS", "BARNRAISE_BRANCH", "BARNRAISE_COMMIT", "BARNRAISE_MAIN")
 	work := []string{dir, repoGit(p)}
