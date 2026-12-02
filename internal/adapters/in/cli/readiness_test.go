@@ -16,6 +16,10 @@ func TestCommandProgram(t *testing.T) {
 		"MOBILE_ENTREGA=1 A=b ./scripts/x.sh":              "./scripts/x.sh",
 		"golangci-lint run":                                "golangci-lint",
 		"  ":                                               "",
+		"{ [ -f app.apk ] || sh build.sh; } && make x":     "",
+		"cd web && pnpm test":                              "",
+		"(cd web && pnpm test)":                            "",
+		"! grep -r TODO .":                                 "",
 	} {
 		if got := commandProgram(line); got != want {
 			t.Errorf("commandProgram(%q) = %q, want %q", line, got, want)

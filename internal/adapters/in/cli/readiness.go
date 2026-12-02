@@ -146,16 +146,27 @@ func (r readiness) hasGitHubToken(ctx context.Context, cfg *domain.ProjectConfig
 }
 
 // commandProgram is the program a shell command line starts: the first word
-// after any leading VAR=value assignments.
+// after any leading VAR=value assignments. A line that opens with shell
+// syntax or a builtin ("{ [ -f x ] || build; } && make", "cd web && pnpm
+// test") names no program to look up: "" (nothing is reported missing).
 func commandProgram(line string) string {
 	for _, w := range strings.Fields(line) {
 		if i := strings.IndexByte(w, '='); i > 0 && !strings.ContainsAny(w[:i], "\"'$/") {
 			continue
 		}
-		return strings.Trim(w, "\"'")
+		w = strings.Trim(w, "\"'")
+		if shellWord[w] || strings.HasPrefix(w, "(") || strings.HasPrefix(w, "$") {
+			return ""
+		}
+		return w
 	}
 	return ""
 }
+
+// shellWord are reserved words and builtins of sh, never a program on the PATH.
+var shellWord = map[string]bool{"{": true, "}": true, "!": true, "[": true, "[[": true, "if": true, "while": true, "until": true,
+	"for": true, "case": true, "cd": true, "export": true, ".": true, "source": true, "set": true, "exec": true, "eval": true,
+	"test": true, "true": true, "false": true, ":": true}
 
 func firstLine(s string) string {
 	for _, l := range strings.Split(strings.TrimSpace(s), "\n") {
