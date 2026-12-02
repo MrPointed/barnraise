@@ -12,6 +12,13 @@ What could break, and how you will notice.
 
 ## Verification
 For each criterion, how it will be verified (which check, which test).
+
+## Locked files
+Every existing test, reference or check script this item changes, one per
+line by its full path from the repository root, with what changes in it
+(`tests/golden/replay.trace: recorded again`). No folders, globs or short
+names: only the paths written here are unlocked when the plan is approved,
+and a path added to this file later unlocks nothing. "None" when none.
 {{- if eq .DiagramsMode "always"}}
 
 ## Before and after
