@@ -253,6 +253,7 @@ var systemRead = []string{"/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "
 var homeRead = []string{"~/.local/bin", "~/.local/lib", "~/.local/share/claude", "~/.local/share/pnpm", "~/.local/share/mise",
 	"~/.nvm", "~/.volta", "~/.bun", "~/.deno", "~/.pyenv", "~/.rbenv", "~/.rustup", "~/.sdkman", "~/.asdf", "~/.jdks",
 	"~/.dotnet", "~/.ghcup", "~/.nix-profile", "~/.npm-global", "~/sdk", "~/flutter", "~/Android", "~/Library/Android",
+	"~/.emulator_console_auth_token", // the Android emulator and `adb emu` authenticate their console with it
 	"~/.gitconfig", "~/.config/git", "~/.config/go", "~/.terraform.d/plugins"}
 
 // homeStores are package stores and caches: writable, shared by worktrees.

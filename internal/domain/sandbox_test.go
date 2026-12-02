@@ -57,7 +57,7 @@ func TestBuildConfinement(t *testing.T) {
 			t.Errorf("read-write misses %s: %v", want, c.ReadWrite)
 		}
 	}
-	for _, want := range []string{"/usr", "/etc", "/home/u/.local/bin", "/home/u/sdk"} {
+	for _, want := range []string{"/usr", "/etc", "/home/u/.local/bin", "/home/u/sdk", "/home/u/Android", "/home/u/.emulator_console_auth_token"} {
 		if !Contains(c.ReadOnly, want) {
 			t.Errorf("read-only misses %s", want)
 		}
