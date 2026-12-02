@@ -214,6 +214,22 @@ type FakeGit struct {
 	Branches map[string]string
 	// Times are the commit times of revisions for CommitTime (zero when unset).
 	Times map[string]time.Time
+	// Collide are the files two revisions change on the same lines, for
+	// Collisions: key "a..b" (either order) or "*" for any pair.
+	Collide map[string][]string
+}
+
+// Collisions implements ports.Collider.
+func (g *FakeGit) Collisions(_ context.Context, a, b string) ([]string, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.calls = append(g.calls, "collisions "+a+" "+b)
+	for _, k := range []string{a + ".." + b, b + ".." + a, "*"} {
+		if f, ok := g.Collide[k]; ok {
+			return append([]string(nil), f...), nil
+		}
+	}
+	return nil, nil
 }
 
 var _ ports.Git = (*FakeGit)(nil)

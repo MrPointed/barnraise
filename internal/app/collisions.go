@@ -29,8 +29,11 @@ func (s *Service) olderCollision(ctx context.Context, p *Project, it *domain.Ite
 		if o.ID == it.ID || o.Branch == "" || (o.Status != domain.StatusInProgress && o.Status != domain.StatusQueued && o.Status != domain.StatusBlocked) {
 			continue
 		}
-		if !domain.GoesFirst(o, it) || domain.Contains(o.Deps, it.ID) {
-			continue // one order for all: never two items waiting for each other
+		if !domain.GoesFirst(o, it) || reaches(snap.Items, o.ID, it.ID, map[string]bool{}) {
+			// One order for all: never two items waiting for each other, also
+			// through a third (nobira I-106 waited for I-92, which waited for
+			// I-4, which waited for I-106: a question to the owner every 20 min).
+			continue
 		}
 		if len(o.FilesTouched) > 0 && !domain.FilesOverlap(files, o.FilesTouched) {
 			continue // what it delivered so far touches none of these files

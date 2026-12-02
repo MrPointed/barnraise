@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/leandrodaf/barnraise/internal/domain"
+	"github.com/leandrodaf/barnraise/internal/testkit"
 )
 
 func TestCollisionWaitsFollowTheOrderAndRedo(t *testing.T) {
@@ -111,5 +112,36 @@ func TestMainRepairItemIsOneUnderConcurrency(t *testing.T) {
 	}
 	if len(seen) != 1 || seen[""] {
 		t.Fatalf("repair items %v", seen)
+	}
+}
+
+// An item never waits on a collision with one that already waits for it,
+// also through a third: nobira's I-106 (the repair) waited for I-92, which
+// waited for I-4, which waited for I-106, and the owner was asked every 20
+// minutes. The one the others wait for goes first.
+func TestCollisionNeverWaitsInACycle(t *testing.T) {
+	g := &testkit.FakeGit{Collide: map[string][]string{"*": {"scripts/x.sh"}}}
+	e := newEnv(t, withFakeGit(g))
+	repair := e.ready("simple", "repair", "x")
+	middle := e.ready("simple", "middle", "x")
+	first := e.ready("simple", "goes first", "x")
+	e.p.mu.Lock()
+	for id, deps := range map[string][]string{first.ID: {middle.ID}, middle.ID: {repair.ID}} {
+		it := e.p.state.Items[id]
+		it.Status, it.Branch, it.Priority, it.Deps = domain.StatusInProgress, "barnraise/"+id, domain.P0, deps
+	}
+	r := e.p.state.Items[repair.ID]
+	r.Status, r.Branch, r.Priority = domain.StatusInProgress, "barnraise/"+repair.ID, domain.P1
+	e.p.mu.Unlock()
+	snap := e.p.Snapshot()
+	if other, _ := e.svc.olderCollision(e.ctx, e.p, snap.Items[repair.ID], "head", []string{"scripts/x.sh"}); other != "" {
+		t.Fatalf("the repair waits for %s, which waits for it through %s", other, middle.ID)
+	}
+	// Without the cycle the older, higher one still goes first.
+	e.p.mu.Lock()
+	e.p.state.Items[middle.ID].Deps = nil
+	e.p.mu.Unlock()
+	if other, _ := e.svc.olderCollision(e.ctx, e.p, e.p.Snapshot().Items[repair.ID], "head", []string{"scripts/x.sh"}); other == "" {
+		t.Fatal("no cycle: the repair waits for the one that goes first")
 	}
 }
