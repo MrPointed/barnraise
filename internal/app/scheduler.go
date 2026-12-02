@@ -441,6 +441,16 @@ func (s *Service) claim(ctx context.Context, p *Project, id string, slot Slot) (
 	var lease, issue ports.Lease
 	if p.Ports().Arbiter != nil {
 		l, err := p.Ports().Arbiter.Claim(ctx, claimKey(id), s.d.Machine)
+		if errors.Is(err, ports.ErrTaken) {
+			// The item is ready and nobody claims it in the state, yet its
+			// lease is still there: one a machine left behind (a restart lost
+			// the lease before the step released it). Nobody renews it, so it
+			// is taken over once unchanged for a ttl; before, the item waited
+			// forever ("claim refused: already held by another machine").
+			if snap := p.Snapshot().Items[id]; snap != nil && snap.Status == domain.StatusReady && snap.Claim == nil {
+				l, err = p.Ports().Arbiter.TakeOver(ctx, claimKey(id), s.d.Machine, p.Cfg().Lease.TTL)
+			}
+		}
 		if err != nil {
 			return nil, err
 		}

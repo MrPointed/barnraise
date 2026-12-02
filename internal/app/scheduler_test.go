@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/leandrodaf/barnraise/internal/domain"
 	"github.com/leandrodaf/barnraise/internal/ports"
@@ -392,5 +393,27 @@ func TestUrgentDraftIsNotHeldBehindASkippedCandidate(t *testing.T) {
 	a, err = e.svc.nextWorkSkipping(e.ctx, "demo", slot("analyst"), map[string]bool{plan.ID: true})
 	if err != nil || a.Item.ID != low.ID || a.Step.Name != RefineStep {
 		t.Fatalf("a skipped candidate must not hold the drafts back: %+v %v", a, err)
+	}
+}
+
+// A ready item whose lease a machine left behind (a restart lost it before
+// the step released it) is claimed once the lease sat unchanged for a ttl;
+// a live lease is never taken (I-256 waited a day on one in one-more-bastion).
+func TestClaimTakesOverALeftoverLease(t *testing.T) {
+	e := newEnv(t)
+	it := e.ready("simple", "plan approved", "x")
+	if _, err := e.arb.Claim(e.ctx, claimKey(it.ID), "m0"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.claim(e.ctx, e.p, it.ID, slot("implementer")); !errors.Is(err, ports.ErrTaken) {
+		t.Fatalf("a lease seen just now is alive: %v", err)
+	}
+	e.clock.Advance(e.p.Cfg().Lease.TTL + time.Second)
+	a, err := e.svc.claim(e.ctx, e.p, it.ID, slot("implementer"))
+	if err != nil || a == nil {
+		t.Fatalf("the leftover lease is taken over: %v", err)
+	}
+	if got := e.item(it.ID); got.Claim == nil || got.Claim.Machine != "m1" || got.Status != domain.StatusInProgress {
+		t.Fatalf("claimed %+v", got)
 	}
 }
