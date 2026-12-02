@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/leandrodaf/barnraise/internal/domain"
 	"github.com/leandrodaf/barnraise/internal/ports"
@@ -127,9 +128,55 @@ func (s *Service) deliverAttempt(ctx context.Context, p *Project, a Actor, d dom
 		return nil, err
 	}
 	if it.Alt.A != nil && it.Alt.BEnded {
-		return s.resolveDual(ctx, p, d.ItemID)
+		return s.chooseAttempt(ctx, p, d.ItemID, it)
 	}
 	return it, nil
+}
+
+// dualWait is how long a delivery waits for the choice between the attempts
+// before it answers: the choice runs the local checks on both, which can take
+// longer than the agent's call lives.
+var dualWait = 20 * time.Second
+
+// chooseAttempt makes the choice between the attempts apart from the call
+// that triggered it, once per item at a time, and waits for it a short
+// while. nobira I-68: the choice ran inside the agent's deliver call, the
+// call timed out while the checks ran, the cancelled choice left the step
+// unfinished, and four deliveries in a row were lost the same way.
+func (s *Service) chooseAttempt(ctx context.Context, p *Project, id string, held *domain.Item) (*domain.Item, error) {
+	done := make(chan struct{})
+	if prev, running := s.choosing.LoadOrStore(p.Name+"/"+id, done); running {
+		done = prev.(chan struct{})
+	} else {
+		var out *domain.Item
+		var err error
+		go func() {
+			defer s.choosing.Delete(p.Name + "/" + id)
+			defer close(done)
+			out, err = s.resolveDual(context.WithoutCancel(ctx), p, id)
+			if err != nil {
+				s.d.Log.Warn("choose between the attempts", "item", id, "err", err)
+			}
+		}()
+		select {
+		case <-done:
+			return out, err
+		case <-time.After(dualWait):
+		case <-ctx.Done():
+		}
+		return held, nil
+	}
+	select {
+	case <-done:
+	case <-time.After(dualWait):
+	case <-ctx.Done():
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if cur := p.state.Items[id]; cur != nil {
+		return cur.Clone(), nil
+	}
+	return held, nil
 }
 
 // altEnded is called when the second attempt's session ends.
@@ -142,9 +189,7 @@ func (s *Service) altEnded(ctx context.Context, p *Project, id string) {
 		return nil
 	}, domain.Payload{})
 	if err == nil && it.Alt.A != nil {
-		if _, err := s.resolveDual(ctx, p, id); err != nil {
-			s.d.Log.Warn("resolve attempts", "item", id, "err", err)
-		}
+		_, _ = s.chooseAttempt(ctx, p, id, it)
 	}
 }
 

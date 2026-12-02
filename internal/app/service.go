@@ -173,13 +173,16 @@ type Service struct {
 	d Deps
 	// imageRevs keeps, per item version, where its pictures are read from.
 	imageRevs sync.Map
-	mcpHosts  mcpHostsCache
-	mu        sync.RWMutex
-	projects  map[string]*Project
-	hub       *Hub
-	tokens    *TokenRegistry
-	sessions  *sessionRegistry
-	runtime   *Runtime
+	// choosing are the items whose two attempts are being compared now
+	// (project/item -> chan struct{} closed when the choice is made).
+	choosing sync.Map
+	mcpHosts mcpHostsCache
+	mu       sync.RWMutex
+	projects map[string]*Project
+	hub      *Hub
+	tokens   *TokenRegistry
+	sessions *sessionRegistry
+	runtime  *Runtime
 	// livePeer opens a watch of a session on another machine (live.go).
 	livePeer LivePeer
 	// trust is the provenance state (provenance.go).

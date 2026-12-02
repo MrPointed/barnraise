@@ -5,7 +5,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/leandrodaf/barnraise/internal/domain"
 	"github.com/leandrodaf/barnraise/internal/ports"
@@ -248,4 +250,52 @@ func TestRuntimeStartsBothAttemptsOfARiskyItem(t *testing.T) {
 	e.svc.Runtime().MaxSessions = -1 // nothing new starts while the two end
 	close(release)
 	e.idle()
+}
+
+// nobira I-68: the choice between the attempts runs the local checks, which
+// outlived the agent's deliver call; the cancelled call left the step
+// unfinished four times. The choice now ends on its own, once.
+func TestDualChoiceOutlivesTheDeliverCall(t *testing.T) {
+	e := newEnv(t, withGit())
+	it, _ := e.risky("Risky slow checks", map[string]string{"a.txt": "a\n"}, nil)
+	defer func(w time.Duration) { dualWait = w }(dualWait)
+	dualWait = 10 * time.Millisecond
+	var runs atomic.Int32
+	e.checks.Func = func(spec ports.CheckSpec) (domain.CheckResult, bool, error) {
+		runs.Add(1)
+		time.Sleep(150 * time.Millisecond)
+		return domain.CheckResult{Check: spec.Def.Name, ItemID: spec.ItemID, Passed: true, Summary: "slow"}, false, nil
+	}
+	e.svc.altEnded(e.ctx, e.p, it.ID)
+	ctx, cancel := context.WithCancel(e.ctx)
+	held, err := e.svc.Deliver(ctx, "demo", attemptActor(it.ID, "a"), domain.Delivery{ItemID: it.ID, Status: domain.DeliveryDone, Summary: "attempt a"})
+	cancel()
+	if err != nil || held.Step != "implement" {
+		t.Fatalf("the call answers before the choice: %+v %v", held, err)
+	}
+	// A second delivery while the choice runs joins it: no second choice.
+	if _, err := e.deliverAttempt(it.ID, "a", domain.Delivery{}); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for e.item(it.ID).Step != "check" {
+		if time.Now().After(deadline) {
+			t.Fatalf("the choice never ended: %+v", e.item(it.ID).Alt)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if n := len(onLocal(e.p)); n > 0 && int(runs.Load()) != n {
+		t.Fatalf("the checks ran %d times, want %d (one choice)", runs.Load(), n)
+	}
+}
+
+
+func onLocal(p *Project) []string {
+	var out []string
+	for name, def := range p.Cfg().Checks {
+		if def.RunsOn == "local" {
+			out = append(out, name)
+		}
+	}
+	return out
 }
