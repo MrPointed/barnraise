@@ -422,7 +422,7 @@ func (s *Service) sessionMachine(p *Project, itemID, agent string) string {
 	defer p.mu.Unlock()
 	var best *domain.SessionInfo
 	for _, si := range p.state.Sessions {
-		if !sameItem(si.ItemID, itemID) || si.State == "done" || si.State == "failed" || si.Machine == "" {
+		if !sameItem(si.ItemID, itemID) || si.State == "done" || si.State == "failed" || si.State == "stopped" || si.Machine == "" {
 			continue
 		}
 		if agent != "" && si.Agent != agent {

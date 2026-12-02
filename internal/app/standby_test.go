@@ -39,6 +39,10 @@ func TestStandbyStopsSessionsAndStartsNothing(t *testing.T) {
 	if got := e.item(it.ID); got.Attempts != 0 || got.Status != domain.StatusInProgress {
 		t.Fatalf("a session stopped by standby is not the agent's fault: %+v", got)
 	}
+	// Nor does the board call it failed: Barnraise stopped it.
+	if si := e.p.Snapshot().Sessions["implementer-m1-1"]; si == nil || si.State != "stopped" {
+		t.Fatalf("session after standby %+v, want state stopped", si)
+	}
 	if e.p.Snapshot().Paused {
 		t.Fatal("standby is the machine's switch: the project is not paused")
 	}

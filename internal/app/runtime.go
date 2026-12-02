@@ -1301,7 +1301,11 @@ loop:
 	}
 	state := "done"
 	detail := ""
-	if err != nil {
+	switch {
+	case ls.halted.Load():
+		// Barnraise ended it (pause, close, takeover, shutdown): the agent did not fail.
+		state, detail = "stopped", "stopped by Barnraise"
+	case err != nil:
 		state, detail = "failed", err.Error()
 	}
 	s.sessionState(ctx, p, slot, a, state, detail, acc.ID, choice.Provider, choice.String(), usage)

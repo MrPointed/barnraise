@@ -283,7 +283,7 @@ const en: Dict = {
     blocked: 'Blocked', queued: 'Merge queue', integrated: 'Integrated', closed: 'Closed', paused: 'Paused',
   },
   agentStates: {
-    starting: 'starting', working: 'working', waiting: 'waiting', idle: 'idle', done: 'done', failed: 'failed',
+    starting: 'starting', working: 'working', waiting: 'waiting', idle: 'idle', done: 'done', failed: 'failed', stopped: 'stopped',
   },
   accountStatus: {},
   events: {
@@ -571,7 +571,7 @@ const pt: Dict = {
     blocked: 'Bloqueado', queued: 'Fila de integração', integrated: 'Integrado', closed: 'Fechado', paused: 'Pausado',
   },
   agentStates: {
-    starting: 'iniciando', working: 'trabalhando', waiting: 'esperando', idle: 'parado', done: 'pronto', failed: 'falhou',
+    starting: 'iniciando', working: 'trabalhando', waiting: 'esperando', idle: 'parado', done: 'pronto', failed: 'falhou', stopped: 'interrompido',
   },
   accountStatus: {},
   events: {
