@@ -52,7 +52,7 @@ func TestBuildConfinement(t *testing.T) {
 	if len(c.Work) != 1 || c.Work[0] != "/w/item" {
 		t.Fatalf("work: %v", c.Work)
 	}
-	for _, want := range []string{"/tmp/x", "/tmp", "/dev", "/home/u/.cache", "/home/u/go", "/srv/cache"} {
+	for _, want := range []string{"/tmp/x", "/tmp", "/dev", "/home/u/.cache", "/home/u/go", "/home/u/.maestro", "/srv/cache"} {
 		if !Contains(c.ReadWrite, want) {
 			t.Errorf("read-write misses %s: %v", want, c.ReadWrite)
 		}

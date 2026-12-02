@@ -258,7 +258,8 @@ var homeRead = []string{"~/.local/bin", "~/.local/lib", "~/.local/share/claude",
 
 // homeStores are package stores and caches: writable, shared by worktrees.
 var homeStores = []string{"~/.cache", "~/go", "~/.npm", "~/.pnpm-store", "~/.yarn", "~/.gradle", "~/.m2", "~/.cargo",
-	"~/.ivy2", "~/.sbt", "~/.pub-cache", "~/.nuget", "~/.bundle", "~/.gem", "~/.android", "~/.konan", "~/.expo"}
+	"~/.ivy2", "~/.sbt", "~/.pub-cache", "~/.nuget", "~/.bundle", "~/.gem", "~/.android", "~/.konan", "~/.expo",
+	"~/.maestro"} // Maestro runs from ~/.maestro/bin and writes its sessions and test output there (nobira I-106)
 
 // alwaysDenied are credentials inside the stores above.
 var alwaysDenied = []string{"~/.cargo/credentials", "~/.cargo/credentials.toml", "~/.gradle/gradle.properties",
